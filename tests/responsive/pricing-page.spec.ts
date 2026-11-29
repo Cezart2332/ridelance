@@ -75,7 +75,7 @@ test.describe('noua ofertă publică de abonamente', () => {
     await expect(dialog).toHaveCount(0)
     await page.getByRole('button', { name: 'SRL', exact: true }).click()
     await page.getByRole('article', { name: 'SRL Fleet', exact: true }).getByRole('button', { name: 'Beneficii parteneri' }).click()
-    await expect(dialog.getByText('Oblio', { exact: true })).toBeVisible()
+    await expect(dialog.getByText('Oblio', { exact: true })).toHaveCount(0)
     await expect(dialog.getByText('Consulto', { exact: true })).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Închide beneficiile' }).click()
     await expect(dialog).toHaveCount(0)

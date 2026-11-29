@@ -2,7 +2,6 @@ import type { SvgIconComponent } from '@mui/icons-material'
 import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded'
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded'
-import PostAddRoundedIcon from '@mui/icons-material/PostAddRounded'
 import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
 import CalculateRoundedIcon from '@mui/icons-material/CalculateRounded'
 import ChatRoundedIcon from '@mui/icons-material/ChatRounded'
@@ -69,7 +68,6 @@ export const PFA_PATHS = {
   connections: at('conexiuni'),
   connBolt: at('conexiuni/bolt'),
   connUber: at('conexiuni/uber'),
-  connOblio: at('conexiuni/oblio'),
   connBank: at('conexiuni/banca'),
   connEldrive: at('conexiuni/eldrive'),
   connFiscalLink: at('conexiuni/fiscallink'),
@@ -129,7 +127,7 @@ export const PFA_NAV: NavEntry[] = [
       { id: 'taxes', label: 'Taxe & declarații', path: PFA_PATHS.taxes, hint: 'Estimări și termene' },
       { id: 'own-declarations', label: 'Declarații', path: PFA_PATHS.ownDeclarations, hint: 'Generează XML-urile de depus' },
       { id: 'fiscal-profile', label: 'Profil fiscal', path: PFA_PATHS.fiscalProfile, hint: 'Situația ta pentru estimări' },
-      { id: 'invoices', label: 'Facturi', path: PFA_PATHS.invoices, hint: 'Emise prin Oblio' },
+      { id: 'invoices', label: 'Facturi curse', path: PFA_PATHS.invoices, hint: 'Uber și Bolt, din SPV' },
       {
         id: 'accountant-chat',
         label: 'Chat contabil',
@@ -166,7 +164,6 @@ export const PFA_NAV: NavEntry[] = [
     children: [
       { id: 'conn-bolt', label: 'Bolt', path: PFA_PATHS.connBolt, hint: 'Conexiune API și conturi' },
       { id: 'conn-uber', label: 'Uber', path: PFA_PATHS.connUber, hint: 'Import date și conturi' },
-      { id: 'conn-oblio', label: 'OBLIO', path: PFA_PATHS.connOblio, hint: 'Facturare' },
       { id: 'conn-bank', label: 'Bancă', path: PFA_PATHS.bankAccount, hint: 'Conectează contul bancar PFA' },
       { id: 'conn-eldrive', label: 'Eldrive', path: PFA_PATHS.connEldrive, hint: 'Încărcare cu tarif RIDElance' },
       { id: 'conn-fiscallink', label: 'FiscalLink', path: PFA_PATHS.connFiscalLink, hint: 'Casa de marcat' },
@@ -270,7 +267,6 @@ export const LEAF_ICONS: Record<string, SvgIconComponent> = {
   [PFA_PATHS.docsRecurring]: FolderSpecialRoundedIcon,
   [PFA_PATHS.connBolt]: LinkRoundedIcon,
   [PFA_PATHS.connUber]: LinkRoundedIcon,
-  [PFA_PATHS.connOblio]: LinkRoundedIcon,
   [PFA_PATHS.connBank]: AccountBalanceRoundedIcon,
   [PFA_PATHS.svcCars]: DirectionsCarFilledRoundedIcon,
   [PFA_PATHS.svcSubscriptions]: WorkspacePremiumRoundedIcon,
@@ -349,13 +345,6 @@ const PFA_QUICK_ACTIONS: QuickActionsMenu = {
       // Pe o pagină de documente rămâi pe ea — acolo voiai să încarci. Altfel, actele PFA.
       to: (pathname) =>
         DOCUMENT_PAGES.includes(pathname) ? pathname : PFA_PATHS.docsPfa,
-    },
-    {
-      id: 'invoice',
-      label: 'Emite factură',
-      hint: 'Deschide emiterea prin Oblio',
-      icon: PostAddRoundedIcon,
-      to: () => withIntent(PFA_PATHS.invoices, 'factura'),
     },
     {
       id: 'accountant',

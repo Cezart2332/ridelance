@@ -15,7 +15,7 @@ async function owner(page: Page, plan: 'PfaAlone' | 'PfaFull' = 'PfaAlone') {
   await page.route(`${API}/pfa/accounting/registers/rjip?*`, route => route.fulfill({ json: { pfaId: 'own-pfa', from: `${year}-01-01`, to: `${year}-12-31`, rows: [{ ledgerEntryId: 'payment', no: 1, date: `${year}-03-10`, document: 'Raport Z 17', operation: 'Încasări cash din curse', cashIn: 125, bankIn: 0, cashOut: 0, bankOut: 0, exception: null }], monthTotals: [{ period: `${year}-03`, cashIn: 125, bankIn: 0, cashOut: 0, bankOut: 0 }] } }))
   await page.route(`${API}/pfa/accounting/registers/ref?*`, route => route.fulfill({ json: { pfaId: 'own-pfa', year, status: 'CURRENT', asOf: null, rows: [{ calculationElement: 'Venit brut', value: 125, contributions: [{ ledgerEntryId: 'payment', date: `${year}-03-10`, label: 'Raport Z 17', value: 125 }] }] } }))
   await page.route(`${API}/pfa/accounting/spv`, route => route.fulfill({ json: { lastSyncAtUtc: null, messages: [{ id: 'own-message', type: 'NOTIFICARE', createdAtUtc: `${year}-03-11T10:00:00Z`, details: 'Mesaj ANAF pentru Ana', note: 'Verificat de contabil', status: 'PROCESSED', hasDocument: true }], requests: [] } }))
-  await page.route(`${API}/pfa/accounting/efactura`, route => route.fulfill({ json: { link: { status: 'ACTIVE', lastSyncAtUtc: `${year}-03-11T10:00:00Z` }, messages: [{ id: 'own-invoice', kind: 'RECEIVED', invoiceNumber: 'UB-123', supplierName: 'Uber', customerName: 'ANA PFA', createdAtUtc: `${year}-03-11T10:00:00Z`, totalAmount: 100, currency: 'RON', paymentStatus: 'UNPAID', downloaded: true }] } }))
+  await page.route(`${API}/pfa/accounting/efactura`, route => route.fulfill({ json: { link: { status: 'ACTIVE', lastSyncAtUtc: `${year}-03-11T10:00:00Z` }, messages: [{ id: 'own-invoice', kind: 'RECEIVED', invoiceNumber: 'UB-123', supplierName: 'Uber', customerName: 'ANA PFA', createdAtUtc: `${year}-03-11T10:00:00Z`, totalAmount: 100, currency: 'RON', paymentStatus: 'UNPAID', downloaded: true }, { id: 'ride-invoice', kind: 'SENT', isRideInvoice: true, invoiceNumber: '45', supplierName: 'ANA PFA', customerName: 'Tala Marae', createdAtUtc: `${year}-03-12T20:19:00Z`, totalAmount: 29.9, prepaidAmount: 29.9, currency: 'RON', paymentStatus: 'UNPAID', downloaded: true, details: 'Factura nu poate fi comunicata catre destinatar (BT-47 lipsa identificator sau factura raportata in relatia B2C).' }] } }))
 }
 
 test('PFAlone își vede registrele și sursa rândurilor fiscale', async ({ page }, info) => {
@@ -85,6 +85,8 @@ test('PFA vede mesajele SPV, facturile și poate descărca XML-ul propriu', asyn
   await page.getByRole('tab', { name: 'e-Factura', exact: true }).click()
   await expect(page.getByText('UB-123', { exact: true })).toBeVisible()
   await expect(page.getByText(/Neplătită/)).toBeVisible()
+  // Factura cursei are pagina ei, „Facturi curse”.
+  await expect(page.getByText('Tala Marae', { exact: false })).toHaveCount(0)
   const request = page.waitForRequest(`${API}/pfa/accounting/efactura/own-invoice/xml`)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Descarcă XML' }).click()
@@ -95,6 +97,24 @@ test('PFA vede mesajele SPV, facturile și poate descărca XML-ul propriu', asyn
   await page.getByRole('textbox', { name: 'Caută mesaj sau factură' }).clear()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: `test-results/client-anaf-${info.project.name}.png`, fullPage: true })
+})
+
+/**
+ * Facturile curselor, emise de Fonoa din Uber și Bolt și aduse din SPV: totalul real (nu 0 lei),
+ * fără „Neplătită” (le plătește pasagerul în aplicație), iar celelalte facturi nu apar aici.
+ */
+test('PFA vede facturile curselor separat, cu totalul lor', async ({ page }, info) => {
+  await owner(page)
+  await page.goto(`${ROOT}/facturi`)
+  const list = page.getByTestId('ride-invoices')
+  await expect(list.getByText('ANA PFA → Tala Marae')).toBeVisible({ timeout: 45_000 })
+  await expect(list.getByText(/29,90/)).toBeVisible()
+  await expect(list.getByText(/Neplătită/)).toHaveCount(0)
+  await expect(list.getByText('UB-123', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Scadență')).toHaveCount(0)
+  await expect(page.getByText('De încasat')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/ride-invoices-${info.project.name}.png`, fullPage: true })
 })
 
 test('PFA poate reîncerca atunci când SPV nu răspunde', async ({ page }) => {

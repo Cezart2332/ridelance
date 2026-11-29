@@ -8,14 +8,14 @@ import { TOKENS } from '../onboardingTheme'
 
 /**
  * Un ecran al cărui conținut e o singură acțiune: generează dosarul, marchează depunerea,
- * conectează Oblio, trimite la verificare.
+ * trimite la verificare.
  *
  * Butonul e ecranul, nu footerul. Odată executată, acțiunea nu mai are ce oferi: se transformă
  * în confirmare, iar mersul mai departe rămâne pe „Continuă". Așa nu se poate apăsa de două ori
  * ceva care a mers deja.
  *
  * `lines` explică ce se întâmplă la click, când asta nu e evident din eticheta butonului — cazul
- * Oblio, unde apăsarea creează un cont pe numele userului.
+ * pachetul de semnături, unde apăsarea pornește trimiterea.
  */
 export function MicroActionStep({
   def,

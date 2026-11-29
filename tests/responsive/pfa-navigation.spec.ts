@@ -104,25 +104,12 @@ async function mockGate(page: Page) {
     }),
   )
 
-  // Facturile: cont fără Oblio conectat, adică starea în care pornește oricine.
-  await page.route(`${API}/invoices*`, (route: Route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        connection: { connected: false, companyName: null, cif: null, seriesName: null, availableSeries: [], errorMessage: null, lastSyncAtUtc: null },
-        summary: { issuedBani: 0, issuedCount: 0, collectedBani: 0, collectedCount: 0, outstandingBani: 0, overdueCount: 0 },
-        invoices: [],
-      }),
-    }),
+  // Facturile curselor vin din e-Factura: încă niciuna.
+  await page.route(`${API}/pfa/accounting/efactura`, (route: Route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ link: null, messages: [] }) }),
   )
 
   // Chatul cu contabilul citește `history.messages`; un array gol l-ar lăsa cu `undefined`.
-  await page.route(`${API}/invoices/oblio`, route => route.fulfill({ json: {
-    connected: false, companyName: null, cif: null, seriesName: null, availableSeries: [],
-    errorMessage: null, lastSyncAtUtc: null, accountEmail: null, hasApiKey: false,
-  } }))
-
   await page.route(`${API}/chat/**`, (route: Route) =>
     route.fulfill({
       status: 200,
@@ -156,7 +143,7 @@ const leaves = [
   { path: `${ROOT}/contabilitate/cheltuieli`, label: 'Cheltuieli', group: 'Contabilitate' },
   { path: `${ROOT}/contabilitate/taxe-declaratii`, label: 'Taxe & declarații', group: 'Contabilitate' },
   { path: `${ROOT}/contabilitate/cont-bancar`, label: 'Bancă', group: 'Conexiuni' },
-  { path: `${ROOT}/contabilitate/facturi`, label: 'Facturi', group: 'Contabilitate' },
+  { path: `${ROOT}/contabilitate/facturi`, label: 'Facturi curse', group: 'Contabilitate' },
   { path: `${ROOT}/contabilitate/chat-contabil`, label: 'Chat contabil', group: 'Contabilitate' },
   { path: `${ROOT}/documente/personale`, label: 'Documente personale', group: 'Documente' },
   { path: `${ROOT}/documente/pfa`, label: 'Documente PFA', group: 'Documente' },
@@ -164,7 +151,6 @@ const leaves = [
   { path: `${ROOT}/documente/recurente`, label: 'Documentație recurentă', group: 'Documente' },
   { path: `${ROOT}/conexiuni/bolt`, label: 'Bolt', group: 'Conexiuni' },
   { path: `${ROOT}/conexiuni/uber`, label: 'Uber', group: 'Conexiuni' },
-  { path: `${ROOT}/conexiuni/oblio`, label: 'OBLIO', group: 'Conexiuni' },
   { path: `${ROOT}/beneficii`, label: 'Beneficii', group: undefined },
   { path: `${ROOT}/servicii/masini`, label: 'Mașini', group: 'Servicii' },
   { path: `${ROOT}/servicii/abonamente`, label: 'Abonamente', group: 'Servicii' },
@@ -653,7 +639,7 @@ test.describe('navigație PFA', () => {
     await openQuickActions(page, testInfo.project.name)
 
     await expect(page.getByText('Dashboard PFA')).toBeVisible()
-    await expect(page.getByText('5 acțiuni')).toBeVisible()
+    await expect(page.getByText('4 acțiuni')).toBeVisible()
     await expect(page.getByText('Principală')).toBeVisible()
     await page.screenshot({ path: `test-results/quick-actions-pfa-${testInfo.project.name}.png` })
 
@@ -670,7 +656,7 @@ test.describe('navigație PFA', () => {
     const crashes: string[] = []
     page.on('pageerror', (error) => crashes.push(error.message))
 
-    for (const path of [`${ROOT}/contabilitate/facturi`, `${ROOT}/conexiuni/uber`, `${ROOT}/conexiuni/oblio`]) {
+    for (const path of [`${ROOT}/contabilitate/facturi`, `${ROOT}/conexiuni/uber`]) {
       await page.goto(path, { waitUntil: 'networkidle' })
     }
 

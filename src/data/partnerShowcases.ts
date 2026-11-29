@@ -1,5 +1,5 @@
 /**
- * Paginile de partener, cu textul materialelor primite de la fiecare (Consulto, MOL, Oblio,
+ * Paginile de partener, cu textul materialelor primite de la fiecare (Consulto, MOL,
  * FiscalLink, Smart Fintech, Simplifi, Benefit Edenred), păstrat cuvânt cu cuvânt.
  *
  * Materialele veneau ca pagini HTML de sine stătătoare, fiecare cu stilul ei. Aici stă doar
@@ -262,93 +262,6 @@ export const partnerShowcases: PartnerShowcase[] = [
       action: { label: 'Vezi MOL România ↗', href: 'https://molromania.ro/' },
     },
     footer: { left: 'RIDElance · Beneficiu partener MOL România', right: 'Pentru clienți PFA și SRL cu abonament activ' },
-  },
-  {
-    slug: 'oblio',
-    tagline: 'Facturare & SPV · Oblio',
-    hero: {
-      eyebrow: 'RIDElance × Oblio',
-      headline: 'Facturare automată, direct din ecosistemul RIDElance.',
-      lead: 'Prin integrarea cu Oblio, utilizatorii RIDElance își automatizează fluxul de facturare și transmiterea în SPV. Contul Oblio este creat și configurat pentru utilizatorii cu abonament RIDElance plătit, iar integrarea dintre platformele de ridesharing, Oblio și RIDElance elimină complet munca manuală.',
-      actions: [
-        { label: 'Vezi beneficiile', section: 'oferte' },
-        { label: 'Vezi Oblio ↗', href: 'https://www.oblio.eu/' },
-      ],
-      card: {
-        top: 'Beneficii active în RIDElance',
-        status: '● Disponibil',
-        label: 'Promo nou cont · cod „ridelance”',
-        title: 'Primul an gratuit pentru conturile noi.',
-        text: [
-          'Dacă îți faci un cont nou pentru societatea ta și folosești codul promoțional ',
-          { strong: 'ridelance' },
-          ', primul an de utilizare Oblio este gratuit. După primul an, abonamentul costă 29 euro pe an.',
-        ],
-        stats: [
-          { value: '0 € în primul an', label: 'pentru cont nou cu codul promoțional „ridelance”' },
-          { value: '29 € / an', label: 'după expirarea primului an de gratuitate' },
-        ],
-      },
-    },
-    sections: [
-      {
-        kind: 'cards',
-        id: 'oferte',
-        title: 'Un parteneriat construit pentru automatizare completă.',
-        lead: 'Oblio nu este doar un soft de facturare în ecosistemul RIDElance. Este piesa centrală pentru emiterea și transmiterea automată a facturilor către SPV, fără lucru manual.',
-        cards: [
-          { icon: 'savings', title: 'Primul an gratuit', text: 'Pentru orice cont nou creat pentru societatea ta, primul an este gratuit dacă este folosit codul promoțional „ridelance”.', value: '0 € în primul an' },
-          { icon: 'build', title: 'Configurare făcută de RIDElance', text: 'Pentru utilizatorii cu abonament RIDElance plătit, noi ne ocupăm de deschiderea contului și de setarea lui.', value: 'Inclus pentru abonații plătiți' },
-          { icon: 'link', title: 'Legare cu platformele de ridesharing', text: 'Platforma Oblio se conectează la platformele de ridesharing, apoi este legată și cu RIDElance pentru un flux unitar.', value: 'Flux automatizat' },
-          { icon: 'receipt', title: 'Transmitere automată în SPV', text: 'Facturile aferente curselor ajung în SPV conform legii, fără input uman și fără operare manuală.', value: 'Conform fluxului fiscal' },
-        ],
-      },
-      {
-        kind: 'aboutSteps',
-        about: {
-          icon: 'receipt',
-          title: 'Ce face Oblio în acest parteneriat?',
-          paragraphs: [
-            'Oblio acoperă partea de facturare și de transmitere fiscală, iar RIDElance transformă tot acest proces într-un flux simplu și integrat pentru utilizatorii din ridesharing.',
-            'Rezultatul este un sistem în care facturile sunt generate, organizate și trimise mai departe fără muncă repetitivă, fără exporturi și fără intervenții manuale constante.',
-          ],
-          labels: ['Facturare', 'SPV', 'Integrare ridesharing', 'Automatizare'],
-        },
-        steps: [
-          { title: 'Se creează contul Oblio', text: 'Pentru conturile noi se folosește codul promoțional „ridelance”, iar pentru abonații RIDElance plătiți configurarea este făcută de echipa noastră.' },
-          { title: 'Se configurează integrarea', text: 'Oblio este conectat la platformele de ridesharing, apoi este legat și cu platforma RIDElance pentru a unifica întregul flux.' },
-          { title: 'Facturile sunt generate automat', text: 'Documentele aferente curselor sunt gestionate în mod automatizat, fără introducere manuală de date pentru fiecare cursă.' },
-          { title: 'Facturile ajung în SPV', text: 'Transmiterea către SPV se face în mod automat, conform fluxului fiscal stabilit, fără ca utilizatorul să lucreze manual pe fiecare document.' },
-        ],
-      },
-      {
-        kind: 'chain',
-        title: 'De la cursă la factură și apoi în SPV — totul într-un singur flux.',
-        lead: 'RIDElance și Oblio lucrează împreună pentru a elimina operațiunile manuale repetitive și pentru a oferi șoferilor sau firmelor un proces fiscal mult mai simplu.',
-        items: [
-          { icon: 'road', title: 'Platformele de ridesharing', text: 'Datele relevante pentru curse și facturare pornesc din platformele cu care lucrează utilizatorul.' },
-          { icon: 'receipt', title: 'Oblio', text: 'Facturile sunt generate și gestionate în platforma de facturare, cu primul an gratuit pentru conturile noi eligibile.' },
-          { icon: 'insights', title: 'RIDElance', text: 'Integrarea este centralizată în dashboard și configurată astfel încât utilizatorul să nu mai depindă de munca manuală.' },
-          { icon: 'verified', title: 'SPV', text: 'Fiecare factură aferentă curselor este trimisă în SPV conform legii, într-un proces automatizat.' },
-        ],
-      },
-      {
-        kind: 'cards',
-        title: 'De ce contează această integrare?',
-        lead: 'Oblio rezolvă o problemă reală pentru șoferi și firme: facturarea și transmiterea fiscală devin predictibile, rapide și ușor de administrat.',
-        cards: [
-          { icon: 'speed', title: 'Mai puțin lucru manual', text: 'Nu mai este nevoie de emiterea și trimiterea manuală a fiecărei facturi în fluxul zilnic de lucru.' },
-          { icon: 'link', title: 'Facturare integrată', text: 'Oblio și RIDElance lucrează împreună pentru a crea un flux coerent între activitatea de ridesharing și partea fiscală.' },
-          { icon: 'security', title: 'Conformitate mai simplă', text: 'Transmiterea automată în SPV ajută utilizatorul să respecte fluxul fiscal cerut, cu mai puțină bătaie de cap.' },
-        ],
-      },
-    ],
-    cta: {
-      title: 'Activezi RIDElance. Oblio preia facturarea.',
-      text: 'Pentru conturile noi, primul an este gratuit cu promo code „ridelance”. Pentru abonații RIDElance plătiți, contul este deschis și configurat de noi, iar fluxul de facturare și SPV devine automatizat cap-coadă.',
-      action: { label: 'Vezi Oblio ↗', href: 'https://www.oblio.eu/' },
-    },
-    footer: { left: 'RIDElance · Partener Oblio', right: 'Facturare, automatizare și SPV' },
   },
   {
     slug: 'consulto',

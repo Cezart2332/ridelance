@@ -9,7 +9,7 @@ import type { BenefitBlock } from '../../data/benefits'
 /**
  * Conținutul de la Beneficii, afișat și în pagina publică a partenerului.
  *
- * Oblio, Consulto și Simplifi n-aveau text propriu în `partners.ts`, deci pagina lor publică arăta
+ * Consulto și Simplifi n-aveau text propriu în `partners.ts`, deci pagina lor publică arăta
  * doar logoul și numele. Textul exista de mult, dar numai în `benefits.ts` — adică doar pentru
  * cineva deja logat.
  *

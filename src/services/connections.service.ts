@@ -3,7 +3,7 @@ import { api } from '../lib/axios'
 /** Cele patru stări vizuale din spec §3.4. Pragul „expiră curând" e decis pe server. */
 export type IntegrationStatus = 'disconnected' | 'connected' | 'expiring' | 'error'
 
-export type IntegrationProvider = 'Oblio' | 'Bank' | 'Eldrive'
+export type IntegrationProvider = 'Bank' | 'Eldrive'
 
 export interface Integration {
   provider: IntegrationProvider

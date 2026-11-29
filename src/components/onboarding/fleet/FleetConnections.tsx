@@ -8,18 +8,15 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material'
 import {
   bankService,
   type BankConnectionDto,
 } from '../../../services/bank.service'
-import { invoicesService } from '../../../services/invoices.service'
 import { BankConnectPanel } from '../../banking/BankConnectPanel'
 import { BCR_ONBOARDING_URL } from '../../../data/partners'
 import { readBcrDiscountIntent } from '../../../data/bcrDiscount'
-import { getErrorMessage } from '../../../utils/errorHandler'
 import { AutoContinue } from '../AutoContinue'
 import type {
   FleetInput,
@@ -34,7 +31,7 @@ interface Props {
 }
 
 /**
- * „Nu” la contul bancar sau la Oblio: pasul nu se poate termina, deci oferta apare într-un popup,
+ * „Nu” la contul bancar: pasul nu se poate termina, deci oferta apare într-un popup,
  * cu trecerea mai departe fără cont. Închis, omul rămâne pe întrebare.
  */
 function NoAccountDialog({
@@ -202,139 +199,6 @@ export function FleetBankStep({ state, busy, save, refresh }: Props) {
         }
       >
         Voi configura contul bancar mai târziu
-      </Button>
-    </Stack>
-  )
-}
-
-export function FleetOblioStep({ state, busy, save, refresh }: Props) {
-  const [hasAccount, setHasAccount] = useState<boolean | null>(
-    state.oblioConnected ? true : null,
-  )
-  const [clientId, setClientId] = useState('')
-  const [secret, setSecret] = useState('')
-  const [series, setSeries] = useState('')
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState('')
-  const [offerOpen, setOfferOpen] = useState(false)
-  const revisit = state.progress.completedStep >= 5
-  const connect = async () => {
-    setWorking(true)
-    setError('')
-    try {
-      await invoicesService.connectOblio({
-        clientId: clientId.trim(),
-        clientSecret: secret.trim(),
-        cif: state.progress.company!.cui,
-        seriesName: series.trim() || null,
-      })
-      setSecret('')
-      await refresh()
-    } catch (e) {
-      setError(getErrorMessage(e, 'Nu am putut conecta Oblio.'))
-    } finally {
-      setWorking(false)
-    }
-  }
-  return (
-    <Stack spacing={2.5}>
-      <Typography>Ai deja cont Oblio?</Typography>
-      <Stack direction="row" spacing={1}>
-        {[true, false].map((value) => (
-          <Button
-            key={String(value)}
-            variant={hasAccount === value ? 'contained' : 'outlined'}
-            onClick={() => {
-              setHasAccount(value)
-              setOfferOpen(!value)
-            }}
-          >
-            {value ? 'Da' : 'Nu'}
-          </Button>
-        ))}
-      </Stack>
-      {state.oblioConnected ? (
-        <Alert severity="success">
-          Oblio conectat · {state.progress.company?.name}
-        </Alert>
-      ) : (
-        hasAccount && (
-          <>
-            <Box component="ol" sx={{ pl: 2.5, m: 0, '& li': { mb: 1 } }}>
-              <li>Intră în contul Oblio.</li>
-              <li>Deschide Setări → Date cont.</li>
-              <li>
-                Copiază tokenul API și introdu-l mai jos, împreună cu emailul
-                contului.
-              </li>
-            </Box>
-            <TextField
-              label="Email cont Oblio"
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              type="email"
-            />
-            <TextField
-              label="Token API Oblio"
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-              type="password"
-              autoComplete="off"
-            />
-            <TextField
-              label="CIF firmă"
-              value={state.progress.company?.cui ?? ''}
-              slotProps={{ input: { readOnly: true } }}
-            />
-            <TextField
-              label="Serie implicită (opțional)"
-              value={series}
-              onChange={(e) => setSeries(e.target.value)}
-            />
-            <Button
-              variant="contained"
-              disabled={working || !clientId.trim() || !secret.trim()}
-              onClick={() => void connect()}
-            >
-              Conectează Oblio
-            </Button>
-          </>
-        )
-      )}
-      <NoAccountDialog
-        open={offerOpen}
-        title="Prin RIDElance beneficiezi de 1 an gratuit de Oblio"
-        busy={busy}
-        onClose={() => setOfferOpen(false)}
-        onLater={() => void save({ step: 5, deferred: true })}
-      >
-        <Button
-          component="a"
-          href="https://www.oblio.eu"
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="outlined"
-        >
-          Creează cont Oblio ↗
-        </Button>
-      </NoAccountDialog>
-      {error && <Alert severity="error">{error}</Alert>}
-      {/* Oblio tocmai conectat: pasul trece singur mai departe. Revenit aici, „Continuă”. */}
-      {hasAccount && state.oblioConnected && (
-        <AutoContinue
-          manual={revisit}
-          ready
-          busy={busy || working}
-          disabled={offerOpen}
-          restartKey="oblio-connected"
-          onContinue={() => void save({ step: 5 })}
-        />
-      )}
-      <Button
-        disabled={busy || working}
-        onClick={() => void save({ step: 5, deferred: true })}
-      >
-        Configurează mai târziu
       </Button>
     </Stack>
   )

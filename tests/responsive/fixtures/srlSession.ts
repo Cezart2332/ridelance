@@ -93,20 +93,9 @@ export async function mockSession(page: Page) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify([
-        { provider: 'Oblio', status: 'disconnected', connectedAtUtc: null, expiresAtUtc: null, lastSyncAtUtc: null, errorMessage: null, available: false, details: [] },
         { provider: 'Bank', status: 'disconnected', connectedAtUtc: null, expiresAtUtc: null, lastSyncAtUtc: null, errorMessage: null, available: true, details: [] },
         { provider: 'Eldrive', status: 'disconnected', connectedAtUtc: null, expiresAtUtc: null, lastSyncAtUtc: null, errorMessage: null, available: false, details: [] },
       ]),
-    }),
-  )
-
-  // Oblio neconectat. Prinsa generală ar răspunde `[]`, iar panoul de pe Conexiuni cade pe
-  // `availableSeries.length`.
-  await page.route(`${API}/invoices/oblio`, (route: Route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ connected: false, companyName: null, cif: null, seriesName: null, availableSeries: [], errorMessage: null, lastSyncAtUtc: null, accountEmail: null, hasApiKey: false }),
     }),
   )
 

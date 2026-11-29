@@ -3,7 +3,6 @@ import asigurari from '../assets/partners/asigurari.png'
 import benefitEdenred from '../assets/partners/benefit_edenred.svg'
 import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
-import oblio from '../assets/partners/oblio.png'
 import simplifi from '../assets/partners/simplifi.png'
 import smartfintech from '../assets/partners/smartfintech.png'
 import fiscallink from '../assets/partners/Fiscallink.svg'
@@ -34,7 +33,6 @@ export const partnerLogos: { slug: string; name: string; image: string; href?: s
     { slug: 'mol', name: 'MOL', image: mol },
     { slug: 'asigurari-ro', name: 'asigurari.ro', image: asigurari },
     { slug: 'bcr', name: 'BCR', image: '/logobcr.jpeg' },
-    { slug: 'oblio', name: 'Oblio', image: oblio },
     { slug: 'eldrive', name: 'eldrive', image: eldrive },
     { slug: 'consulto', name: 'Consulto', image: consulto },
     { slug: 'simplifi', name: 'Simplifi', image: simplifi },

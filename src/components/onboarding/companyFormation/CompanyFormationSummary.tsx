@@ -26,7 +26,7 @@ const INCLUDED = [
   'Înființarea PFA-ului, dacă nu ai deja unul: dosar ONRC, certificate și înregistrarea la ANAF',
   'Autorizația de transport alternativ și copia conformă, cu dosarul pregătit de noi',
   'Deschiderea conturilor de flotă Uber și Bolt pe numele tău',
-  'Contul de facturare Oblio și împuternicirile, administrate de noi',
+  'Împuternicirile pentru ANAF, administrate de noi',
 ]
 
 /**

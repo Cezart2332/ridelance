@@ -47,7 +47,7 @@ export const ADMIN_STEPS: AdminStep[] = [
   {
     key: 'fiscal', order: 2, label: 'Fiscal, bancă & semnături',
     categories: ['ExtrasBancar', 'DecontTvaIntracomunitar', 'DecontTaxaNerezident', 'CertificatTvaIntracomunitar', 'ImputernicireAnaf', 'DocumenteSemnate'],
-    guidedNote: 'TVA, contul bancar conectat prin open banking și contul Oblio le face clientul. Pachetul de semnături îl trimiți și îl primești înapoi semnat pe email — clientul nu mai are ce încărca aici. Pasul se închide când validezi secțiunea, mai jos.',
+    guidedNote: 'TVA-ul și contul bancar conectat prin open banking le face clientul. Pachetul de semnături îl trimiți și îl primești înapoi semnat pe email — clientul nu mai are ce încărca aici. Pasul se închide când validezi secțiunea, mai jos.',
   },
   {
     key: 'arr_fleet', order: 3, label: 'ARR & Cont Flotă',

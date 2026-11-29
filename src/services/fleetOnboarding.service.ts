@@ -40,7 +40,6 @@ export interface FleetState {
   firstName: string
   lastName: string
   bankConnected: boolean
-  oblioConnected: boolean
   amountDueBani: number
   regularAmountBani: number
   monthlyAmountBani: number

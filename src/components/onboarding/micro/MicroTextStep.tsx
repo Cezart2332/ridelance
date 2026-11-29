@@ -47,7 +47,7 @@ export function MicroTextStep({ def, context }: { def: MicroStepDef; context: Mi
 
   /**
    * Precompletările: valoarea inițială se scrie o dată în răspunsuri, nu doar în input.
-   * Altfel ecranele următoare (`oblio_conectare` citește emailul de aici) ar vedea un câmp gol
+   * Altfel ecranele următoare (care citesc emailul de aici) ar vedea un câmp gol
    * deși pe ecran scria ceva.
    */
   useEffect(() => {

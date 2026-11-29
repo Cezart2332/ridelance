@@ -44,7 +44,6 @@ function fixture(step = 0): FleetState {
     firstName: 'Ion',
     lastName: 'Pop',
     bankConnected: false,
-    oblioConnected: false,
     amountDueBani: 29900,
     regularAmountBani: 29900,
     monthlyAmountBani: 29900,
@@ -107,9 +106,6 @@ test('firma, administrator, flotă zero și integrări amânate până la plată
   await page.getByRole('button', { name: 'Momentan cu niciuna' }).click()
   await page
     .getByRole('button', { name: 'Voi configura contul bancar mai târziu' })
-    .click()
-  await page
-    .getByRole('button', { name: 'Configurează mai târziu', exact: true })
     .click()
   await page.getByRole('button', { name: /Anual/ }).click()
   await expect(

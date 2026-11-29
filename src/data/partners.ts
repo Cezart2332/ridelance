@@ -6,7 +6,6 @@ import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
 import fiscallink from '../assets/partners/Fiscallink.svg'
 import mol from '../assets/partners/mol.png'
-import oblio from '../assets/partners/oblio.png'
 import simplifi from '../assets/partners/simplifi.png'
 import smartfintech from '../assets/partners/smartfintech.png'
 import { sortByPartnerOrder } from './benefits'
@@ -78,13 +77,6 @@ const partnersUnordered: Partner[] = [
     description:
       'MOL România este partener RIDElance și oferă beneficii dedicate comunității noastre. Prin acest parteneriat, șoferii și antreprenorii care fac parte din ecosistemul RIDElance pot beneficia de condiții avantajoase pentru alimentarea cu carburanți (benzină, motorină și GPL), precum și pentru utilizarea serviciilor de spălătorie auto din rețeaua MOL, la nivel național. Scopul acestui parteneriat este de a contribui la reducerea costurilor de operare și de a oferi avantaje reale celor care își desfășoară activitatea în domeniul transportului alternativ.',
     website: 'https://molromania.ro',
-  },
-  {
-    slug: 'oblio',
-    name: 'Oblio',
-    image: oblio,
-    tagline: 'Facturare & SPV · Oblio',
-    website: 'https://www.oblio.eu',
   },
   {
     slug: 'consulto',

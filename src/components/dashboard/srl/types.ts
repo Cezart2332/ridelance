@@ -48,7 +48,7 @@ export interface CompanyProfile {
 // Conexiuni (§3.4)
 // ──────────────────────────────────────────────────────────────────────────────
 
-export type IntegrationProvider = 'Oblio' | 'Bank' | 'Eldrive'
+export type IntegrationProvider = 'Bank' | 'Eldrive'
 
 /**
  * Cele patru stări cerute de §3.4. `expiring` nu e derivată în UI din `expiresAt`: pragul e o
@@ -68,7 +68,7 @@ export interface Integration {
   errorMessage: string | null
   /**
    * Perechile de afișat pe card, în ordinea în care trebuie citite. Fiecare provider are alte
-   * detalii (CIF și serie la Oblio, IBAN la bancă, card RFID la eldrive), iar un tip cu toate
+   * detalii (IBAN la bancă, card RFID la eldrive), iar un tip cu toate
    * câmpurile opționale ar fi însemnat un card plin de `&&`.
    */
   details: { label: string; value: string }[]

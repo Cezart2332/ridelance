@@ -46,9 +46,9 @@ import { TOKENS } from '../onboardingTheme'
 import { OnboardingChrome } from '../shell/OnboardingChrome'
 import { StepIntroCard } from '../shell/StepIntroCard'
 import type { StepView } from '../stepModel'
-import { FLEET_STEPS, FLEET_STEP_INTRO, fleetStepViews } from './fleetSteps'
+import { FLEET_STEPS, FLEET_STEP_INTRO, fleetStepViews, nextFleetStep, previousFleetStep } from './fleetSteps'
 import { FleetContactVerification } from './FleetContactVerification'
-import { FleetBankStep, FleetOblioStep } from './FleetConnections'
+import { FleetBankStep } from './FleetConnections'
 
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
 
@@ -58,7 +58,6 @@ const FLEET_STEP_ICONS: Record<string, MicroStepIcon> = {
   administrator: 'user',
   flota: 'car',
   banca: 'idCard',
-  oblio: 'shield',
   abonament: 'checkCircle',
   plata: 'checkCircle',
 }
@@ -98,7 +97,7 @@ export default function FleetOnboardingPage() {
       .then((value) => {
         if (cancelled) return
         setState(value)
-        setStep(Math.min(value.progress.completedStep + 1, 7))
+        setStep(nextFleetStep(value.progress.completedStep))
       })
       .catch((e) => {
         if (!cancelled)
@@ -141,7 +140,7 @@ export default function FleetOnboardingPage() {
       const next = await fleetOnboardingService.save(input)
       setState(next)
       if (input.step !== 1 || input.confirmCompany)
-        setStep(Math.min(input.step + 1, 7))
+        setStep(nextFleetStep(input.step))
       return true
     } catch (e) {
       setError(getErrorMessage(e, 'Nu am putut salva. Încearcă din nou.'))
@@ -161,18 +160,19 @@ export default function FleetOnboardingPage() {
     state?.progress.completedStep ?? 0,
     navigationLocked,
   )
-  const def = FLEET_STEPS[Math.max(0, (step || 1) - 1)]
+  const defIndex = Math.max(0, FLEET_STEPS.findIndex((s) => s.server === (step || 1)))
+  const def = FLEET_STEPS[defIndex]
   const goToStep = (target: StepView) => {
-    const index = FLEET_STEPS.findIndex((s) => s.key === target.key)
-    if (index < 0) return
-    setStep(index + 1)
+    const found = FLEET_STEPS.find((s) => s.key === target.key)
+    if (!found) return
+    setStep(found.server)
     setError('')
   }
   const canGoBack =
     step > 1 && !state?.progress.checkoutAttemptId && !params.has('payment')
   const goBack = () => {
     if (!canGoBack) return
-    setStep(step - 1)
+    setStep(previousFleetStep(step))
     setError('')
   }
   const handleLogout = () => {
@@ -186,7 +186,7 @@ export default function FleetOnboardingPage() {
         steps={stepViews}
         activeKey={def?.key ?? null}
         onSelectStep={goToStep}
-        stepPosition={step || 1}
+        stepPosition={defIndex + 1}
         stepTotal={FLEET_STEPS.length}
         stepLabel={def?.label ?? null}
         canGoBack={canGoBack}
@@ -226,7 +226,7 @@ export default function FleetOnboardingPage() {
           <>
             <StepIntroCard
               stepKey={def?.key ?? null}
-              position={step || 1}
+              position={defIndex + 1}
               total={FLEET_STEPS.length}
               label={def?.label ?? null}
               estimate={null}
@@ -506,10 +506,6 @@ function FleetStep({ step, state, busy, save, refresh }: StepProps) {
   if (step === 4)
     return (
       <FleetBankStep state={state} busy={busy} save={save} refresh={refresh} />
-    )
-  if (step === 5)
-    return (
-      <FleetOblioStep state={state} busy={busy} save={save} refresh={refresh} />
     )
   if (step === 6)
     return <FleetPlanStep state={state} busy={busy} cycle={cycle} onCycle={setCycle} save={save} />

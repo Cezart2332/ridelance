@@ -12,7 +12,6 @@ const benefits = [
   { slug: 'eldrive', text: 'Beneficii pentru încărcarea vehiculelor electrice în stațiile incluse în promoțiile active.', audience: ['srl'] },
   { slug: 'consulto', text: 'Sediu profesional pentru PFA la 349 lei/an, 20% reducere la înființarea unui SRL și 85% reducere pentru operațiunile eligibile de modificare la ONRC ale acelui SRL.', audience: ['pfa'] },
   { slug: 'asigurari-ro', text: 'Acces online la oferte de asigurare, direct prin ecosistemul RIDElance, pentru a compara și alege oferta potrivită.', audience: ['pfa', 'srl'] },
-  { slug: 'oblio', text: 'Integrare pentru facturare și fluxuri administrative, conform condițiilor campaniei active.', audience: ['srl'] },
 ]
 
 export function PricingPartnersDialog({ audience, open, onClose }: { audience: Audience; open: boolean; onClose: () => void }) {

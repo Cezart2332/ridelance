@@ -6,7 +6,6 @@ import { BeneficiiTab } from '../sections/BeneficiiTab'
 import { ReferralsTab } from '../sections/ReferralsTab'
 import { SupportChatTab } from '../sections/SupportChatTab'
 import { SRL_DASHBOARD_FAQ } from '../../../data/faq'
-import { InvoicesPage } from '../invoices/InvoicesPage'
 import { AddCarWizard } from '../addCar/AddCarWizard'
 import { SrlCompanyDocumentsPage } from './pages/SrlCompanyDocumentsPage'
 import { SrlCompanyPagePage } from './pages/SrlCompanyPagePage'
@@ -68,8 +67,8 @@ export function SrlRoutes() {
       <Route path={rel(SRL_PATHS.finance)} element={<Navigate to={SRL_PATHS.bankAccount} replace />} />
       {/* Aceeași componentă ca la PFA, fără nicio ramificație pe tip de cont (spec §3.3). */}
       <Route path={rel(SRL_PATHS.bankAccount)} element={<BankTab />} />
-      {/* Aceeași pagină ca la PFA — spec §3.3.1 cere una singură, nu două. */}
-      <Route path={rel(SRL_PATHS.invoices)} element={<InvoicesPage />} />
+      {/* Facturarea prin Oblio a fost scoasă: link-urile vechi duc la contul bancar. */}
+      <Route path={rel(SRL_PATHS.invoices)} element={<Navigate to={SRL_PATHS.bankAccount} replace />} />
       {/* Segmentul vechi, de dinainte de redenumire. Paginile care au supraviețuit își păstrează
           destinația — un link către facturi trebuie să ajungă la facturi, nu în capul grupului.
           Restul, `contabilitate/fiscal` inclusiv, n-are unde ajunge și cade pe contul bancar. */}
@@ -79,7 +78,7 @@ export function SrlRoutes() {
       />
       <Route
         path={`${SRL_LEGACY_ACCOUNTING_SEGMENT}/facturi`}
-        element={<Navigate to={SRL_PATHS.invoices} replace />}
+        element={<Navigate to={SRL_PATHS.bankAccount} replace />}
       />
       <Route
         path={`${SRL_LEGACY_ACCOUNTING_SEGMENT}/*`}

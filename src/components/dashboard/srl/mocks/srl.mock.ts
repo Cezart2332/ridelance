@@ -37,18 +37,6 @@ export const companyProfileMock: CompanyProfile = {
  */
 export const integrationsMock: Integration[] = [
   {
-    provider: 'Oblio',
-    status: 'connected',
-    connectedAtUtc: '2026-03-11T09:20:00Z',
-    expiresAtUtc: null,
-    lastSyncAtUtc: '2026-08-19T06:00:00Z',
-    errorMessage: null,
-    details: [
-      { label: 'CIF asociat', value: 'RO12345678' },
-      { label: 'Serie facturi', value: 'RMS' },
-    ],
-  },
-  {
     provider: 'Bank',
     status: 'expiring',
     connectedAtUtc: '2026-05-28T11:05:00Z',

@@ -36,7 +36,7 @@ test.describe('landing', () => {
 
   test('partenerii apar în ordinea din Beneficii', async ({ page }) => {
     const logos = page.getByText('Partenerii RIDElance', { exact: true }).first().locator('..').locator('img')
-    await expect(logos).toHaveCount(10)
+    await expect(logos).toHaveCount(9)
 
     const order = await logos.evaluateAll((els) => els.map((el) => el.getAttribute('alt')))
     // Ordinea din Beneficii. ACE și Constalaris nu mai sunt parteneri; Smart Fintech, FiscalLink și Benefit Edenred sunt noi.
@@ -44,7 +44,6 @@ test.describe('landing', () => {
       'BCR',
       'MOL',
       'asigurari.ro',
-      'Oblio',
       'Consulto',
       'Simplifi',
       'eldrive',

@@ -19,7 +19,6 @@ import { bankService, type BankConnectionDto } from '../../../../services/bank.s
 import { PARTNER_LOGO } from '../../../../data/partnerLogo'
 import eldriveLogo from '../../../../assets/partners/eldrive.png'
 import fiscallinkLogo from '../../../../assets/partners/Fiscallink.svg'
-import oblioLogo from '../../../../assets/partners/oblio.png'
 import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
 import { PageHeader, Panel, StatusChip } from '../../ui'
 import type { StatusTone } from '../../ui'
@@ -30,10 +29,9 @@ import {
   type IntegrationStatus,
 } from '../../../../services/connections.service'
 import { usePendingBackend } from '../pendingBackendContext'
-import { OwnerOblioConnectionPanel } from '../../invoices/OwnerOblioConnectionPanel'
 
 /**
- * Conexiunile SRL (spec §3.4): Oblio și banca, ca grid de carduri, plus FiscalLink „în curând".
+ * Conexiunile SRL (spec §3.4): banca, ca grid de carduri, plus FiscalLink „în curând".
  * eldrive a ieșit din conexiuni: pentru SRL e doar un beneficiu anunțat, în tabul Beneficii.
  *
  * Restul integrărilor din PFA (Bolt, Uber) nu apar aici. Nu sunt șterse din cod — pur și simplu
@@ -42,7 +40,6 @@ import { OwnerOblioConnectionPanel } from '../../invoices/OwnerOblioConnectionPa
 
 /** Logo-urile providerilor, unde există. Cardul le arată în locul numelui scris. */
 const PROVIDER_LOGO: Partial<Record<IntegrationProvider, string>> = {
-  Oblio: oblioLogo,
   Eldrive: eldriveLogo,
 }
 
@@ -50,15 +47,6 @@ const PROVIDER_COPY: Record<
   IntegrationProvider,
   { name: string; purpose: string; connectLabel: string; fields: { name: string; label: string; type?: string }[] }
 > = {
-  Oblio: {
-    name: 'Oblio',
-    purpose: 'Facturile emise prin RIDElance ajung direct în contabilitatea ta.',
-    connectLabel: 'Conectează Oblio',
-    fields: [
-      { name: 'email', label: 'Email cont Oblio', type: 'email' },
-      { name: 'apiKey', label: 'Cheie API' },
-    ],
-  },
   Bank: {
     name: 'Bancă',
     purpose: 'Tranzacțiile se citesc automat, fără extras încărcat manual.',
@@ -156,10 +144,9 @@ export function SrlConnectionsPage() {
       />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
-        <OwnerOblioConnectionPanel />
         {/* eldrive nu mai e conexiune: rămâne doar ca beneficiu „în curând", în tabul Beneficii. */}
         {data
-          .filter((integration) => integration.provider !== 'Oblio' && integration.provider !== 'Eldrive')
+          .filter((integration) => integration.provider === 'Bank')
           .map((integration) => (
             <IntegrationCard
               key={integration.provider}
@@ -258,16 +245,6 @@ function IntegrationCard({ integration, onConnect }: { integration: Integration;
               sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
             >
               Reînnoiește consimțământul
-            </Button>
-          )}
-
-          {isConnected && integration.provider === 'Oblio' && (
-            <Button
-              variant="outlined"
-              onClick={() => notifyPending('Sincronizarea')}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
-              Sincronizează acum
             </Button>
           )}
 

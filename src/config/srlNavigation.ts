@@ -70,8 +70,8 @@ export const SRL_PATHS = {
   // ── Financiar ──
   //
   // Nu „Contabilitate": SRL-ul n-are contabil în platformă, spre deosebire de PFA. Ce rămâne aici
-  // sunt unelte pe care firma le folosește singură — contul din care se încasează chiriile și
-  // facturile emise prin Oblio. Termenele declarative, regimul fiscal și chatul cu contabilul au
+  // sunt unelte pe care firma le folosește singură — contul din care se încasează chiriile.
+  // Facturarea prin Oblio a fost scoasă. Termenele declarative, regimul fiscal și chatul cu contabilul au
   // fost scoase: le ține contabilul firmei, iar o pagină care le arată aici promite un serviciu
   // care nu există.
   finance: at('financiar'),
@@ -138,7 +138,6 @@ export const SRL_NAV: NavEntry[] = [
     icon: AccountBalanceRoundedIcon,
     children: [
       { id: 'bank-account', label: 'Cont bancar', path: SRL_PATHS.bankAccount, hint: 'Cont conectat și tranzacții' },
-      { id: 'invoices', label: 'Facturi', path: SRL_PATHS.invoices, hint: 'Emise prin Oblio' },
     ],
   },
 
@@ -150,7 +149,7 @@ export const SRL_NAV: NavEntry[] = [
     label: 'Conexiuni',
     icon: LinkRoundedIcon,
     path: SRL_PATHS.connections,
-    hint: 'Oblio, bancă, eldrive',
+    hint: 'Bancă'
   },
   {
     kind: 'link',

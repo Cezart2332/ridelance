@@ -4,7 +4,6 @@ import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
 import fiscallink from '../assets/partners/Fiscallink.svg'
 import mol from '../assets/partners/mol.png'
-import oblio from '../assets/partners/oblio.png'
 import simplifi from '../assets/partners/simplifi.png'
 import smartfintech from '../assets/partners/smartfintech.png'
 
@@ -153,15 +152,6 @@ export const partnerBenefits: PartnerBenefit[] = [
         link: { label: 'Scrie-ne în Chat & Suport', href: 'section:support' },
       },
     ],
-  },
-  {
-    slug: 'oblio',
-    name: 'Oblio',
-    image: oblio,
-    tagline: 'Facturare & SPV · Oblio',
-    website: 'https://www.oblio.eu',
-    // Conținutul vine din `data/partnerShowcases.ts`, ca pe pagina publică.
-    blocks: [],
   },
   {
     slug: 'consulto',

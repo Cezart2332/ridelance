@@ -16,7 +16,6 @@ import { TransactionsPage } from './sections/accounting/TransactionsPage'
 import { TaxesPage } from './sections/accounting/TaxesPage'
 import { FiscalProfilePage } from './sections/accounting/FiscalProfilePage'
 import { BoltConnectionPage } from './sections/connections/BoltConnectionPage'
-import { OblioConnectionPage } from './sections/connections/OblioConnectionPage'
 import { UberConnectionPage } from './sections/connections/UberConnectionPage'
 import { EldriveConnectionPage } from './sections/connections/EldriveConnectionPage'
 import { FiscalLinkConnectionPage } from './sections/connections/FiscalLinkConnectionPage'
@@ -29,7 +28,7 @@ import { InsuranceTab } from './sections/InsuranceTab'
 import { ProfileSection } from './sections/ProfileSection'
 import { ServiciiTab } from './sections/ServiciiTab'
 import { SupportChatTab } from './sections/SupportChatTab'
-import { InvoicesPage } from './invoices/InvoicesPage'
+import { RideInvoicesPage } from './invoices/RideInvoicesPage'
 import { useSectionNavigate } from './useSectionNavigate'
 import { PFA_PATHS } from '../../config/pfaNavigation'
 import { ErrorPage } from '../common/ErrorPage'
@@ -74,7 +73,7 @@ export function DashboardRoutes({ pfaRegistrationId, onSnackbar }: DashboardRout
         element={<AddonGate addon="open-banking" title="Cont bancar"><BankTab onNavigate={navigateToSection} /></AddonGate>}
       />
       {/* Construită o singură dată, folosită de ambele dashboard-uri (spec §3.3.1). */}
-      <Route path={rel(PFA_PATHS.invoices)} element={<InvoicesPage />} />
+      <Route path={rel(PFA_PATHS.invoices)} element={<RideInvoicesPage />} />
       <Route path={rel(PFA_PATHS.accountantChat)} element={managesOwnBooks ? <Navigate to={PFA_PATHS.support} replace /> : <AccountantChatTab />} />
 
       {/* ── Documente ── */}
@@ -98,7 +97,8 @@ export function DashboardRoutes({ pfaRegistrationId, onSnackbar }: DashboardRout
       <Route path={rel(PFA_PATHS.connections)} element={<Navigate to={PFA_PATHS.connBolt} replace />} />
       <Route path={rel(PFA_PATHS.connBolt)} element={<BoltConnectionPage />} />
       <Route path={rel(PFA_PATHS.connUber)} element={<UberConnectionPage />} />
-      <Route path={rel(PFA_PATHS.connOblio)} element={<OblioConnectionPage />} />
+      {/* Conexiunea Oblio nu mai există: facturile curselor vin din SPV. Link-urile vechi duc la ele. */}
+      <Route path="conexiuni/oblio" element={<Navigate to={PFA_PATHS.invoices} replace />} />
       <Route path={rel(PFA_PATHS.connEldrive)} element={<EldriveConnectionPage />} />
       <Route
         path={rel(PFA_PATHS.connFiscalLink)}

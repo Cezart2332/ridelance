@@ -159,7 +159,6 @@ export const QUICK_ACTION_PARAM = 'actiune'
 
 export type QuickActionIntent =
   | 'cheltuiala'
-  | 'factura'
   | 'asistenta'
   | 'anunt'
   | 'contract'

@@ -301,15 +301,6 @@ function FiscalReview({ pfaId, refreshKey }: { pfaId: string; refreshKey: number
         />
       ))}
       {declaredIban && <Fact label="IBAN declarat" value={declaredIban} />}
-      <Fact
-        label="Cont Oblio"
-        value={
-          step2.oblio
-            ? `${step2.oblio.accountEmail ?? 'fără email'} · ${step2.oblio.allConsentsAccepted ? 'acorduri acceptate' : 'acorduri lipsă'}`
-            : 'Neconfigurat'
-        }
-        emphasis={step2.oblio?.allConsentsAccepted ? undefined : 'warning'}
-      />
     </Box>
   )
 }

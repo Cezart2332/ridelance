@@ -8,7 +8,7 @@ import { cashMicroStep } from './cash'
 /**
  * Pasul 3 — Fiscal, bancă și semnături, ca întrebări.
  *
- * Trei zone care înainte stăteau una sub alta pe același ecran: TVA, contul bancar și Oblio.
+ * Zonele care înainte stăteau una sub alta pe același ecran: TVA și contul bancar.
  * Pachetul de semnături îl alocăm noi (RL-02): pasul se termină cu acordul pentru împuterniciri,
  * care trimite pasul la verificare, apoi ecranul spune ce urmează pe email.
  */
@@ -35,16 +35,6 @@ const bankLinked = (c: MicroStepContext): boolean =>
   (c.resources.bank as BankConnectionDto | null | undefined)?.status === 'Linked'
 
 const EYEBROW = 'FISCAL'
-
-/** Cele șase acorduri cerute de Oblio, exact ca înainte — doar ambalajul s-a schimbat. */
-const OBLIO_CONSENTS = [
-  { value: 'accountCreationConsent', title: 'Crearea unui cont Oblio pe numele meu' },
-  { value: 'dataProcessingConsent', title: 'Prelucrarea datelor pentru facturare' },
-  { value: 'eInvoiceConsent', title: 'Emiterea facturilor electronice (e-Factura)' },
-  { value: 'autoInvoicingConsent', title: 'Facturarea automată a curselor' },
-  { value: 'ridelanceManagementConsent', title: 'Administrarea contului Oblio de către RIDElance' },
-  { value: 'termsAcceptedConsent', title: 'Termenii și condițiile Oblio' },
-]
 
 const TVA_PROOF = ['CertificatTvaIntracomunitar']
 
@@ -203,43 +193,6 @@ export const fiscalMicroSteps: MicroStepDef[] = [
   },
   // ── Plăți în numerar (spec contabilitate F7) ──
   cashMicroStep,
-
-  // ── Oblio ──
-  {
-    id: 'oblio_conectare',
-    macroStep: 'fiscal',
-    kind: 'action',
-    eyebrow: EYEBROW,
-    icon: 'shield',
-    railLabel: 'Conectare Oblio',
-    title: 'Conectează contul de facturare',
-    // Un text, un buton. Cele șase acorduri erau șase bife pe care nimeni nu le citea separat, iar
-    // contul oricum nu se poate crea cu jumătate din ele — deci alegerea reală era una singură.
-    lines: () => [
-      'Oblio e programul prin care îți emitem automat facturile pentru curse și le trimitem în e-Factura.',
-      `Apăsând „Accept tot" confirmi, în bloc: ${OBLIO_CONSENTS.map((c) => c.title.toLowerCase()).join('; ')}.`,
-      'Contul îl creăm și îl administrăm noi. Primul an e inclus în abonament; după, costul e al Oblio, comunicat înainte de reînnoire.',
-      'Trimitem doar datele PFA-ului tău: denumire, CUI, sediu și contul bancar declarat.',
-    ],
-    action: {
-      label: 'Accept tot',
-      busyLabel: 'Se conectează...',
-      run: async (c) => {
-        await onboardingService.acceptOblioConsents({
-          // Emailul contului RIDElance: întrebarea separată a fost scoasă — era mereu același email,
-          // blocat oricum la editare.
-          accountEmail: step2Of(c)?.oblio?.accountEmail ?? c.state?.contactEmail ?? null,
-          accountCreationConsent: true,
-          dataProcessingConsent: true,
-          eInvoiceConsent: true,
-          autoInvoicingConsent: true,
-          ridelanceManagementConsent: true,
-          termsAcceptedConsent: true,
-        })
-      },
-    },
-    isDone: (c) => step2Of(c)?.oblio?.allConsentsAccepted === true,
-  },
 
   // ── Semnături: acordul userului, apoi pachetul pleacă de la noi pe email (RL-02) ──
   {

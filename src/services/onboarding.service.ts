@@ -42,7 +42,7 @@ export interface OnboardingState {
 
   /**
    * Emailul contului. **Singura** sursă pentru precompletarea câmpurilor de email din onboarding
-   * (Oblio, Uber Fleet, Bolt Fleet). Editarea lor nu îl schimbă — de asta vine de aici, nu din
+   * (Uber Fleet, Bolt Fleet). Editarea lor nu îl schimbă — de asta vine de aici, nu din
    * state-ul vreunui formular.
    */
   contactEmail: string | null
@@ -180,7 +180,7 @@ export interface PartnerLeadPayload {
   dataSharingConsent: boolean
 }
 
-// --- Pasul 2: TVA intracomunitar, semnături, bancă, Oblio ---
+// --- Pasul 2: TVA intracomunitar, semnături, bancă ---
 /**
  * Ce poate întoarce serverul. `Unknown` = încă nu a răspuns, `DontKnow` = valoare istorică
  * („nu știu”), păstrată doar ca dosarele vechi să se poată citi — nu mai poate fi trimisă.
@@ -191,7 +191,6 @@ export type VatDeclaration = 'Yes' | 'No'
 /** Derivat pe server din răspuns — clientul îl citește, nu îl trimite. */
 export type VatRegistrationKind = 'None' | 'SpecialArticle317' | 'StandardVat' | 'Unknown'
 export type BankDeclarationStatus = 'Pending' | 'Verified' | 'Rejected'
-export type OblioIntegrationStatus = 'Pending' | 'Requested' | 'Active'
 export type SignaturePacketStatus = 'Draft' | 'Sent' | 'Completed' | 'Rejected'
 
 /** Pasul 3 văzut din admin: ce a făcut clientul, cu IBAN-ul declarat întreg. */
@@ -216,17 +215,6 @@ export interface Step2State {
     ocrIbanMatches: boolean | null
     source: 'Manual' | 'OpenBanking'
     status: BankDeclarationStatus
-  } | null
-  oblio: {
-    accountEmail: string | null
-    accountCreationConsent: boolean
-    dataProcessingConsent: boolean
-    eInvoiceConsent: boolean
-    autoInvoicingConsent: boolean
-    ridelanceManagementConsent: boolean
-    termsAcceptedConsent: boolean
-    allConsentsAccepted: boolean
-    integrationStatus: OblioIntegrationStatus
   } | null
   signature: {
     provider: 'EasyStreamTransSped' | 'Manual'
@@ -418,7 +406,7 @@ export const onboardingService = {
     await api.post(`/dev/onboarding/${onboardingId}/reset`, { scope, targetId: targetId ?? null })
   },
 
-  /** Pasul 2 — starea combinată (TVA, bancă, Oblio, semnături). */
+  /** Pasul 2 — starea combinată (TVA, bancă, semnături). */
   async getStep2State(): Promise<Step2State> {
     const { data } = await api.get<Step2State>('/onboarding/step2')
     return data
@@ -443,28 +431,9 @@ export const onboardingService = {
     return data
   },
 
-  /** Pasul 2.4 — consimțăminte Oblio. */
-  async acceptOblioConsents(payload: {
-    accountEmail?: string | null
-    accountCreationConsent: boolean
-    dataProcessingConsent: boolean
-    eInvoiceConsent: boolean
-    autoInvoicingConsent: boolean
-    ridelanceManagementConsent: boolean
-    termsAcceptedConsent: boolean
-  }): Promise<Step2State['oblio']> {
-    const { data } = await api.post<Step2State['oblio']>('/onboarding/step2/oblio', payload)
-    return data
-  },
-
   /** Admin — validează/respinge contul bancar. */
   async verifyBankDeclaration(pfaId: string, status: BankDeclarationStatus, adminNote?: string): Promise<void> {
     await api.put(`/pfa-registrations/${pfaId}/step2/bank`, { status, adminNote })
-  },
-
-  /** Admin — avansează integrarea Oblio. */
-  async advanceOblioIntegration(pfaId: string, integrationStatus: OblioIntegrationStatus, adminNote?: string): Promise<void> {
-    await api.put(`/pfa-registrations/${pfaId}/step2/oblio`, { integrationStatus, adminNote })
   },
 
   /** Pasul fiscal — șoferul își declară partea terminată; pasul trece la admin (RL-02). */
@@ -587,7 +556,7 @@ export const onboardingService = {
   },
 
   /** Adminul validează o secțiune. */
-  /** Ce a făcut clientul la pasul 3 — TVA, banca legată, Oblio — ca adminul să vadă ce validează. */
+  /** Ce a făcut clientul la pasul 3 — TVA și banca legată — ca adminul să vadă ce validează. */
   async getFiscalReview(pfaId: string): Promise<AdminFiscalReview> {
     const { data } = await api.get<AdminFiscalReview>(`/admin/onboarding/${pfaId}/steps/fiscal`)
     return data

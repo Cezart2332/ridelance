@@ -104,7 +104,7 @@ export interface FieldDef {
   /**
    * Valoarea cu care pornește câmpul, când sesiunea încă n-are un răspuns pentru el.
    *
-   * Precompletările citesc TOATE de aici, din starea serverului — de asta emailul de la Oblio și
+   * Precompletările citesc TOATE de aici, din starea serverului — de asta emailul și
    * cel de la Uber Fleet nu mai pot ajunge să vină din surse diferite (spec fix-uri §5).
    */
   initialValue?: (c: MicroStepContext) => string

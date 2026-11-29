@@ -684,6 +684,10 @@ export interface EFacturaMessage {
   /** Facturile primite: plata vine din bancă (spec flux contabil R03–R04b). */
   paymentStatus: InvoicePaymentStatus
   paidAmount: number
+  /** Factura unei curse, emisă de Fonoa din Uber sau Bolt: apare în „Facturi curse”. */
+  isRideInvoice?: boolean
+  /** Cât era deja plătit la emitere; la curse, tot totalul. */
+  prepaidAmount?: number | null
 }
 
 export const INVOICE_PAYMENT_STATUSES = ['UNPAID', 'PARTIALLY_PAID', 'PAID'] as const
