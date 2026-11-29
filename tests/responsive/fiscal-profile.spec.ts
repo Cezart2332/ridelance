@@ -102,7 +102,7 @@ function estimates() {
       { component: 'CAS', status: 'ESTIMATED', amount: 0, reasonCode: null, missingInputs: [], breakdown: null },
       { component: 'CASS', status: 'REQUIRES_CLARIFICATION', amount: null, reasonCode: 'CASS_EXCEPTION_UNKNOWN', missingInputs: ['otherIncomeCassBase'], breakdown: null },
       { component: 'INCOME_TAX', status: 'ESTIMATED', amount: 1_800, reasonCode: null, missingInputs: [], breakdown: null },
-      { component: 'PLATFORM_TAXES', status: 'NOT_CONFIGURED', amount: null, reasonCode: null, missingInputs: [], breakdown: null },
+      { component: 'PLATFORM_TAXES', status: 'ESTIMATED', amount: 315, reasonCode: null, missingInputs: [], breakdown: null },
     ],
     warnings: ['CAS_THRESHOLD_NEAR'],
     projection: { netRealized: 14_200, netAnnualEstimated: 20_000, weeklyAverage: 500, weeksUsed: 8, weeksRemaining: 14 },
@@ -232,7 +232,7 @@ test('formularul nu are scroll orizontal la 360px', async ({ page }) => {
   expect(inner).toBeLessThanOrEqual(0)
 })
 
-test('cardul „Cât să pui deoparte”: parțial, componente, fără TVA în total', async ({ page }, info) => {
+test('cardul „Cât să pui deoparte”: parțial, componente, TVA intracomunitar estimat', async ({ page }, info) => {
   await mockApi(page, { status: 'COMPLETED', firstPromptShownAtUtc: `${YEAR}-03-16T08:00:00Z` })
   await page.goto(ROOT)
 
@@ -243,13 +243,15 @@ test('cardul „Cât să pui deoparte”: parțial, componente, fără TVA în t
   await expect(card.getByText('Parțial', { exact: true })).toBeVisible()
   await expect(card.getByText(/Lipsește: CASS/)).toBeVisible()
 
-  // CASS fără sumă, niciodată 0; TVA doar „În curs de configurare”.
+  // CASS fără sumă, niciodată 0; TVA intracomunitar cu suma estimată, fără nota despre declarațiile lunare.
   // Ce completează contabilul nu trimite PFA-ul la profil: rândul spune doar „De clarificat”.
   await expect(card.locator('[data-component="CASS"]')).toContainText('De clarificat')
   await expect(card.locator('[data-component="CASS"]')).toContainText('Contabilul verifică dacă plătești deja CASS')
   await expect(card.locator('[data-component="CASS"]')).not.toContainText('0 lei')
-  await expect(card.locator('[data-component="PLATFORM_TAXES"]')).toContainText('Separat, în declarațiile lunare')
-  await expect(card.locator('[data-component="PLATFORM_TAXES"]')).toContainText('Nu există un comutator')
+  await expect(card.locator('[data-component="PLATFORM_TAXES"]')).toContainText('315 lei')
+  await expect(card.locator('[data-component="PLATFORM_TAXES"]')).not.toContainText('Separat, în declarațiile lunare')
+  await expect(card.getByText('Nu există un comutator', { exact: false })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Vezi declarațiile lunare' })).toHaveCount(0)
   await expect(card.getByText('Venitul tău se apropie de un plafon CAS. Suma de pus deoparte poate crește.')).toBeVisible()
   // Fără „Cum calculăm?” și fără „Am deja pus deoparte”: cardul arată doar sumele.
   await expect(card.getByRole('button', { name: 'Cum calculăm?' })).toHaveCount(0)

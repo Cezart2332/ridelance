@@ -143,13 +143,14 @@ test('contabilul completează perioada dinainte de RIDElance', async ({ page }, 
   ])
 })
 
-test('cardul de taxe estimează perioada lipsă și spune unde se completează', async ({ page }, info) => {
+test('cardul de taxe spune contabilului ce perioadă lipsește și unde se completează', async ({ page }, info) => {
   await mockContabil(page)
   await page.goto(clientProfileUrl(PFA_ID, 'venituri'))
 
   const card = page.getByTestId('estimated-taxes-card')
   await expect(card.getByTestId('weekly-amount')).toHaveText('493 lei')
-  await expect(card.getByText(`Nu avem veniturile pentru 01.01.${YEAR} – 11.05.${YEAR}; le-am estimat din media lunilor din RIDElance.`, { exact: false })).toBeVisible()
+  await expect(card.getByText(`Fără venituri pentru 01.01.${YEAR} – 11.05.${YEAR}.`, { exact: false })).toBeVisible()
+  await expect(card.getByText('le-am estimat', { exact: false })).toHaveCount(0)
   await expect(card.getByText('în tab-ul Venituri', { exact: false })).toBeVisible()
   await expect(card.getByText('Date insuficiente')).toHaveCount(0)
   await card.scrollIntoViewIfNeeded()

@@ -129,7 +129,7 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
       <SideSheet open={profileOpen} title="Profil fiscal" onClose={() => setProfileOpen(false)} width={640}>
         <Stack spacing={2}>
           <FiscalProfilePanel mode={staffMode} pfaId={pfa.id} />
-          <EstimatedTaxesCard mode={staffMode} pfaId={pfa.id} onPlatformTaxes={() => openSection('luna')} />
+          <EstimatedTaxesCard mode={staffMode} pfaId={pfa.id} />
         </Stack>
       </SideSheet>
 

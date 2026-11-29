@@ -12,21 +12,12 @@ export function formatLei(value: number): string {
 }
 
 /**
- * Perioada fără date nu oprește estimarea: am presupus-o după media lunilor cunoscute. PFA-ul
- * află că cifrele se pot schimba; contabilul, unde le completează.
+ * Perioada fără date nu intră în calcul (nu inventăm venituri din media altor luni). Doar
+ * contabilul vede mesajul: el o poate completa.
  */
-export function coverageGapText(period: string, mode: 'pfa' | 'admin' | 'accounting'): string {
-  if (mode === 'pfa') {
-    return (
-      `Nu avem încă veniturile tale pentru ${period}, așa că le-am estimat din media lunilor din RIDElance. ` +
-      'Sumele se pot schimba după ce contabilul adaugă cifrele reale.'
-    )
-  }
+export function coverageGapText(period: string, mode: 'admin' | 'accounting'): string {
   const where = mode === 'accounting' ? 'în tab-ul Venituri' : 'mai jos'
-  return (
-    `Nu avem veniturile pentru ${period}; le-am estimat din media lunilor din RIDElance. ` +
-    `Completează-le ${where}, la „Perioada dinainte de RIDElance”, ca estimarea să fie exactă.`
-  )
+  return `Fără venituri pentru ${period}. Completează-le ${where}, la „Perioada dinainte de RIDElance”.`
 }
 
 /**
