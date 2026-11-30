@@ -4,6 +4,7 @@ import { Alert, Box, Button, ButtonBase, Stack, Table, TableBody, TableCell, Tab
 import { accountingApi } from '../../api/accountingApi'
 import type { EFacturaMessage, EFacturaMessageKind, InvoicePaymentStatus } from '../../api/types'
 import { formatDate, formatDateTime, formatMoney } from '../../format'
+import { importSummary } from '../../importSummary'
 import { EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useNotify } from '../notify'
@@ -30,14 +31,22 @@ const KIND_CELL: Record<EFacturaMessageKind, Cell> = {
   OTHER: { tone: 'gray', label: 'Altul' },
 }
 
-type Filter = 'ALL' | 'RECEIVED' | 'SENT' | 'ERROR'
+const RIDE_LABEL = { UBER: 'Cursă Uber', BOLT: 'Cursă Bolt', NONE: 'Cursă' }
+
+type Filter = 'ALL' | 'RECEIVED' | 'SENT' | 'RIDES' | 'ERROR'
 
 const FILTERS: { value: Filter; label: string; tone: Tone | null }[] = [
   { value: 'ALL', label: 'Toate', tone: null },
   { value: 'RECEIVED', label: 'Primite', tone: 'blue' },
   { value: 'SENT', label: 'Trimise', tone: 'green' },
+  { value: 'RIDES', label: 'Curse', tone: 'gray' },
   { value: 'ERROR', label: 'Erori', tone: 'red' },
 ]
+
+/** „Trimise” sunt cele fără curse: cursele au filtrul lor, ca în contul clientului. */
+const matches = (message: EFacturaMessage, filter: Filter) =>
+  filter === 'ALL' ||
+  (filter === 'RIDES' ? message.isRideInvoice === true : message.kind === filter && !(filter === 'SENT' && message.isRideInvoice))
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -102,7 +111,7 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
         : { tone: 'gray', label: 'Oprit' }
     : null
 
-  const visible = messages.filter((message) => filter === 'ALL' || message.kind === filter)
+  const visible = messages.filter((message) => matches(message, filter))
   const button = (key: string, label: string, onClick: () => void, primary = false) => (
     <Button variant={primary ? 'contained' : 'outlined'} disabled={busy !== null} onClick={onClick} sx={primary ? DARK : undefined}>
       {busy === key ? 'Se lucrează…' : label}
@@ -156,9 +165,25 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
       </Stack>
 
       <Stack spacing={1.5}>
-        <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
-          Facturi e-Factura
-        </Typography>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
+            Facturi e-Factura
+          </Typography>
+          <Button component="label" variant="outlined" size="small" disabled={busy !== null}>
+            {busy === 'import' ? 'Se lucrează…' : 'Încarcă facturi vechi'}
+            <input
+              hidden
+              type="file"
+              multiple
+              accept=".xml,.zip"
+              onChange={(event) => {
+                const files = [...(event.target.files ?? [])]
+                event.target.value = ''
+                if (files.length) void run('import', async () => notify(importSummary(await accountingApi.anaf.importInvoices(pfaId, files)), 'success'))
+              }}
+            />
+          </Button>
+        </Stack>
         <Stack direction="row" role="group" aria-label="Filtru" sx={{ gap: 1, flexWrap: 'wrap' }}>
           {FILTERS.map((item) => {
             const selected = item.value === filter
@@ -181,7 +206,7 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
                   color: selected ? 'var(--rl-fg)' : (tone?.text ?? 'var(--rl-text-muted)'),
                 }}
               >
-                {item.label} {messages.filter((message) => item.value === 'ALL' || message.kind === item.value).length}
+                {item.label} {messages.filter((message) => matches(message, item.value)).length}
               </ButtonBase>
             )
           })}
@@ -221,6 +246,7 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
                         <TableCell>
                           <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
                             <StatusPill cell={{ ...KIND_CELL[message.kind], title: message.downloadError ?? undefined }} />
+                            {message.isRideInvoice && <StatusPill cell={{ tone: 'gray', label: RIDE_LABEL[message.ridePlatform ?? 'NONE'] }} />}
                             {message.kind === 'RECEIVED' && message.totalAmount !== null && PAYMENT_CELL[message.paymentStatus] && (
                               <StatusPill
                                 cell={{
@@ -231,9 +257,19 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
                             )}
                           </Stack>
                         </TableCell>
-                        <TableCell align="right" sx={{ pr: 2.5, whiteSpace: 'nowrap' }}>
+                        <TableCell align="right" sx={{ pr: { xs: 1, md: 2.5 }, whiteSpace: { xs: 'normal', md: 'nowrap' } }}>
                           {invoice && message.downloaded && (
                             <>
+                              {message.kind === 'SENT' && (
+                                <Button
+                                  size="small"
+                                  color="inherit"
+                                  disabled={busy !== null}
+                                  onClick={() => void run(`ride-${message.id}`, () => accountingApi.anaf.setRide(pfaId, message.id, !message.isRideInvoice))}
+                                >
+                                  {message.isRideInvoice ? 'Nu e cursă' : 'E cursă'}
+                                </Button>
+                              )}
                               <Button size="small" disabled={busy !== null} onClick={() => void file(message, 'pdf')}>
                                 PDF
                               </Button>

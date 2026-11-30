@@ -33,6 +33,12 @@ export function AnafMessagesPage() {
     } catch (cause) { setError(getErrorMessage(cause, 'Documentul nu poate fi deschis.')) }
     finally { setBusy(null) }
   }
+  const ride = async (id: string, isRide: boolean) => {
+    setBusy(id); setError('')
+    try { await clientAnafService.setRide(id, isRide); efactura.reload() }
+    catch (cause) { setError(getErrorMessage(cause, 'Factura nu a putut fi mutată.')) }
+    finally { setBusy(null) }
+  }
   return <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
     <PageHeader title="SPV și e-Factura" subtitle="Mesajele și documentele PFA-ului tău, aduse în aplicație de contabilitate." />
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
@@ -56,7 +62,7 @@ export function AnafMessagesPage() {
         {message.note && <Typography variant="body2" color="text.secondary">{message.note}</Typography>}
         {message.hasDocument && <Button disabled={busy !== null} sx={{ alignSelf: 'flex-start' }} onClick={() => void file(message.id, 'spv')}>Descarcă documentul SPV</Button>}
       </Stack>)}
-      {section === 'efactura' && <EFacturaInvoiceList invoices={invoices} busy={busy !== null} onFile={(id, kind) => void file(id, kind)} />}
+      {section === 'efactura' && <EFacturaInvoiceList invoices={invoices} busy={busy !== null} onFile={(id, kind) => void file(id, kind)} onRide={(id, isRide) => void ride(id, isRide)} />}
       {(section === 'spv' ? !messages.length : !invoices.length) && <Typography color="text.secondary" sx={{ p: 3 }}>{search ? 'Niciun rezultat pentru căutarea aleasă.' : section === 'spv' ? 'Nu există mesaje SPV sincronizate pentru PFA-ul tău.' : 'Nu există mesaje e-Factura sincronizate pentru PFA-ul tău.'}</Typography>}
     </Paper>}
     {section === 'spv' && !!spv.data?.requests.length && <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}><Typography sx={{ fontWeight: 700, mb: 1 }}>Cererile contabilului către SPV</Typography>{spv.data.requests.map(request => <Stack key={request.id} direction="row" sx={{ py: 1, justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}><Typography variant="body2">{spvTypeLabel(request.type)} · {formatDateTime(request.createdAtUtc)}</Typography><Typography variant="body2">{SPV_REQUEST_CELL[request.status]?.label ?? request.status}{request.error ? ` · ${request.error}` : ''}</Typography></Stack>)}</Paper>}

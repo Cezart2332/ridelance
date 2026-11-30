@@ -1,4 +1,5 @@
 import type {
+  EFacturaImport,
   ClassificationResult,
   ClassifyRequest,
   RegisterExceptions,
@@ -181,6 +182,10 @@ export interface AccountingApi {
     sync(pfaId: string): Promise<{ newMessages: number; downloaded: number }>
     disablePfa(pfaId: string): Promise<void>
     getFile(messageId: string, kind: 'xml' | 'pdf'): Promise<Blob>
+    /** „E cursă” / „Nu e cursă” pentru o factură emisă de PFA. */
+    setRide(pfaId: string, messageId: string, isRide: boolean): Promise<void>
+    /** Facturi vechi ale PFA-ului: XML-uri sau arhive ZIP. */
+    importInvoices(pfaId: string, files: File[]): Promise<EFacturaImport>
   }
 
   /** SPV prin aplicația desktop RIDElance SPV (stickul împuternicitului). */

@@ -3,6 +3,7 @@ import type { EFacturaMessage } from '../../../../shared/accounting/api/types'
 import { formatDateTime, formatMoney } from '../../../../shared/accounting/format'
 
 const INVOICE_KIND = { RECEIVED: 'Primită', SENT: 'Trimisă', ERROR: 'Eroare', BUYER_MESSAGE: 'Mesaj cumpărător', OTHER: 'Alt mesaj' }
+const PLATFORM = { UBER: 'Uber', BOLT: 'Bolt' }
 const PAYMENT = { UNPAID: 'Neplătită', PARTIALLY_PAID: 'Plătită parțial', PAID: 'Plătită' }
 
 /**
@@ -16,10 +17,13 @@ export function EFacturaInvoiceList({
   invoices,
   busy,
   onFile,
+  onRide,
 }: {
   invoices: EFacturaMessage[]
   busy: boolean
   onFile: (id: string, kind: 'xml' | 'pdf') => void
+  /** Mută factura între „Facturi curse” și „e-Factura”. */
+  onRide?: (id: string, isRide: boolean) => void
 }) {
   return (
     <>
@@ -27,7 +31,10 @@ export function EFacturaInvoiceList({
         <Stack key={message.id} spacing={1} sx={{ p: 2.5, borderBottom: 1, borderColor: 'divider' }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 700 }}>{message.invoiceNumber ?? 'Mesaj e-Factura'}</Typography>
-            <Chip size="small" variant="outlined" label={INVOICE_KIND[message.kind]} />
+            <Stack direction="row" spacing={0.75}>
+              {message.ridePlatform && <Chip size="small" variant="outlined" label={PLATFORM[message.ridePlatform]} />}
+              <Chip size="small" variant="outlined" label={INVOICE_KIND[message.kind]} />
+            </Stack>
           </Stack>
           <Typography variant="body2">
             {message.supplierName ?? message.supplierCif ?? 'Furnizor neprecizat'} → {message.customerName ?? message.customerCif ?? 'Client neprecizat'}
@@ -40,9 +47,14 @@ export function EFacturaInvoiceList({
           {message.details && <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{message.details}</Typography>}
           {message.downloadError && <Alert severity="warning">{message.downloadError}</Alert>}
           {message.downloaded && (
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
               <Button disabled={busy} onClick={() => onFile(message.id, 'pdf')}>Vezi PDF</Button>
               <Button disabled={busy} onClick={() => onFile(message.id, 'xml')}>Descarcă XML</Button>
+              {onRide && message.kind === 'SENT' && (
+                <Button disabled={busy} color="inherit" onClick={() => onRide(message.id, !message.isRideInvoice)}>
+                  {message.isRideInvoice ? 'Nu e cursă' : 'E cursă'}
+                </Button>
+              )}
             </Stack>
           )}
         </Stack>

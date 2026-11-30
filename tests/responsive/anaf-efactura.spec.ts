@@ -87,6 +87,17 @@ test('admin: facturile e-Factura ale clientului, filtre și sincronizare', async
   await expect(page.getByText('CLIENT CURSA SRL')).toBeVisible()
   await page.screenshot({ path: `test-results/anaf-efactura-${info.project.name}.png`, fullPage: true })
 
+  // Contabilul mută o factură între curse și trimise.
+  const marked: unknown[] = []
+  await page.route(`**/accounting/pfas/${PFA_ID}/efactura/m2/ride`, (route) => {
+    marked.push(route.request().postDataJSON())
+    return route.fulfill({ status: 204 })
+  })
+  await page.getByRole('button', { name: 'E cursă', exact: true }).click()
+  await expect.poll(() => marked).toEqual([{ isRide: true }])
+
+  await page.getByRole('button', { name: 'Curse 0' }).click()
+  await expect(page.getByText('CLIENT CURSA SRL')).toHaveCount(0)
   await page.getByRole('button', { name: 'Primite 1' }).click()
   await expect(page.getByText('CLIENT CURSA SRL')).toHaveCount(0)
 

@@ -160,6 +160,12 @@ export function createHttpAccountingApi(): AccountingApi {
       sync: (pfaId) => post(`pfas/${pfaId}/efactura/sync`),
       disablePfa: (pfaId) => remove(`pfas/${pfaId}/efactura`),
       getFile: (messageId, kind) => blob(`efactura/${messageId}/${kind}`),
+      setRide: (pfaId, messageId, isRide) => put(`pfas/${pfaId}/efactura/${messageId}/ride`, { isRide }),
+      importInvoices: (pfaId, files) => {
+        const data = new FormData()
+        files.forEach((file) => data.append('files', file))
+        return post(`pfas/${pfaId}/efactura/import`, data)
+      },
     },
     spv: {
       forPfa: (pfaId) => get(`pfas/${pfaId}/spv`),

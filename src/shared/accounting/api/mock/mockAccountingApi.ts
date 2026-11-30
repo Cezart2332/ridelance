@@ -1717,6 +1717,12 @@ export function createMockAccountingApi(): AccountingApi {
         respond(() =>
           kind === 'xml' ? new Blob([`<Invoice id="${messageId}"/>`], { type: 'application/xml' }) : textPdf(`Factura ${messageId}`, ['e-Factura']),
         ),
+      setRide: (pfaId, messageId, isRide) =>
+        respond(() => {
+          const message = anafLinks[pfaId]?.messages.find((item) => item.id === messageId)
+          if (message) message.isRideInvoice = isRide
+        }),
+      importInvoices: (_pfaId, files) => respond(() => ({ added: files.length, duplicates: 0, rejected: 0 })),
     },
 
     spv: {
