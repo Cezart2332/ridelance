@@ -1,5 +1,5 @@
 POLITICA DE CONFIDENȚIALITATE RIDELANCE
-Ultima actualizare: 04.06.2026
+Ultima actualizare: 30.11.2026
 Prezenta Politică de Confidențialitate, denumită în continuare „Politica”, explică modul în care RENTEAZA MOBILITY SOLUTIONS SRL, în calitate de operator al platformei RIDElance, colectează, utilizează, stochează, transmite și protejează datele cu caracter personal ale utilizatorilor.
 Această Politică se aplică utilizării website-ului www.ridelance.ro, dashboard-ului RIDElance, formularelor, modulelor, serviciilor digitale, abonamentelor, serviciilor individuale și oricăror alte interacțiuni dintre utilizator și RIDElance.
 Prin accesarea platformei, crearea unui cont, încărcarea documentelor, achiziționarea unui abonament sau utilizarea serviciilor RIDElance, confirmați că ați citit și ați înțeles prezenta Politică.
@@ -345,15 +345,11 @@ Utilizatorul se poate dezabona de la comunicările de marketing folosind instruc
 Comunicările operaționale privind contul, abonamentul, documentele, plățile, serviciile sau securitatea platformei nu sunt comunicări de marketing și pot fi transmise indiferent de opțiunea privind marketingul.
 ________________________________________
 18. Cookie-uri și tehnologii similare
-Website-ul și platforma RIDElance pot utiliza cookie-uri și tehnologii similare pentru:
-a) funcționarea site-ului;
-b) autentificare;
-c) securitate;
-d) preferințe;
-e) analiză trafic;
-f) îmbunătățirea serviciilor;
-g) marketing, doar unde este permis.
-Detalii suplimentare vor fi prevăzute în Politica de Cookies.
+Folosim cookie-uri și stocarea locală a browserului astfel:
+a) esențiale, fără acord: autentificarea, securitatea contului, setările alese de tine și plata prin Stripe;
+b) opționale, doar cu acordul tău: hărțile Mapbox și statistica noastră de vizite.
+Nu folosim cookie-uri de publicitate sau de urmărire pe alte site-uri. Îți poți schimba alegerea oricând, din „Setări cookies”, în partea de jos a site-ului.
+Ce ține fiecare, cât timp și de ce găsești în Politica de Cookies.
 ________________________________________
 19. Datele minorilor
 Serviciile RIDElance nu sunt destinate minorilor.
