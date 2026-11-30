@@ -126,6 +126,15 @@ services:
       Oblio__SeriesName: ${OBLIO_SERIES_NAME:-}
       Oblio__SendToSpv: ${OBLIO_SEND_TO_SPV:-false}
 
+      # ─── Facturare proprie (RIDElance → SPV) ────────────────────────────────────────────
+      # Seria goală = facturile pleacă prin Oblio. Seria trebuie să fie ALTA decât cea din Oblio.
+      RidelanceInvoicing__Series: ${RIDELANCE_INVOICE_SERIES:-}
+      RidelanceInvoicing__FirstNumber: ${RIDELANCE_INVOICE_FIRST_NUMBER:-1}
+      # De când se prind din urmă plățile rămase fără factură (AAAA-LL-ZZ): ziua trecerii de la Oblio.
+      RidelanceInvoicing__StartDate: ${RIDELANCE_INVOICE_START_DATE:-}
+      # Trimiterea automată în SPV. Oprită: facturile se trimit de mână, din admin.
+      RidelanceInvoicing__SendToSpv: ${RIDELANCE_INVOICE_SEND_TO_SPV:-false}
+
       # ─── Open Banking (SmartAccounts) ───────────────────────────────────────────────────
       SmartAccounts__ClientId: ${SMARTACCOUNTS_CLIENT_ID:-}
       SmartAccounts__ApiBaseUrl: ${SMARTACCOUNTS_API_BASE_URL:-https://api.sandboxaccounts.smartfintech.eu}

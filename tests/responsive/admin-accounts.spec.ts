@@ -171,11 +171,11 @@ test('grupurile din meniul adminului se strâng și rămân strânse', async ({ 
   const sidebar = page.getByRole('navigation', { name: 'Navigare admin' })
   const group = sidebar.getByRole('button', { name: 'Finanțe' })
   await expect(group).toHaveAttribute('aria-expanded', 'true')
-  await expect(sidebar.getByRole('button', { name: 'Facturare Oblio' })).toBeVisible()
+  await expect(sidebar.getByRole('button', { name: 'Facturi RIDElance' })).toBeVisible()
 
   await group.click()
   await expect(group).toHaveAttribute('aria-expanded', 'false')
-  await expect(sidebar.getByRole('button', { name: 'Facturare Oblio' })).toBeHidden()
+  await expect(sidebar.getByRole('button', { name: 'Facturi RIDElance' })).toBeHidden()
 
   await page.reload()
   await expect(sidebar.getByRole('button', { name: 'Finanțe' })).toHaveAttribute('aria-expanded', 'false')

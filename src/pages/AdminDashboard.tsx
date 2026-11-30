@@ -45,7 +45,7 @@ import { CompanyPagesAdminView } from '../components/dashboard/sections/admin/Co
 import { ServicesAdminView } from '../components/dashboard/sections/admin/ServicesAdminView'
 import { OfficeCalendarAdminView } from '../components/dashboard/sections/admin/OfficeCalendarAdminView'
 import { InsuranceTab } from '../components/dashboard/sections/InsuranceTab'
-import { OblioAdminView } from '../components/dashboard/sections/admin/OblioAdminView'
+import { InvoicingAdminView } from '../components/dashboard/sections/admin/InvoicingAdminView'
 import { DiscountsAdminView } from '../components/dashboard/sections/admin/DiscountsAdminView'
 import { EldriveAdminView } from '../components/dashboard/sections/admin/EldriveAdminView'
 import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded'
@@ -658,7 +658,7 @@ export function AdminDashboard() {
     { id: 'servicii', label: 'Servicii', group: 'Activitate comercială', icon: <ShoppingCartRoundedIcon /> },
     { id: 'asigurari', label: 'Asigurări', group: 'Activitate comercială', icon: <ShieldRoundedIcon /> },
     { id: 'eldrive', label: 'Eldrive', group: 'Activitate comercială', icon: <EvStationRoundedIcon /> },
-    { id: 'facturare', label: 'Facturare Oblio', group: 'Finanțe', icon: <ReceiptLongRoundedIcon /> },
+    { id: 'facturare', label: 'Facturi RIDElance', group: 'Finanțe', icon: <ReceiptLongRoundedIcon /> },
     { id: 'reduceri', label: 'Coduri de reducere', group: 'Finanțe', icon: <LocalOfferRoundedIcon /> },
     { id: 'calendar', label: 'Calendar birou', group: 'Administrare', icon: <EventAvailableRoundedIcon /> },
     { id: 'contabili', label: 'Echipă', group: 'Administrare', icon: <SupervisedUserCircleRoundedIcon /> },
@@ -1097,7 +1097,7 @@ export function AdminDashboard() {
       case 'masini': return <CarsAdminView />
       case 'pagini_firme': return <CompanyPagesAdminView />
       case 'servicii': return <ServicesAdminView />
-      case 'facturare': return <OblioAdminView />
+      case 'facturare': return <InvoicingAdminView />
       case 'reduceri': return <DiscountsAdminView />
       case 'eldrive': return <EldriveAdminView />
       case 'asigurari': return <InsuranceTab />

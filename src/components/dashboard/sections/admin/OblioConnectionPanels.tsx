@@ -1,34 +1,23 @@
-import { usePageTabs } from '../../../admin'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   Link,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
   Typography,
 } from '@mui/material'
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded'
-import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
 import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
 import { fade } from '../../../panel/tokens'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import {
   oblioService,
-  type IssuedInvoice,
   type OblioStatus,
 } from '../../../../services/oblio.service'
 
@@ -42,46 +31,10 @@ const inputSx = {
   },
 }
 
-function formatAmount(bani: number): string {
-  return `${(bani / 100).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lei`
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString('ro-RO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-function invoiceStatusChip(invoice: IssuedInvoice) {
-  const ok = invoice.status === 'Issued'
-  const color = ok ? 'var(--rl-green-text)' : 'var(--rl-red-text)'
-  return (
-    <Chip
-      label={ok ? 'Emisă' : 'Eșuată'}
-      size="small"
-      sx={{
-        fontWeight: 700,
-        fontSize: '0.68rem',
-        bgcolor: fade(color, 0.1),
-        color,
-        border: `1px solid ${fade(color, 0.25)}`,
-      }}
-    />
-  )
-}
-
-export function OblioAdminView() {
-  const [view, tabs] = usePageTabs({ paramName: 'view', tabs: [
-    { value: 'facturi', label: 'Facturi emise' }, { value: 'conexiune', label: 'Conexiune și verificare' },
-  ] })
+/** Conexiunea Oblio și factura de test, cât timp facturile mai pleacă prin Oblio. */
+export function OblioConnectionPanels() {
   const [status, setStatus] = useState<OblioStatus | null>(null)
   const [statusLoading, setStatusLoading] = useState(true)
-  const [invoices, setInvoices] = useState<IssuedInvoice[]>([])
-  const [invoicesLoading, setInvoicesLoading] = useState(true)
 
   const [clientName, setClientName] = useState('Client Test RIDElance')
   const [amountLei, setAmountLei] = useState('1.00')
@@ -108,27 +61,14 @@ export function OblioAdminView() {
       })
       .finally(() => setStatusLoading(false)), [])
 
-  const fetchInvoices = useCallback(() =>
-    oblioService
-      .getInvoices()
-      .then(setInvoices)
-      .catch(() => setInvoices([]))
-      .finally(() => setInvoicesLoading(false)), [])
-
   const loadStatus = () => {
     setStatusLoading(true)
     void fetchStatus()
   }
 
-  const loadInvoices = () => {
-    setInvoicesLoading(true)
-    void fetchInvoices()
-  }
-
   useEffect(() => {
     void fetchStatus()
-    void fetchInvoices()
-  }, [fetchStatus, fetchInvoices])
+  }, [fetchStatus])
 
   const handleTestInvoice = async () => {
     const amount = Number(amountLei.replace(',', '.'))
@@ -153,20 +93,11 @@ export function OblioAdminView() {
       setTestResult({ ok: false, message: getErrorMessage(err, 'Emiterea facturii de test a eșuat.') })
     } finally {
       setSubmitting(false)
-      loadInvoices()
     }
   }
 
   return (
-    <Box sx={{ maxWidth: 1100, mx: 'auto', p: { xs: 2, md: 3 } }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1 }}>
-        <ReceiptLongRoundedIcon sx={{ color: TOKENS.primaryStrong }} />
-        <Typography variant="h1">
-          Facturare Oblio
-        </Typography>
-      </Stack>
-      <Box sx={{ mb: 3 }}>{tabs}</Box>
-      {view === 'conexiune' && <Box
+      <Box
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
@@ -312,117 +243,6 @@ export function OblioAdminView() {
             )}
           </Stack>
         </Paper>
-      </Box>}
-
-      {/* ── Facturi emise ── */}
-      {view === 'facturi' && <Paper
-        elevation={0}
-        sx={{
-          borderRadius: `${TOKENS.radius.xl}px`,
-          border: `1px solid ${TOKENS.border}`,
-          boxShadow: TOKENS.shadow.sm,
-          overflow: 'hidden',
-        }}
-      >
-        <Stack
-          direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2 }}
-        >
-          <Typography sx={{ fontWeight: 650, color: TOKENS.ink }}>
-            Facturi generate ({invoices.length})
-          </Typography>
-          <Button
-            size="small"
-            startIcon={<RefreshRoundedIcon />}
-            onClick={loadInvoices}
-            disabled={invoicesLoading}
-            sx={{ fontWeight: 700, textTransform: 'none', color: TOKENS.primaryStrong }}
-          >
-            Reîncarcă
-          </Button>
-        </Stack>
-
-        {invoicesLoading ? (
-          <Stack sx={{ alignItems: 'center', py: 5 }}>
-            <CircularProgress size={26} sx={{ color: TOKENS.primary }} />
-          </Stack>
-        ) : invoices.length === 0 ? (
-          <Typography sx={{ px: 3, pb: 3, color: TOKENS.textMuted, fontSize: '0.9rem' }}>
-            Nu există facturi generate încă. Emite o factură de test sau așteaptă prima tranzacție.
-          </Typography>
-        ) : (
-          <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ '& th': { fontWeight: 650, color: TOKENS.textMuted, fontSize: '0.75rem' } }}>
-                  <TableCell>Data</TableCell>
-                  <TableCell>Factura</TableCell>
-                  <TableCell>Client</TableCell>
-                  <TableCell>Descriere</TableCell>
-                  <TableCell align="right">Sumă</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Link</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {invoices.map((invoice) => (
-                  <TableRow key={invoice.id} hover>
-                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
-                      {formatDate(invoice.createdAtUtc)}
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 700, fontSize: '0.82rem' }}>
-                      {invoice.seriesName && invoice.number
-                        ? `${invoice.seriesName} ${invoice.number}`
-                        : '—'}
-                      {invoice.isTest && (
-                        <Chip
-                          label="TEST"
-                          size="small"
-                          sx={{
-                            ml: 0.8,
-                            height: 18,
-                            fontSize: '0.6rem',
-                            fontWeight: 650,
-                            bgcolor: fade('var(--rl-blue-text)', 0.12),
-                            color: 'var(--rl-blue-text)',
-                          }}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.82rem' }}>{invoice.clientName}</TableCell>
-                    <TableCell sx={{ fontSize: '0.82rem', maxWidth: 260 }}>
-                      {invoice.description}
-                      {invoice.errorMessage && (
-                        <Typography sx={{ color: 'var(--rl-red-text)', fontSize: '0.72rem', mt: 0.3 }}>
-                          {invoice.errorMessage}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 700, fontSize: '0.82rem' }}>
-                      {formatAmount(invoice.amountBani)}
-                    </TableCell>
-                    <TableCell>{invoiceStatusChip(invoice)}</TableCell>
-                    <TableCell>
-                      {invoice.link ? (
-                        <Link
-                          href={invoice.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, fontWeight: 700, fontSize: '0.8rem' }}
-                        >
-                          Vezi <OpenInNewRoundedIcon sx={{ fontSize: 14 }} />
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </Paper>}
-    </Box>
+      </Box>
   )
 }

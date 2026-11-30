@@ -22,23 +22,6 @@ export interface OblioTestInvoiceResponse {
   link: string;
 }
 
-export interface IssuedInvoice {
-  id: string;
-  clientName: string;
-  clientCif: string | null;
-  description: string;
-  amountBani: number;
-  currency: string;
-  seriesName: string | null;
-  number: string | null;
-  link: string | null;
-  status: 'Issued' | 'Failed';
-  errorMessage: string | null;
-  isTest: boolean;
-  sentToSpv: boolean;
-  createdAtUtc: string;
-}
-
 export const oblioService = {
   async getStatus(): Promise<OblioStatus> {
     const res = await api.get<OblioStatus>('/admin/oblio/status');
@@ -47,11 +30,6 @@ export const oblioService = {
 
   async createTestInvoice(data: OblioTestInvoiceRequest): Promise<OblioTestInvoiceResponse> {
     const res = await api.post<OblioTestInvoiceResponse>('/admin/oblio/test-invoice', data);
-    return res.data;
-  },
-
-  async getInvoices(limit = 50): Promise<IssuedInvoice[]> {
-    const res = await api.get<IssuedInvoice[]>('/admin/oblio/invoices', { params: { limit } });
     return res.data;
   },
 };
