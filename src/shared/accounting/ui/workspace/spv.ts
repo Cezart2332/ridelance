@@ -6,7 +6,7 @@ export const SPV_REQUEST_TYPES: { type: string; label: string; fields: ('an' | '
   { type: 'VECTOR FISCAL', label: 'Vector fiscal', fields: [] },
   { type: 'Obligatii de plata', label: 'Obligații de plată', fields: [] },
   { type: 'Nota obligatiilor de plata', label: 'Nota obligațiilor de plată', fields: [] },
-  { type: 'Situatie Sintetica', label: 'Situație sintetică', fields: ['an', 'luna'] },
+  { type: 'Situatie Sintetica', label: 'Situație sintetică', fields: [] },
   { type: 'Fisa Rol', label: 'Fișa rol', fields: [] },
   { type: 'Istoric declaratii', label: 'Istoric declarații', fields: ['an'] },
   { type: 'Duplicat Recipisa', label: 'Duplicat recipisă', fields: ['numar_inregistrare'] },
