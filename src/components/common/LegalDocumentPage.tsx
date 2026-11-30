@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePageSeo } from '../../seo/pageSeo'
 import { Alert, Box, Container, Paper, Skeleton, Stack, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
@@ -9,6 +9,8 @@ interface LegalDocumentPageProps {
   updatedAt: string
   documentPath: string
   errorMessage: string
+  /** Sub titlu, de ex. butonul de setări al politicii de cookies. */
+  action?: ReactNode
 }
 
 function isSectionTitle(line: string) {
@@ -24,6 +26,7 @@ export function LegalDocumentPage({
   updatedAt,
   documentPath,
   errorMessage,
+  action,
 }: LegalDocumentPageProps) {
   // Titlurile documentelor se termină deja cu numele site-ului; în `<title>` ar apărea de două ori.
   usePageSeo({ title: title.replace(/\s+RIDElance$/, '') })
@@ -99,6 +102,7 @@ export function LegalDocumentPage({
             <Typography sx={{ color: TOKENS.textMuted, fontSize: '1rem', fontWeight: 600 }}>
               Ultima actualizare: {updatedAt}
             </Typography>
+            {action && <Box sx={{ mt: 2 }}>{action}</Box>}
           </Box>
 
           {hasError && (

@@ -8,6 +8,7 @@ import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded'
 import { FaFacebookF, FaInstagram } from 'react-icons/fa'
 import { TOKENS } from '../../constants/tokens'
 import { navItems } from '../../data/constants'
+import { openCookieSettings } from '../../lib/cookieConsent'
 import { LOGO_WITH_MOTTO_ON_DARK } from '../../constants/brandLogo'
 import appStoreBadge from '../../assets/appstore.webp'
 import googlePlayBadge from '../../assets/googleplay.png'
@@ -500,12 +501,15 @@ export function SiteFooter() {
               </Box>
               . Toate drepturile rezervate.
             </Typography>
-            <Stack direction="row" spacing={3}>
-              {[legalLinks[0], legalLinks[1]].map((item) => (
+            <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'center', columnGap: 3, rowGap: 1 }}>
+              {[legalLinks[0], legalLinks[1], legalLinks[2]].map((item) => (
                 <Button key={item.path} component={RouterLink} to={item.path} sx={{ ...footerLinkSx, fontSize: '0.9rem', whiteSpace: 'nowrap', '&:hover': { color: '#fff', backgroundColor: 'transparent' } }}>
                   {item.label}
                 </Button>
               ))}
+              <Button onClick={openCookieSettings} sx={{ ...footerLinkSx, fontSize: '0.9rem', whiteSpace: 'nowrap', '&:hover': { color: '#fff', backgroundColor: 'transparent' } }}>
+                Setări cookies
+              </Button>
             </Stack>
           </Container>
         </Box>

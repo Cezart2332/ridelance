@@ -3,6 +3,7 @@ import { Skeleton } from '@mui/material'
 
 import { reloadOnceOnChunkError } from '../../../utils/lazyWithRetry'
 import { TOKENS } from '../../../constants/tokens'
+import { MapConsent } from '../../cookies/MapConsent'
 import type { FleetMap as FleetMapType } from './FleetMap'
 import type { PinPicker as PinPickerType } from './PinPicker'
 import type { PlaceMap as PlaceMapType } from './PlaceMap'
@@ -40,24 +41,30 @@ function MapSkeleton({ height }: { height: number | string }) {
 
 export function FleetMap(props: ComponentProps<typeof FleetMapType>) {
   return (
-    <Suspense fallback={<MapSkeleton height={props.height ?? '100%'} />}>
-      <FleetMapLazy {...props} />
-    </Suspense>
+    <MapConsent sx={{ height: props.height ?? '100%' }}>
+      <Suspense fallback={<MapSkeleton height={props.height ?? '100%'} />}>
+        <FleetMapLazy {...props} />
+      </Suspense>
+    </MapConsent>
   )
 }
 
 export function PinPicker(props: ComponentProps<typeof PinPickerType>) {
   return (
-    <Suspense fallback={<MapSkeleton height={props.height ?? 300} />}>
-      <PinPickerLazy {...props} />
-    </Suspense>
+    <MapConsent sx={{ height: props.height ?? 300 }}>
+      <Suspense fallback={<MapSkeleton height={props.height ?? 300} />}>
+        <PinPickerLazy {...props} />
+      </Suspense>
+    </MapConsent>
   )
 }
 
 export function PlaceMap(props: ComponentProps<typeof PlaceMapType>) {
   return (
-    <Suspense fallback={<MapSkeleton height={props.height ?? 280} />}>
-      <PlaceMapLazy {...props} />
-    </Suspense>
+    <MapConsent sx={{ height: props.height ?? 280 }}>
+      <Suspense fallback={<MapSkeleton height={props.height ?? 280} />}>
+        <PlaceMapLazy {...props} />
+      </Suspense>
+    </MapConsent>
   )
 }

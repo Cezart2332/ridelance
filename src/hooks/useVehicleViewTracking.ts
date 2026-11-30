@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { statisticsAllowed } from '../lib/cookieConsent'
 import { carsService } from '../services/cars.service'
 
 /** Cât stă cineva pe pagină înainte să conteze ca vizualizare. */
@@ -15,7 +16,8 @@ const keyOf = (carId: string) => `vdp_view:${carId}`
  * - două secunde de așteptare, ca o intrare din greșeală să nu conteze;
  * - tab-ul trebuie să fie în prim-plan, altfel se așteaptă până redevine (prefetch, tab deschis
  *   „pentru mai târziu");
- * - o cheie în `sessionStorage`, ca refresh-ul și Back/Forward să nu mai trimită.
+ * - o cheie în `sessionStorage`, ca refresh-ul și Back/Forward să nu mai trimită (doar cu acordul
+ *   pentru statistici).
  *
  * Serverul deduplică oricum 30 de minute per vizitator — filtrele de aici nu sunt garanția, doar
  * bunul-simț de a nu trimite degeaba.
@@ -29,7 +31,7 @@ export function useVehicleViewTracking(carId: string | undefined, enabled = true
 
     let alreadySeen: boolean
     try {
-      alreadySeen = sessionStorage.getItem(keyOf(carId)) !== null
+      alreadySeen = statisticsAllowed() && sessionStorage.getItem(keyOf(carId)) !== null
     } catch {
       // Storage blocat (mod privat, cookie policy): rămâne deduplicarea de pe server.
       alreadySeen = false
@@ -43,7 +45,7 @@ export function useVehicleViewTracking(carId: string | undefined, enabled = true
       sentRef.current = true
 
       try {
-        sessionStorage.setItem(keyOf(carId), String(Date.now()))
+        if (statisticsAllowed()) sessionStorage.setItem(keyOf(carId), String(Date.now()))
       } catch {
         // Vezi mai sus.
       }

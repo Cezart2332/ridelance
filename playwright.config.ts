@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:5173'
+
 export default defineConfig({
   testDir: './tests/responsive',
   outputDir: './test-results/responsive',
@@ -9,7 +11,18 @@ export default defineConfig({
   // cifrelor — testele picau în paralel și treceau serial, ceea ce nu spune nimic despre cod.
   expect: { timeout: 15_000 },
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:5173',
+    baseURL,
+    // Cookies acceptate dinainte: bannerul și butonul hărții au testele lor (`cookie-banner.spec.ts`),
+    // iar restul nu le așteaptă.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [{ name: 'ridelance.cookies', value: JSON.stringify({ choice: 'all', version: 1, at: Date.now() }) }],
+        },
+      ],
+    },
     trace: 'retain-on-failure',
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL

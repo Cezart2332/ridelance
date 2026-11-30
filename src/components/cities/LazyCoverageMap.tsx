@@ -5,6 +5,7 @@ import { reloadOnceOnChunkError } from '../../utils/lazyWithRetry'
 import { TOKENS } from '../../constants/tokens'
 import { IS_PRERENDER } from '../../seo/prerenderMode'
 import type { CoverageMap as CoverageMapType } from './CoverageMap'
+import { MapConsent } from '../cookies/MapConsent'
 import { MAP_FRAME_SX } from './mapFrame'
 
 /**
@@ -25,6 +26,7 @@ export function CoverageMap(props: ComponentProps<typeof CoverageMapType>) {
   }
 
   return (
+    <MapConsent sx={{ ...MAP_FRAME_SX, borderRadius: `${TOKENS.radius.xl}px` }}>
     <Suspense
       fallback={
         // Aceeași cutie ca harta, ca pagina să nu tresară când se termină încărcarea.
@@ -36,5 +38,6 @@ export function CoverageMap(props: ComponentProps<typeof CoverageMapType>) {
     >
       <CoverageMapLazy {...props} />
     </Suspense>
+    </MapConsent>
   )
 }

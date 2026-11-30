@@ -24,6 +24,7 @@ import { SkinBoundary } from './components/dashboard/SkinBoundary'
 import { PrivateAreaRobots } from './seo/PrivateAreaRobots'
 import { StaleHeadReset } from './seo/StaleHeadReset'
 import { DocumentViewerHost } from './components/common/documentViewerHost'
+import { CookieBanner } from './components/cookies/CookieBanner'
 import { SignDocumentPage } from './pages/SignDocumentPage'
 import { OwnerConsentPage } from './pages/OwnerConsentPage'
 import { IS_NATIVE_APP } from './native/platform'
@@ -106,6 +107,7 @@ function App() {
       <ReloadOnNewVersion />
       {/* Suprapunere unică pentru vizualizarea documentelor, apelabilă din orice pagină. */}
       <DocumentViewerHost />
+      <CookieBanner />
       <ErrorBoundary>
       <Suspense fallback={<RouteFallback />}>
         <Routes>

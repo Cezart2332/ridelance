@@ -1,3 +1,5 @@
+import { statisticsAllowed } from './cookieConsent'
+
 /**
  * De unde a venit vizitatorul, reținut pe durata sesiunii.
  *
@@ -6,6 +8,8 @@
  * primul — iar cererea trimisă la final, cea care contează, ar apărea tot ca directă.
  *
  * Se citește o dată, la prima încărcare, și se ține în `sessionStorage`: o sesiune, o sursă.
+ * Reținerea cere acordul pentru statistici (`cookieConsent`); fără el, contează doar pagina curentă.
+ *
  * Nu e o identificare a persoanei și nu se leagă de nimic din ce face utilizatorul — e numele
  * campaniei, atât.
  */
@@ -46,6 +50,8 @@ function fromReferrer(): string | null {
  */
 export function currentSource(): string {
   const fromUrl = normalize(new URLSearchParams(window.location.search).get('utm_source'))
+
+  if (!statisticsAllowed()) return fromUrl ?? fromReferrer() ?? DIRECT_SOURCE
 
   try {
     const stored = window.sessionStorage.getItem(KEY)
