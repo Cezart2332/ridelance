@@ -32,7 +32,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     q: 'Cum emit bonurile fiscale pentru cursele încasate cash?',
-    a: 'Poți achiziționa o casă de marcat compatibilă la preț preferențial și o poți conecta la RIDELANCE. Apoi comanzi emiterea bonurilor fiscale și generarea rapoartelor direct din dashboard, fără să folosești butoanele aparatului. Documentele sunt disponibile și online, pentru tine și contabil. Casa de marcat fizică rămâne necesară.',
+    a: 'Emiți bonul pe casa ta de marcat, pe care o poți achiziționa la preț preferențial. La finalul zilei scoți raportul Z și îl declari în dashboard: data, numărul și numerarul încasat. Suma ajunge în evidența contabilă, iar la finalul lunii verifici totalul cu raportul MF. Aparatul nu trebuie conectat la RIDELANCE.',
   },
   {
     q: 'Ce beneficii pot activa prin RIDELANCE?',
@@ -60,7 +60,7 @@ export const PFA_DASHBOARD_FAQ: FaqItem[] = [
   },
   {
     q: 'Cum emit bonurile fiscale pentru cursele cash?',
-    a: 'Cu o casă de marcat compatibilă conectată prin FiscalLink, poți comanda emiterea bonurilor și generarea rapoartelor direct din dashboard. Documentele sunt disponibile online și pentru contabil. Verifică finalizarea emiterii înainte să repeți o comandă, pentru a evita dublarea bonului. Casa de marcat fizică rămâne necesară.',
+    a: 'Emiți bonul pe casa ta de marcat, iar la finalul zilei scoți raportul Z. În Contabilitate → Casă de marcat declari data, numărul și numerarul de pe raport; suma ajunge în registrul de încasări și plăți. La finalul lunii verifici totalul cu raportul MF. Aparatul nu trebuie conectat la RIDELANCE.',
   },
   {
     q: 'Cum activez reducerile și beneficiile din abonament?',

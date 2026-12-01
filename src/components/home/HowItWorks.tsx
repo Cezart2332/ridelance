@@ -98,8 +98,8 @@ const STEPS: Step[] = [
             <><B>Tarife reduse</B> la încărcarea mașinilor electrice.</>,
             <><B>Benefit Edenred:</B> acces la reduceri, oferte și cashback de la companii din numeroase categorii.</>,
             <>
-              Ai curse cash? Alegi o <B>casă de marcat cu reducere</B>, o conectezi și comanzi emiterea bonurilor din
-              dashboard, fără să folosești butoanele aparatului.
+              Ai curse cash? Alegi o <B>casă de marcat cu reducere</B> și declari rapoartele Z în dashboard, fără să
+              conectezi aparatul.
             </>,
           ]}
         />

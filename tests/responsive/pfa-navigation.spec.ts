@@ -144,6 +144,7 @@ const leaves = [
   { path: `${ROOT}/contabilitate/taxe-declaratii`, label: 'Taxe & declarații', group: 'Contabilitate' },
   { path: `${ROOT}/contabilitate/cont-bancar`, label: 'Bancă', group: 'Conexiuni' },
   { path: `${ROOT}/contabilitate/facturi`, label: 'Facturi curse', group: 'Contabilitate' },
+  { path: `${ROOT}/contabilitate/casa-de-marcat`, label: 'Casă de marcat', group: 'Contabilitate' },
   { path: `${ROOT}/contabilitate/chat-contabil`, label: 'Chat contabil', group: 'Contabilitate' },
   { path: `${ROOT}/documente/personale`, label: 'Documente personale', group: 'Documente' },
   { path: `${ROOT}/documente/pfa`, label: 'Documente PFA', group: 'Documente' },
@@ -639,7 +640,7 @@ test.describe('navigație PFA', () => {
     await openQuickActions(page, testInfo.project.name)
 
     await expect(page.getByText('Dashboard PFA')).toBeVisible()
-    await expect(page.getByText('4 acțiuni')).toBeVisible()
+    await expect(page.getByText('5 acțiuni')).toBeVisible()
     await expect(page.getByText('Principală')).toBeVisible()
     await page.screenshot({ path: `test-results/quick-actions-pfa-${testInfo.project.name}.png` })
 

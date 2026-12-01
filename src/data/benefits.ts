@@ -2,7 +2,6 @@ import asigurari from '../assets/partners/asigurari.png'
 import benefitEdenred from '../assets/partners/benefit_edenred.svg'
 import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
-import fiscallink from '../assets/partners/Fiscallink.svg'
 import mol from '../assets/partners/mol.png'
 import simplifi from '../assets/partners/simplifi.png'
 import smartfintech from '../assets/partners/smartfintech.png'
@@ -210,16 +209,6 @@ export const partnerBenefits: PartnerBenefit[] = [
     image: smartfintech,
     tagline: 'Integrare Open Banking · Smart Accounts',
     website: 'https://www.smartfintech.eu/smartaccounts',
-    blocks: [],
-  },
-  {
-    slug: 'fiscallink',
-    name: 'FiscalLink',
-    image: fiscallink,
-    tagline: 'Partener integrat: FiscalLink',
-    website: 'https://fiscallink.ro',
-    // Pentru SRL e în discuție ce oferim; până atunci doar anunțat.
-    comingSoonFor: ['srl'],
     blocks: [],
   },
 ]

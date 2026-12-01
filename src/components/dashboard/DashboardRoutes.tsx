@@ -12,13 +12,13 @@ import { OwnDeclarationsPage } from './sections/accounting/OwnDeclarationsPage'
 import { AddonGate } from './AddonGate'
 import { usePlanAccess } from './planAccess'
 import { AnafMessagesPage } from './sections/accounting/AnafMessagesPage'
+import { CashRegisterPage } from './sections/accounting/cashRegister/CashRegisterPage'
 import { TransactionsPage } from './sections/accounting/TransactionsPage'
 import { TaxesPage } from './sections/accounting/TaxesPage'
 import { FiscalProfilePage } from './sections/accounting/FiscalProfilePage'
 import { BoltConnectionPage } from './sections/connections/BoltConnectionPage'
 import { UberConnectionPage } from './sections/connections/UberConnectionPage'
 import { EldriveConnectionPage } from './sections/connections/EldriveConnectionPage'
-import { FiscalLinkConnectionPage } from './sections/connections/FiscalLinkConnectionPage'
 import { CarDetailView } from './sections/CarDetailView'
 import { CarsView } from './sections/CarsView'
 import { DocumentsGroupPage } from './sections/documents/DocumentsGroupPage'
@@ -74,6 +74,7 @@ export function DashboardRoutes({ pfaRegistrationId, onSnackbar }: DashboardRout
       />
       {/* Construită o singură dată, folosită de ambele dashboard-uri (spec §3.3.1). */}
       <Route path={rel(PFA_PATHS.invoices)} element={<RideInvoicesPage />} />
+      <Route path={rel(PFA_PATHS.cashRegister)} element={<CashRegisterPage />} />
       <Route path={rel(PFA_PATHS.accountantChat)} element={managesOwnBooks ? <Navigate to={PFA_PATHS.support} replace /> : <AccountantChatTab />} />
 
       {/* ── Documente ── */}
@@ -100,10 +101,8 @@ export function DashboardRoutes({ pfaRegistrationId, onSnackbar }: DashboardRout
       {/* Conexiunea Oblio nu mai există: facturile curselor vin din SPV. Link-urile vechi duc la ele. */}
       <Route path="conexiuni/oblio" element={<Navigate to={PFA_PATHS.invoices} replace />} />
       <Route path={rel(PFA_PATHS.connEldrive)} element={<EldriveConnectionPage />} />
-      <Route
-        path={rel(PFA_PATHS.connFiscalLink)}
-        element={<AddonGate addon="cash-register" title="FiscalLink"><FiscalLinkConnectionPage /></AddonGate>}
-      />
+      {/* Casa de marcat a ieșit din Conexiuni. Link-urile vechi duc la pagina ei. */}
+      <Route path="conexiuni/fiscallink" element={<Navigate to={PFA_PATHS.cashRegister} replace />} />
       {/* Banca e o singură pagină; sub Conexiuni apare doar ca punct de intrare. */}
       <Route path={rel(PFA_PATHS.connBank)} element={<Navigate to={PFA_PATHS.bankAccount} replace />} />
 

@@ -15,6 +15,7 @@ const ENTITY_LABEL: Record<string, string> = {
   LedgerEntry: 'Tranzacție',
   ExpenseDocument: 'Document cheltuială',
   ZReport: 'Raport Z',
+  CashRegisterMonth: 'Închidere lunară MF',
   Asset: 'Activ',
   AccountingPeriod: 'Perioadă contabilă',
   PeriodCorrection: 'Corecție controlată',
@@ -35,6 +36,11 @@ const ACTION_LABEL: Record<string, string> = {
   CREATE: 'Creare',
   CLOSE: 'Închiderea lunii',
   PERIOD_CORRECTION: 'Corecție controlată',
+  CLIENT_ACTIVATE: 'Activată de client',
+  CLIENT_DECLARE: 'Declarat de client',
+  CLIENT_UPDATE: 'Modificat de client',
+  CLIENT_DELETE: 'Șters de client',
+  CLIENT_CLOSE_MONTH: 'Închidere declarată de client',
 }
 
 export function entityLabel(entity: string): string {

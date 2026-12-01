@@ -164,6 +164,7 @@ export type QuickActionIntent =
   | 'contract'
   | 'inchiriere'
   | 'document'
+  | 'raport-z'
 
 export const withIntent = (path: string, intent: QuickActionIntent): string =>
   `${path}?${QUICK_ACTION_PARAM}=${intent}`

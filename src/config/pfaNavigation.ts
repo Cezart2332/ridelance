@@ -16,6 +16,7 @@ import InsertChartRoundedIcon from '@mui/icons-material/InsertChartRounded'
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded'
+import PointOfSaleRoundedIcon from '@mui/icons-material/PointOfSaleRounded'
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
 import RedeemRoundedIcon from '@mui/icons-material/RedeemRounded'
 import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded'
@@ -56,6 +57,7 @@ export const PFA_PATHS = {
   fiscalProfile: at('contabilitate/profil-fiscal'),
   bankAccount: at('contabilitate/cont-bancar'),
   invoices: at('contabilitate/facturi'),
+  cashRegister: at('contabilitate/casa-de-marcat'),
   accountantChat: at('contabilitate/chat-contabil'),
 
   documents: at('documente'),
@@ -70,7 +72,6 @@ export const PFA_PATHS = {
   connUber: at('conexiuni/uber'),
   connBank: at('conexiuni/banca'),
   connEldrive: at('conexiuni/eldrive'),
-  connFiscalLink: at('conexiuni/fiscallink'),
 
   benefits: at('beneficii'),
   referrals: at('recomandari'),
@@ -128,6 +129,7 @@ export const PFA_NAV: NavEntry[] = [
       { id: 'own-declarations', label: 'Declarații', path: PFA_PATHS.ownDeclarations, hint: 'Generează XML-urile de depus' },
       { id: 'fiscal-profile', label: 'Profil fiscal', path: PFA_PATHS.fiscalProfile, hint: 'Situația ta pentru estimări' },
       { id: 'invoices', label: 'Facturi curse', path: PFA_PATHS.invoices, hint: 'Uber și Bolt, din SPV' },
+      { id: 'cash-register', label: 'Casă de marcat', path: PFA_PATHS.cashRegister, hint: 'Rapoarte Z și închiderea lunii' },
       {
         id: 'accountant-chat',
         label: 'Chat contabil',
@@ -166,7 +168,6 @@ export const PFA_NAV: NavEntry[] = [
       { id: 'conn-uber', label: 'Uber', path: PFA_PATHS.connUber, hint: 'Import date și conturi' },
       { id: 'conn-bank', label: 'Bancă', path: PFA_PATHS.bankAccount, hint: 'Conectează contul bancar PFA' },
       { id: 'conn-eldrive', label: 'Eldrive', path: PFA_PATHS.connEldrive, hint: 'Încărcare cu tarif RIDElance' },
-      { id: 'conn-fiscallink', label: 'FiscalLink', path: PFA_PATHS.connFiscalLink, hint: 'Casa de marcat' },
     ],
   },
 
@@ -259,6 +260,7 @@ export const LEAF_ICONS: Record<string, SvgIconComponent> = {
   [PFA_PATHS.fiscalProfile]: AccountBalanceRoundedIcon,
   [PFA_PATHS.bankAccount]: AccountBalanceRoundedIcon,
   [PFA_PATHS.invoices]: ReceiptLongRoundedIcon,
+  [PFA_PATHS.cashRegister]: PointOfSaleRoundedIcon,
   [PFA_PATHS.accountantChat]: ChatRoundedIcon,
   [PFA_PATHS.docsPersonal]: FolderRoundedIcon,
   [PFA_PATHS.docsPfa]: FolderRoundedIcon,
@@ -336,6 +338,13 @@ const PFA_QUICK_ACTIONS: QuickActionsMenu = {
       icon: ReceiptLongRoundedIcon,
       primary: true,
       to: () => withIntent(PFA_PATHS.expenses, 'cheltuiala'),
+    },
+    {
+      id: 'z-report',
+      label: 'Adaugă raport Z',
+      hint: 'Numerarul zilei, de pe casa de marcat',
+      icon: PointOfSaleRoundedIcon,
+      to: () => withIntent(PFA_PATHS.cashRegister, 'raport-z'),
     },
     {
       id: 'document',

@@ -340,17 +340,6 @@ export function PartnerShowcase({ showcase, tokens: t }: PartnerShowcaseProps) {
           )}
         </Box>
 
-        {c.metrics && (
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
-            {c.metrics.map((metric) => (
-              <Box key={metric.label} sx={{ p: 1.25, borderRadius: `${t.radius.md}px`, backgroundColor: t.paper, border: `1px solid ${t.border}` }}>
-                <Typography sx={{ fontSize: '0.72rem', color: t.textMuted }}>{metric.label}</Typography>
-                <Typography sx={{ fontWeight: 850, fontSize: '0.9rem', color: t.ink }}>{metric.value}</Typography>
-              </Box>
-            ))}
-          </Box>
-        )}
-
         {c.rows && (
           <Stack spacing={1}>
             {c.rows.map((row) => (

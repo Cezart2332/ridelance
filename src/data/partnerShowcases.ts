@@ -1,6 +1,6 @@
 /**
  * Paginile de partener, cu textul materialelor primite de la fiecare (Consulto, MOL,
- * FiscalLink, Smart Fintech, Simplifi, Benefit Edenred), păstrat cuvânt cu cuvânt.
+ * Smart Fintech, Simplifi, Benefit Edenred), păstrat cuvânt cu cuvânt.
  *
  * Materialele veneau ca pagini HTML de sine stătătoare, fiecare cu stilul ei. Aici stă doar
  * conținutul lor, în ordinea din pagină, iar `PartnerShowcase` îl desenează cu tokenii noștri — la
@@ -71,8 +71,6 @@ export interface ShowcaseHeroCard {
   text?: Rich
   chips?: string[]
   stats?: ShowcaseStat[]
-  /** Cifre mici pe trei coloane (FiscalLink): eticheta deasupra valorii. */
-  metrics?: { label: string; value: string }[]
   /** Rânduri de tranzacții (Smart Fintech). */
   rows?: { title: string; text: string; amount: string; positive?: boolean }[]
   lines?: string[]
@@ -434,81 +432,6 @@ export const partnerShowcases: PartnerShowcase[] = [
       action: { label: 'Vezi Smart Accounts ↗', href: 'https://www.smartfintech.eu/smartaccounts' },
     },
     footer: { left: 'RIDElance · Integrare Smart Fintech', right: 'Open Banking prin Smart Accounts' },
-  },
-  {
-    slug: 'fiscallink',
-    tagline: 'Partener integrat: FiscalLink',
-    hero: {
-      eyebrow: 'RIDElance × FiscalLink',
-      headline: 'Fiscalizare simplă, direct din RIDElance.',
-      lead: 'Conectezi casa de marcat prin FiscalLink și gestionezi bonurile fiscale, rapoartele și documentele aferente direct din ecosistemul RIDElance — fără pași manuali inutili.',
-      actions: [
-        { label: 'Vezi cum funcționează', section: 'integrare' },
-        { label: 'Vezi FiscalLink ↗', href: 'https://fiscallink.ro/' },
-      ],
-      card: {
-        top: 'Fiscalizare · Dashboard PFA',
-        status: '● Conectat',
-        label: 'CASĂ DE MARCAT',
-        text: 'Conectată și sincronizată cu RIDElance',
-        chips: ['Bon fiscal', 'Raport X', 'Raport Z', 'Istoric digital'],
-        metrics: [
-          { label: 'Astăzi', value: '18 bonuri' },
-          { label: 'Ultimul Z', value: 'Generat' },
-          { label: 'Contabil', value: 'Acces activ' },
-        ],
-      },
-    },
-    sections: [
-      {
-        kind: 'aboutSteps',
-        id: 'integrare',
-        title: 'FiscalLink conectează echipamentul fiscal cu software-ul pe care îl folosești deja.',
-        lead: 'În RIDElance, integrarea este folosită pentru a reduce operațiunile manuale și pentru a păstra informațiile fiscale centralizate în același dashboard.',
-        about: {
-          icon: 'receipt',
-          title: 'Ce este FiscalLink?',
-          paragraphs: [
-            'FiscalLink este infrastructura prin care aplicațiile software comunică cu casele de marcat și imprimantele fiscale. Integrarea permite emiterea documentelor fiscale și gestionarea operațiunilor fără a lucra separat în mai multe sisteme.',
-          ],
-          link: { label: 'Află mai multe pe fiscallink.ro ↗', href: 'https://fiscallink.ro/' },
-        },
-        steps: [
-          { title: 'Conectezi casa de marcat', text: 'Legătura dintre echipamentul fiscal și RIDElance este realizată prin FiscalLink.' },
-          { title: 'Emiți bonuri și rapoarte', text: 'Bonurile fiscale și rapoartele X/Z sunt gestionate din același flux digital.' },
-          { title: 'Datele rămân în dashboard', text: 'Documentele și istoricul fiscal sunt centralizate online pentru acces rapid și evidență clară.' },
-          { title: 'Contabilul vede informațiile în timp real', text: 'Nu mai este nevoie de poze, mesaje și introducere manuală pentru fiecare document transmis.' },
-        ],
-      },
-      {
-        kind: 'chain',
-        title: 'Un singur flux, de la bon la contabilitate.',
-        lead: 'RIDElance aduce operațiunile fiscale în același ecosistem în care PFA-ul își gestionează activitatea, iar FiscalLink asigură legătura cu echipamentul fiscal.',
-        items: [
-          { icon: 'receipt', title: 'Casa de marcat', text: 'Bonuri și rapoarte fiscale emise prin echipamentul conectat.' },
-          { icon: 'sync', title: 'RIDElance + FiscalLink', text: 'Sincronizare, istoric digital și gestionare din dashboard.' },
-          { icon: 'support', title: 'Contabil', text: 'Acces direct la informațiile necesare, cu mai puțin input uman.' },
-        ],
-      },
-      {
-        kind: 'cards',
-        title: 'Mai puțină administrație. Mai mult timp pentru activitate.',
-        lead: 'Integrarea este gândită pentru șoferul PFA, dar simplifică în același timp și munca contabilului.',
-        cards: [
-          { icon: 'account', title: 'Pentru șofer', text: 'Mai puțini pași manuali și toate informațiile fiscale în același dashboard RIDElance.' },
-          { icon: 'support', title: 'Pentru contabil', text: 'Acces rapid la bonuri și rapoarte, fără să depindă de transmiterea manuală a documentelor.' },
-          { icon: 'insights', title: 'Pentru activitate', text: 'O evidență fiscală mai clară, centralizată și integrată cu restul instrumentelor folosite în RIDElance.' },
-        ],
-      },
-    ],
-    cta: {
-      title: 'Casa ta de marcat, conectată la RIDElance.',
-      text: 'FiscalLink asigură conexiunea cu echipamentul fiscal, iar RIDElance centralizează informațiile în același ecosistem în care îți gestionezi activitatea PFA.',
-      action: { label: 'Vezi FiscalLink ↗', href: 'https://fiscallink.ro/' },
-    },
-    // Rândul al doilea din subsolul materialului era „Preview pagină partener” — eticheta
-    // machetei, nu text pentru clienți.
-    footer: { left: 'RIDElance · Partener FiscalLink' },
   },
   {
     slug: 'simplifi',

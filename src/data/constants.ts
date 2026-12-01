@@ -5,7 +5,6 @@ import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
 import simplifi from '../assets/partners/simplifi.png'
 import smartfintech from '../assets/partners/smartfintech.png'
-import fiscallink from '../assets/partners/Fiscallink.svg'
 import { sortByPartnerOrder } from './benefits'
 import checkSvg from '../assets/SVG/2- Regular/check-circle.svg'
 import starSvg from '../assets/SVG/2- Regular/star.svg'
@@ -38,7 +37,6 @@ export const partnerLogos: { slug: string; name: string; image: string; href?: s
     { slug: 'simplifi', name: 'Simplifi', image: simplifi },
     { slug: 'benefit-edenred', name: 'Benefit Edenred', image: benefitEdenred },
     { slug: 'smart-fintech', name: 'Smart Fintech', image: smartfintech },
-    { slug: 'fiscallink', name: 'FiscalLink', image: fiscallink },
   ])
 
 export const homeSec2 = [

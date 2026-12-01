@@ -18,7 +18,6 @@ import { BankConnectPanel } from '../../../banking/BankConnectPanel'
 import { bankService, type BankConnectionDto } from '../../../../services/bank.service'
 import { PARTNER_LOGO } from '../../../../data/partnerLogo'
 import eldriveLogo from '../../../../assets/partners/eldrive.png'
-import fiscallinkLogo from '../../../../assets/partners/Fiscallink.svg'
 import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
 import { PageHeader, Panel, StatusChip } from '../../ui'
 import type { StatusTone } from '../../ui'
@@ -31,7 +30,7 @@ import {
 import { usePendingBackend } from '../pendingBackendContext'
 
 /**
- * Conexiunile SRL (spec §3.4): banca, ca grid de carduri, plus FiscalLink „în curând".
+ * Conexiunile SRL (spec §3.4): banca, ca grid de carduri.
  * eldrive a ieșit din conexiuni: pentru SRL e doar un beneficiu anunțat, în tabul Beneficii.
  *
  * Restul integrărilor din PFA (Bolt, Uber) nu apar aici. Nu sunt șterse din cod — pur și simplu
@@ -154,11 +153,6 @@ export function SrlConnectionsPage() {
               onConnect={() => setDialogFor(integration.provider)}
             />
           ))}
-        <ComingSoonCard
-          logo={fiscallinkLogo}
-          name="FiscalLink"
-          purpose="Integrarea cu FiscalLink pentru conturile SRL e în discuție. Te anunțăm când e disponibilă."
-        />
       </Box>
 
       <ConnectDialog provider={dialogFor} onClose={() => setDialogFor(null)} />
@@ -258,21 +252,6 @@ function IntegrationCard({ integration, onConnect }: { integration: Integration;
           )}
         </Stack>
       </Stack>
-    </Panel>
-  )
-}
-
-/** O integrare anunțată, fără nimic de conectat încă. Doar logo, un rând și eticheta. */
-function ComingSoonCard({ logo, name, purpose }: { logo: string; name: string; purpose: string }) {
-  return (
-    <Panel fill action={<StatusChip label="În curând" tone="neutral" size="sm" outlined />}>
-      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mb: 1 }}>
-        <Box component="img" src={logo} alt="" sx={{ height: 28, width: 'auto', objectFit: 'contain', display: 'block' }} />
-        <Typography sx={{ fontWeight: 800 }}>{name}</Typography>
-      </Stack>
-      <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.82rem', lineHeight: 1.5 }}>
-        {purpose}
-      </Typography>
     </Panel>
   )
 }
