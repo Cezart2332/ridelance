@@ -1622,6 +1622,15 @@ export function createMockAccountingApi(): AccountingApi {
           return toDetail(document)
         }),
 
+      retry: (id) =>
+        respond((): void => {
+          const document = findDocument(id)
+          ensureWritable(findPfa(document.pfaId))
+          if (document.status !== 'EXTRACTION_FAILED') throw conflict('EXTRACTION_NOT_FAILED', 'Doar un document cu citirea eșuată se citește din nou.')
+          document.status = 'EXTRACTING'
+          document.extractionError = null
+        }),
+
       confirm: (id) =>
         respond(() => {
           const document = findDocument(id)

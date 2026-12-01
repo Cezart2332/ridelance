@@ -250,6 +250,13 @@ export function DocumentReviewDialog({
       'Document confirmat.',
     )
 
+  const retry = () =>
+    run('retry', async () => {
+      await accountingApi.documents.retry(documentId)
+      reloadDetail()
+      onChanged()
+    })
+
   const title = doc
     ? `${PLATFORM_DOCUMENT_TYPE_LABEL[doc.documentType]}${doc.platform ? ` ${PLATFORM_LABEL[doc.platform]}` : ''} · ${formatPeriod(doc.period)}`
     : 'Document'
@@ -301,7 +308,18 @@ export function DocumentReviewDialog({
                   RIDElance citește documentul…
                 </Alert>
               )}
-              {doc.status === 'EXTRACTION_FAILED' && <Alert severity="error">{doc.extractionError ?? 'Citirea a eșuat.'}</Alert>}
+              {doc.status === 'EXTRACTION_FAILED' && (
+                <>
+                  <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{doc.extractionError ?? 'Citirea a eșuat.'}</Alert>
+                  {!readOnly && (
+                    <Box>
+                      <Button variant="contained" disabled={busy !== null} onClick={retry}>
+                        {busy === 'retry' ? 'Se trimite…' : 'Citește din nou'}
+                      </Button>
+                    </Box>
+                  )}
+                </>
+              )}
 
               {extraction && (
                 <Stack spacing={1.5}>
@@ -414,13 +432,15 @@ export function DocumentReviewDialog({
                   </>
                 ) : (
                   <>
-                    <Tooltip title={failedChecks.length > 0 ? 'Rezolvă întâi verificările picate.' : ''}>
-                      <span>
-                        <Button variant="contained" disabled={!canConfirm || busy !== null} onClick={confirm}>
-                          {busy === 'confirm' ? 'Se confirmă…' : 'Confirmă'}
-                        </Button>
-                      </span>
-                    </Tooltip>
+                    {doc.status !== 'EXTRACTION_FAILED' && (
+                      <Tooltip title={failedChecks.length > 0 ? 'Rezolvă întâi verificările picate.' : ''}>
+                        <span>
+                          <Button variant="contained" disabled={!canConfirm || busy !== null} onClick={confirm}>
+                            {busy === 'confirm' ? 'Se confirmă…' : 'Confirmă'}
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    )}
                     {canEdit && (
                       <Button variant="outlined" onClick={startEditing}>
                         Modifică

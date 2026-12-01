@@ -160,6 +160,8 @@ export interface AccountingApi {
     getFile(id: string): Promise<Blob>
     updateExtraction(id: string, request: UpdateExtractionRequest): Promise<PlatformDocumentDetail>
     confirm(id: string): Promise<PlatformDocumentDetail>
+    /** Pune din nou la citit un document cu citirea eșuată. */
+    retry(id: string): Promise<void>
     confirmBulk(request: ConfirmBulkRequest): Promise<ConfirmBulkResult>
     /** Doar ADMIN: ștergere logică; refuzată pentru documentele din declarații sau perioade închise. */
     remove(id: string): Promise<void>

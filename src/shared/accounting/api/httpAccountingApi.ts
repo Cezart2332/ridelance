@@ -145,6 +145,7 @@ export function createHttpAccountingApi(): AccountingApi {
       getFile: (id) => blob(`platform-documents/${id}/file`),
       updateExtraction: (id, request) => patch(`platform-documents/${id}/extraction`, request),
       confirm: (id) => post(`platform-documents/${id}/confirm`),
+      retry: (id) => post(`platform-documents/${id}/retry`),
       confirmBulk: (request) => post('platform-documents/confirm-bulk', request),
       remove: (id) => remove(`platform-documents/${id}`),
     },
