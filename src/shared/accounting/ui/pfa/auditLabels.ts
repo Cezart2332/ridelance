@@ -40,6 +40,7 @@ const ACTION_LABEL: Record<string, string> = {
   CLIENT_DECLARE: 'Declarat de client',
   CLIENT_UPDATE: 'Modificat de client',
   CLIENT_DELETE: 'Șters de client',
+  DELETE_OWN: 'Ștearsă de titular',
   CLIENT_CLOSE_MONTH: 'Închidere declarată de client',
 }
 
