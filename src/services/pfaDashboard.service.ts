@@ -55,6 +55,8 @@ export interface RealProfit {
   estimatedTaxes: number;
   value: number;
   retentionRatio: number | null;
+  /** Taxele anului ÷ netul anului: partea din profitul perioadei care merge la taxe. */
+  taxRate?: number | null;
   /**
    * Cât din cheltuielile perioadei a intrat deja în calcul, dar are documentul neverificat de
    * RIDElance. Zero înseamnă că totul e validat.

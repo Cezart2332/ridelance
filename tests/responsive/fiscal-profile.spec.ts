@@ -259,3 +259,35 @@ test('cardul „Cât să pui deoparte”: parțial, componente, TVA intracomunit
   await expect(card.getByRole('button', { name: 'Modifică' })).toHaveCount(0)
   await page.screenshot({ path: `test-results/estimated-taxes-card-${info.project.name}.png` })
 })
+
+test('cardul „Cât să pui deoparte”: de la încasări la taxe, până azi și pe tot anul', async ({ page }, info) => {
+  await mockApi(page, { status: 'COMPLETED', firstPromptShownAtUtc: `${YEAR}-03-16T08:00:00Z` })
+  const base = estimates()
+  await page.route(`${API}/pfa/me/estimated-taxes/**`, (route) => route.fulfill({
+    json: {
+      ...base,
+      status: 'ESTIMATED',
+      warnings: [],
+      reserve: { ...base.reserve, status: 'ESTIMATED', total: 3_274, weekly: 655, annualEstimated: 3_274, missing: [] },
+      toDate: { income: 3514.72, expenses: 878.68, net: 2636.04, cas: 0, cass: 2430, incomeTax: 237, vat: 185, total: 2852, cassMinimumBase: 24_300 },
+      fullYear: { income: 7029.44, expenses: 1757.36, net: 5272.08, cas: 0, cass: 2430, incomeTax: 475, vat: 369, total: 3274, cassMinimumBase: 24_300 },
+      thresholds: { incomeYtd: 3514.72, netAnnualEstimated: 5272.08, vatThreshold: 395_000, cas12: 48_600, cas24: 97_200 },
+    },
+  }))
+  await page.goto(ROOT)
+
+  const card = page.getByTestId('estimated-taxes-card')
+  await expect(card.getByTestId('taxes-to-date')).toHaveText('2.852 lei')
+  const row = (key: string) => card.locator(`[data-row="${key}"]`)
+  await expect(row('income')).toContainText('3.515 lei')
+  await expect(row('expenses')).toContainText('−879 lei')
+  await expect(row('net')).toContainText('2.636 lei')
+  await expect(row('net')).toContainText('5.272 lei')
+  await expect(row('total')).toContainText('3.274 lei')
+  await expect(card.getByText('CASS are un minim: 10% din 24.300 lei (6 salarii minime), oricât de puțin ai câștigat.')).toBeVisible()
+  await expect(card.getByTestId('weekly-amount')).toHaveText('655 lei')
+  await expect(card.getByText('Pune deoparte săptămâna aceasta')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  await card.scrollIntoViewIfNeeded()
+  await card.screenshot({ path: `test-results/client-tax-columns-${info.project.name}.png` })
+})

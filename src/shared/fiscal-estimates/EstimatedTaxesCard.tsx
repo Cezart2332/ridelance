@@ -25,6 +25,7 @@ import {
 } from '../../services/estimatedTaxes.service'
 import { FISCAL_PROFILE_CHANGED, currentTaxYear, type FiscalProfileMode } from '../../services/fiscalProfile.service'
 import { getErrorMessage } from '../../utils/errorHandler'
+import { TaxColumns } from './TaxColumns'
 import { TaxPaymentsPanel } from './TaxPaymentsPanel'
 import { COMPONENT_LABEL, accountantCompletes, formatLei, reasonText } from './texts'
 import { cardShellSx } from '../cardShell'
@@ -128,6 +129,8 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   const reserve = data?.reserve ?? null
   const components = data?.components ?? []
   const partial = reserve?.status === 'PARTIAL'
+  // Calculul pe două coloane; un răspuns parțial (o componentă lipsă) rămâne pe lista de componente.
+  const columns = !isStaff && data?.toDate?.total != null && data.fullYear?.total != null ? { toDate: data.toDate, fullYear: data.fullYear } : null
   const hasAmount = reserve && (reserve.status === 'ESTIMATED' || reserve.status === 'PARTIAL') && reserve.total != null
 
   return (
@@ -143,7 +146,7 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
         </Alert>
       )}
 
-      {!isStaff && (
+      {!isStaff && !columns && (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
           Estimare pentru anul {taxYear}, pe baza datelor fiscale disponibile.
         </Typography>
@@ -161,12 +164,15 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
         ) : hasAmount ? (
           <>
             <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              {isStaff ? 'De plătit' : 'Pune deoparte săptămâna aceasta'}
+              {isStaff ? 'De plătit' : columns ? 'Taxe la ce ai încasat până azi' : 'Pune deoparte săptămâna aceasta'}
             </Typography>
-            <Typography data-testid={isStaff ? 'due-amount' : 'weekly-amount'} sx={{ fontSize: { xs: '2rem', sm: '2.4rem' }, fontWeight: 800, lineHeight: 1.15 }}>
-              {formatLei((isStaff ? reserve!.total : reserve!.weekly) ?? 0)}
+            <Typography
+              data-testid={isStaff ? 'due-amount' : columns ? 'taxes-to-date' : 'weekly-amount'}
+              sx={{ fontSize: { xs: '2rem', sm: '2.4rem' }, fontWeight: 800, lineHeight: 1.15 }}
+            >
+              {formatLei((isStaff ? reserve!.total : columns ? columns.toDate.total : reserve!.weekly) ?? 0)}
             </Typography>
-            {!isStaff && (
+            {!isStaff && !columns && (
               <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
                 Total de pus deoparte: <strong>{formatLei(reserve!.total ?? 0)}</strong>
               </Typography>
@@ -196,8 +202,17 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
         </Alert>
       )}
 
+      {columns && !calculating && (
+        <>
+          <TaxColumns toDate={columns.toDate} fullYear={columns.fullYear} />
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+            Ca să strângi anul întreg până la 31 decembrie: <strong data-testid="weekly-amount">{formatLei(reserve?.weekly ?? 0)}</strong> pe săptămână.
+          </Typography>
+        </>
+      )}
+
       {/* ── Componentele ── */}
-      <Stack component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 2 }} divider={<Divider component="li" aria-hidden />}>
+      {!columns && <Stack component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 2 }} divider={<Divider component="li" aria-hidden />}>
         {components.map((component) => (
           <ComponentRow
             key={component.component}
@@ -208,7 +223,7 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
             onEditProfile={isStaff ? undefined : onEditProfile}
           />
         ))}
-      </Stack>
+      </Stack>}
 
       {!calculating && data?.thresholds && <ThresholdsBlock thresholds={data.thresholds} taxYear={taxYear} />}
 

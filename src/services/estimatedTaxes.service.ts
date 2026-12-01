@@ -40,6 +40,20 @@ export interface EstimatedReserve {
   recordedTaxPayments: number
 }
 
+/** O coloană din „Cât să pui deoparte”. Netul e după comisionul platformelor și cheltuieli. */
+export interface EstimatedTaxesColumn {
+  income: number
+  expenses: number
+  net: number
+  cas: number | null
+  cass: number | null
+  incomeTax: number | null
+  vat: number | null
+  total: number | null
+  /** Baza minimă legală a CASS, când netul e sub ea. */
+  cassMinimumBase: number | null
+}
+
 export interface EstimatedTaxes {
   taxYear: number
   locked: boolean
@@ -70,6 +84,9 @@ export interface EstimatedTaxes {
   } | null
   profileRevision?: number | null
   ruleVersion?: string | null
+  /** Doar pentru PFA: taxele la încasările de până azi și pe anul întreg, în același ritm. */
+  toDate?: EstimatedTaxesColumn | null
+  fullYear?: EstimatedTaxesColumn | null
   /** Doar în fișa contabilă: cifrele din documente și registre, la zi. */
   accounting?: { grossIncome: number | null; expenses: number; netIncome: number | null } | null
 }

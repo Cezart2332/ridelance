@@ -223,10 +223,8 @@ test.describe('situație financiară', () => {
      */
     const readProfitCard = async () => {
       // „Profit real estimat" e și titlul cardului, și eticheta unui KPI tile pe pagina nouă.
-      // Ancora fără echivoc e subtitlul cascadei, care apare o singură dată pe fiecare pagină.
-      const anchor = page
-        .getByRole('main')
-        .getByText('încasări nete − cheltuieli deductibile − taxe estimate', { exact: true })
+      // Ancora fără echivoc e pastila cascadei, care apare o singură dată pe fiecare pagină.
+      const anchor = page.getByRole('main').getByText(/din încasări îți rămân/)
       const card = anchor.locator('xpath=ancestor::div[contains(@class,"MuiPaper-root")][1]')
       await expect(card).toBeVisible()
       await expect(card).toContainText(lei(REAL_PROFIT))

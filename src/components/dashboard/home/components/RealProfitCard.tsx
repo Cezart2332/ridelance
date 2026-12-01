@@ -34,7 +34,7 @@ export function RealProfitCard({ profit }: RealProfitCardProps) {
   return (
     <HomeCard
       title="Profit real estimat"
-      hint="Încasări nete − cheltuieli deductibile − taxe estimate. Cheltuielile intră doar cu documentul verificat."
+      hint="Încasări nete (după comision) − cheltuieli deductibile − taxe estimate. Procentul taxelor e cel al anului întreg din „Cât să pui deoparte”: total taxe ÷ net."
       action={
         profit.retentionRatio !== null && !isNegative ? (
           <Box
@@ -61,9 +61,6 @@ export function RealProfitCard({ profit }: RealProfitCardProps) {
         size="hero"
         color={isNegative ? HOME_TOKENS.neg[600] : HOME_TOKENS.text.primary}
       />
-      <Typography sx={{ fontSize: 12, color: HOME_TOKENS.text.tertiary, mt: 0.3 }}>
-        încasări nete − cheltuieli deductibile − taxe estimate
-      </Typography>
 
       {isNegative && (
         <Typography sx={{ fontSize: '0.78rem', color: HOME_TOKENS.neg[600], mt: 0.8 }}>
