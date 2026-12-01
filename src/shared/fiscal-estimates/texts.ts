@@ -12,15 +12,6 @@ export function formatLei(value: number): string {
 }
 
 /**
- * Perioada fără date nu intră în calcul (nu inventăm venituri din media altor luni). Doar
- * contabilul vede mesajul: el o poate completa.
- */
-export function coverageGapText(period: string, mode: 'admin' | 'accounting'): string {
-  const where = mode === 'accounting' ? 'în tab-ul Venituri' : 'mai jos'
-  return `Fără venituri pentru ${period}. Completează-le ${where}, la „Perioada dinainte de RIDElance”.`
-}
-
-/**
  * Informațiile pe care le completează contabilul, nu PFA-ul: pentru ele PFA-ul primește
  * „Scrie contabilului”, nu trimiterea la profilul fiscal.
  */
@@ -45,6 +36,8 @@ export function reasonText(reasonCode: string | null, missing: string[], taxYear
       return missing.length
         ? `Nu avem veniturile pentru perioada ${missing.join(', ')}. Fără ele nu putem estima anul.`
         : 'Nu avem încă venituri înregistrate pentru acest an.'
+    case 'NO_ACCOUNTING_DATA':
+      return `Nu există rapoarte de platformă confirmate sau încasări în registre pentru ${taxYear}.`
     case 'SHORT_HISTORY':
       return 'Avem nevoie de cel puțin o săptămână de încasări.'
     case 'DATA_CORRECTION_PENDING':

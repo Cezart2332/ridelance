@@ -70,16 +70,8 @@ export interface EstimatedTaxes {
   } | null
   profileRevision?: number | null
   ruleVersion?: string | null
-  financialSnapshotId?: string | null
-  runs?: {
-    id: string
-    createdAtUtc: string
-    status: TaxStatus
-    stale: boolean
-    profileRevision: number
-    ruleVersion: string | null
-    asOf: string
-  }[] | null
+  /** Doar în fișa contabilă: cifrele din documente și registre, la zi. */
+  accounting?: { grossIncome: number | null; expenses: number; netIncome: number | null } | null
 }
 
 export interface TaxPayment {
@@ -94,7 +86,7 @@ export interface TaxPayment {
   statusLabel: string
 }
 
-/** O lună de dinainte de RIDElance: ce a trecut contabilul și ce avem deja din platforme. */
+/** O lună de dinainte de RIDElance: ce a trecut contabilul și ce avem deja în contabilitate. */
 export interface PriorPeriodMonth {
   month: number
   /** `null` = luna nu e completată. */

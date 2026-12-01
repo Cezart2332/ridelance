@@ -476,8 +476,8 @@ export interface UploadPlatformDocumentRequest {
 export type FiscalProfileState = 'NOT_STARTED' | 'DRAFT' | 'COMPLETED'
 
 /**
- * Coloanele fiscale din „Clienți PFA”, din ultima rulare a taxelor estimate. `null` = necalculat
- * (profil necompletat sau fără rulare), niciodată 0 inventat.
+ * Coloanele fiscale din „Clienți PFA”: cifrele contabile de până azi (documente, registre), nu API-ul
+ * platformelor. `null` = fără date contabile sau profil necompletat, niciodată 0 inventat.
  */
 export interface FiscalOverviewRow {
   pfaId: string
@@ -485,7 +485,6 @@ export interface FiscalOverviewRow {
   /** „Standard”, „Pensionar”, „Salariat ≥ 6 salarii” …; doar cu profilul confirmat. */
   profileLabel: string | null
   asOf: IsoDate | null
-  /** Datele s-au schimbat de la rulare: cifrele se recalculează. */
   stale: boolean
   grossIncome: number | null
   expenses: number | null

@@ -26,7 +26,7 @@ import {
 import { FISCAL_PROFILE_CHANGED, currentTaxYear, type FiscalProfileMode } from '../../services/fiscalProfile.service'
 import { getErrorMessage } from '../../utils/errorHandler'
 import { TaxPaymentsPanel } from './TaxPaymentsPanel'
-import { COMPONENT_LABEL, accountantCompletes, coverageGapText, formatLei, reasonText } from './texts'
+import { COMPONENT_LABEL, accountantCompletes, formatLei, reasonText } from './texts'
 import { cardShellSx } from '../cardShell'
 
 interface Props {
@@ -48,8 +48,10 @@ const POLL_MS = 5000
 
 /**
  * „Cât să pui deoparte” (spec taxe §11.2): recomandarea săptămânală, totalul, componentele cu
- * statusul lor. Aceeași componentă pe Acasă, în Taxe estimate și, cu
- * detaliile de calcul, în fișa PFA din admin și contabilitate (§11.3).
+ * statusul lor, pe Acasă și în Taxe estimate.
+ *
+ * În fișa PFA din admin și contabilitate e „Taxe la zi”: serverul trimite acolo cifrele din documente și
+ * registre, fără API-ul platformelor și fără proiecție până la sfârșitul anului.
  */
 export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccountant, fill = false }: Props) {
   const taxYear = currentTaxYear()
@@ -57,7 +59,6 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   const [data, setData] = useState<EstimatedTaxes | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -92,14 +93,11 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   }, [])
 
   const run = async (action: () => Promise<EstimatedTaxes>) => {
-    setBusy(true)
     try {
       setData(await action())
       setError(null)
     } catch (err) {
       setError(getErrorMessage(err, 'Nu am putut salva.'))
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -119,9 +117,9 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   if (data?.locked) {
     return isStaff ? (
       <CardShell fill={fill}>
-        <Title />
+        <Title staff />
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-          Estimările apar după ce PFA-ul își confirmă profilul fiscal.
+          Taxele apar după ce PFA-ul își confirmă profilul fiscal.
         </Typography>
       </CardShell>
     ) : null
@@ -135,14 +133,8 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   return (
     <CardShell fill={fill}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-        <Title />
+        <Title staff={isStaff} />
         {partial && <Chip size="small" label="Parțial" color="warning" variant="outlined" sx={{ fontWeight: 700 }} />}
-        <Box sx={{ flex: 1 }} />
-        {isStaff && (
-          <Button size="small" variant="outlined" onClick={() => void recalculate()} disabled={busy || calculating}>
-            Recalculează
-          </Button>
-        )}
       </Stack>
 
       {error && (
@@ -151,9 +143,11 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
         </Alert>
       )}
 
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-        Estimare pentru anul {taxYear}, pe baza datelor fiscale disponibile.
-      </Typography>
+      {!isStaff && (
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
+          Estimare pentru anul {taxYear}, pe baza datelor fiscale disponibile.
+        </Typography>
+      )}
 
       {/* ── Recomandarea ── */}
       <Box sx={{ mt: 1.5 }} aria-live="polite">
@@ -167,14 +161,16 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
         ) : hasAmount ? (
           <>
             <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              Pune deoparte săptămâna aceasta
+              {isStaff ? 'De plătit' : 'Pune deoparte săptămâna aceasta'}
             </Typography>
-            <Typography data-testid="weekly-amount" sx={{ fontSize: { xs: '2rem', sm: '2.4rem' }, fontWeight: 800, lineHeight: 1.15 }}>
-              {formatLei(reserve!.weekly ?? 0)}
+            <Typography data-testid={isStaff ? 'due-amount' : 'weekly-amount'} sx={{ fontSize: { xs: '2rem', sm: '2.4rem' }, fontWeight: 800, lineHeight: 1.15 }}>
+              {formatLei((isStaff ? reserve!.total : reserve!.weekly) ?? 0)}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-              Total de pus deoparte: <strong>{formatLei(reserve!.total ?? 0)}</strong>
-            </Typography>
+            {!isStaff && (
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                Total de pus deoparte: <strong>{formatLei(reserve!.total ?? 0)}</strong>
+              </Typography>
+            )}
             {partial && reserve!.missing.length > 0 && (
               <Typography variant="body2" sx={{ color: 'warning.dark', mt: 0.5, fontWeight: 600 }}>
                 Lipsește: {reserve!.missing.map((m) => COMPONENT_LABEL[m] ?? m).join(', ')}. Suma nu e completă.
@@ -193,13 +189,6 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
           />
         )}
       </Box>
-
-      {/* Perioada fără date nu intră în calcul: doar contabilul află că o poate completa. */}
-      {mode !== 'pfa' && !calculating && data?.warnings?.includes('COVERAGE_GAP') && data.projection?.uncoveredPeriod && (
-        <Alert severity="info" sx={{ mt: 1.5 }}>
-          {coverageGapText(data.projection.uncoveredPeriod, mode)}
-        </Alert>
-      )}
 
       {!calculating && data?.warnings?.includes('CAS_THRESHOLD_NEAR') && (
         <Alert severity="warning" sx={{ mt: 1.5 }}>
@@ -269,7 +258,7 @@ function CardShell({ children, fill }: { children: React.ReactNode; fill: boolea
   )
 }
 
-function Title() {
+function Title({ staff = false }: { staff?: boolean }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <Box
@@ -287,7 +276,7 @@ function Title() {
         <SavingsRoundedIcon sx={{ fontSize: 18 }} />
       </Box>
       <Typography id="estimated-taxes-title" variant="h6" component="h2" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>
-        Cât să pui deoparte
+        {staff ? 'Taxe la zi' : 'Cât să pui deoparte'}
       </Typography>
     </Stack>
   )
@@ -495,9 +484,9 @@ function ThresholdsBlock({ thresholds, taxYear }: { thresholds: NonNullable<Esti
   )
 }
 
-/** Pentru admin și contabilitate: pe ce s-a calculat și istoricul rulărilor (§11.3). */
+/** Pentru admin și contabilitate: cifrele contabile pe care s-a calculat (§11.3). */
 function StaffDetails({ data }: { data: EstimatedTaxes }) {
-  const projection = data.projection
+  const accounting = data.accounting
   return (
     <Box sx={{ mt: 2 }}>
       <Divider sx={{ mb: 1.5 }} />
@@ -516,32 +505,15 @@ function StaffDetails({ data }: { data: EstimatedTaxes }) {
         <Detail label="Versiune reguli" value={data.ruleVersion ?? '—'} />
         <Detail label="Revizie profil" value={data.profileRevision != null ? String(data.profileRevision) : '—'} />
         <Detail label="Date la" value={data.asOf ? new Date(data.asOf).toLocaleDateString('ro-RO') : '—'} />
-        <Detail label="Snapshot" value={data.financialSnapshotId?.slice(0, 8) ?? '—'} />
-        {projection && (
+        {accounting && (
           <>
-            <Detail label={`Net realizat în ${data.taxYear}`} value={formatLei(projection.netRealized)} />
-            <Detail label="Net anual estimat" value={projection.netAnnualEstimated != null ? formatLei(projection.netAnnualEstimated) : '—'} />
-            <Detail label="Medie săptămânală" value={projection.weeklyAverage != null ? formatLei(projection.weeklyAverage) : '—'} />
-            <Detail label="Săptămâni folosite / rămase" value={`${projection.weeksUsed} / ${projection.weeksRemaining}`} />
+            <Detail label="Venit brut" value={accounting.grossIncome != null ? formatLei(accounting.grossIncome) : '—'} />
+            <Detail label="Cheltuieli deductibile" value={formatLei(accounting.expenses)} />
+            <Detail label="Venit net" value={accounting.netIncome != null ? formatLei(accounting.netIncome) : '—'} />
           </>
         )}
       </Box>
 
-      {!!data.runs?.length && (
-        <>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 2 }}>
-            Istoric rulări
-          </Typography>
-          <Stack component="ul" spacing={0.5} sx={{ listStyle: 'none', p: 0, m: 0, mt: 0.5 }}>
-            {data.runs.map((run) => (
-              <Typography key={run.id} component="li" variant="body2" sx={{ color: 'text.secondary' }}>
-                {new Date(run.createdAtUtc).toLocaleString('ro-RO', { dateStyle: 'short', timeStyle: 'short' })} · {run.status}
-                {run.stale ? ' · expirată' : ''} · rev. {run.profileRevision} · {run.ruleVersion ?? '—'}
-              </Typography>
-            ))}
-          </Stack>
-        </>
-      )}
     </Box>
   )
 }
