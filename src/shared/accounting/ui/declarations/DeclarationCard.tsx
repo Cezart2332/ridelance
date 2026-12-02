@@ -26,6 +26,7 @@ import { AccountingBadge, ReasonDialog } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useAction } from '../notify'
 import { openBlob, useApi } from '../useApi'
+import { useJobRunner } from '../month/useJobRunner'
 import { BreakdownDialog } from './BreakdownDialog'
 import { XmlDialog } from './XmlDialog'
 
@@ -66,6 +67,7 @@ export function DeclarationCard({
 }) {
   const nav = useAccountingNav()
   const { busy, run } = useAction()
+  const generation = useJobRunner(onChanged)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [history, setHistory] = useState(false)
   const [receiptNumber, setReceiptNumber] = useState('')
@@ -180,6 +182,19 @@ export function DeclarationCard({
           >
             {summary.blockingReasons[0]}
           </Alert>
+        )}
+
+        {/* O declarație rămasă în urmă (D100 după certificat): generarea lunii face doar tipurile lipsă. */}
+        {!readOnly && status === 'DRAFT' && !current && (
+          <Box>
+            <Button
+              variant="contained"
+              disabled={generation.running}
+              onClick={() => void generation.start(() => accountingApi.months.generate(summary.period, summary.pfaId))}
+            >
+              {generation.running ? 'Se generează…' : 'Generează'}
+            </Button>
+          </Box>
         )}
 
         {current && status && (
