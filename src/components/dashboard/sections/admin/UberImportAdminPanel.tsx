@@ -21,7 +21,7 @@ interface UberImportAdminPanelProps {
   clientName: string
 }
 
-const MAX_FILES = 3
+const MAX_FILES = 6
 
 function formatLei(value: number) {
   return `${value.toLocaleString('ro-RO', { maximumFractionDigits: 0 })} lei`
@@ -123,7 +123,7 @@ export function UberImportAdminPanel({ pfaRegistrationId, clientName }: UberImpo
               Import raport Uber
             </Typography>
             <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-              CSV-uri de câștiguri, ore și curse pentru {clientName}. Maximum {MAX_FILES} fișiere odată.
+              CSV-uri Uber pentru {clientName}: câștiguri, plăți pe comandă, activitate, curse, vehicule. Maximum {MAX_FILES} fișiere odată.
             </Typography>
           </Box>
         </Stack>
