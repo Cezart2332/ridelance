@@ -101,6 +101,7 @@ export function createHttpAccountingApi(): AccountingApi {
       getSummary: (pfaId) => get(`pfas/${pfaId}/summary`),
       getSettings: (pfaId) => get(`pfas/${pfaId}/settings`),
       updateSettings: (pfaId, change) => put(`pfas/${pfaId}/settings`, change),
+      updateAddress: (pfaId, address) => put(`pfas/${pfaId}/address`, address),
       // Aceeași setare versionată, pe cheia categoriei: `deductibility:FUEL`.
       updateCategoryDeductibility: (pfaId, change) =>
         put(`pfas/${pfaId}/settings`, {

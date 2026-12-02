@@ -303,6 +303,15 @@ export interface PfaAccountingSettings {
   history: SettingHistoryEntry[]
   /** Categoriile de cheltuieli, cu regula globală și procentul acestui client. */
   categoryDeductibility?: CategoryDeductibility[]
+  /** Domiciliul fiscal: adresa din antetul declarațiilor. */
+  address?: PfaAddress | null
+}
+
+export interface PfaAddress {
+  street: string | null
+  number: string | null
+  city: string | null
+  county: string | null
 }
 
 export type SettingsChange = {

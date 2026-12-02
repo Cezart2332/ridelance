@@ -54,6 +54,8 @@ export interface MockPfa {
   monthStatus: Record<Period, { status: PfaMonthStatus; reasons: string[] }>
   /** Pentru a face accesibilă tranziția `VALIDATION_FAILED`: prima validare a acestui tip pică. */
   failFirstValidation: { type: DeclarationType; level: ValidationLevel; message: string } | null
+  /** Domiciliul fiscal; lipsă = necompletat. */
+  address?: { street: string | null; number: string | null; city: string | null; county: string | null }
 }
 
 /** Ce „citește” AI-ul simulat când documentul e procesat. */

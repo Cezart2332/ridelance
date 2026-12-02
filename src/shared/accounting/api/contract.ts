@@ -62,6 +62,7 @@ import type {
   PeriodOverview,
   Period,
   PfaAccountingSettings,
+  PfaAddress,
   PfaAccountingSummary,
   PfaListItem,
   PfaListQuery,
@@ -118,6 +119,7 @@ export interface AccountingApi {
     getSummary(pfaId: string): Promise<PfaAccountingSummary>
     getSettings(pfaId: string): Promise<PfaAccountingSettings>
     updateSettings(pfaId: string, change: SettingsChange): Promise<PfaAccountingSettings>
+    updateAddress(pfaId: string, address: PfaAddress): Promise<PfaAccountingSettings>
     /** Procentul deductibil al unei categorii pentru acest client (gol = regula globală). */
     updateCategoryDeductibility(pfaId: string, change: CategoryDeductibilityChange): Promise<PfaAccountingSettings>
     /** Dovada de fiscalizare a casei de marcat (multipart), cerută de tranziția spre `ACTIVE`. */

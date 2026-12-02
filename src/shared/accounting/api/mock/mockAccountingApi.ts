@@ -452,6 +452,7 @@ function toSettings(pfa: MockPfa): PfaAccountingSettings {
     vehicleDeductibility: settingValueAt(history, 'vehicle_deductibility', date) ?? '50_PERCENT',
     cash: pfa.cash,
     history,
+    address: pfa.address ?? { street: null, number: null, city: null, county: null },
   }
 }
 
@@ -1291,6 +1292,17 @@ export function createMockAccountingApi(): AccountingApi {
       getSummary: (pfaId) => respond(() => toSummary(findPfa(pfaId))),
 
       getSettings: (pfaId) => respond(() => toSettings(findPfa(pfaId))),
+
+      updateAddress: (pfaId, address) =>
+        respond(() => {
+          const pfa = findPfa(pfaId)
+          ensureWritable(pfa)
+          const clean = (value: string | null) => value?.trim().replace(/\s+/g, ' ') || null
+          const next = { street: clean(address.street), number: clean(address.number), city: clean(address.city), county: clean(address.county) }
+          if (!next.street || !next.city) throw badRequest('ADDRESS_INCOMPLETE', 'Completează strada și localitatea.')
+          pfa.address = next
+          return toSettings(pfa)
+        }),
 
       updateSettings: (pfaId, change) =>
         respond(() => {

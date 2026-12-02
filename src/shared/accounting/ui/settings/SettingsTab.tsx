@@ -22,6 +22,7 @@ import { useNotify } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { useApi } from '../useApi'
 import { CashSection } from './CashSection'
+import { AddressSection } from './AddressSection'
 import { CategoryDeductibilitySection } from './CategoryDeductibilitySection'
 
 const SETTING_LABEL: Record<SettingKey, string> = {
@@ -151,6 +152,16 @@ export function SettingsTab({ summary, onSummaryChanged }: DossierTabProps) {
               <AccountingBadge descriptor={CASH_REGISTER_STATUS[data.cash.status]} />
             </Fact>
           </Stack>
+          <Divider />
+          <AddressSection
+            pfaId={summary.id}
+            address={data.address}
+            readOnly={readOnly}
+            onChanged={() => {
+              settings.reload()
+              onSummaryChanged()
+            }}
+          />
           <Divider />
           {/* Codul decide și regimul art. 317; e separat de CUI (ex. CUI 51149610, TVA RO51321900). D390 îl folosește. */}
           {section('art317_vat_code', art317Text, art317History)}
