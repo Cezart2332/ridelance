@@ -42,9 +42,9 @@ test.describe('Taxele din fișa contabilă', () => {
   test('arată cifrele contabile, fără rezervă săptămânală și fără proiecție', async ({ page }, info) => {
     const card = await open(page, [0, 2430, 237])
     await expect(card.getByText('Taxe la zi')).toBeVisible()
-    await expect(card.getByTestId('due-amount')).toHaveText('2.667 lei')
-    await expect(card.getByText('3.515 lei').first()).toBeVisible()
-    await expect(card.getByText('879 lei')).toBeVisible()
+    await expect(card.getByTestId('due-amount')).toHaveText('2.667,00 lei')
+    await expect(card.getByText('3.514,72 lei').first()).toBeVisible()
+    await expect(card.getByText('878,68 lei')).toBeVisible()
     await expect(card.getByText(/săptămân/i)).toHaveCount(0)
     await expect(card.getByText(/Net anual estimat|Istoric rulări/)).toHaveCount(0)
     await expect(card.getByRole('button', { name: 'Recalculează' })).toHaveCount(0)

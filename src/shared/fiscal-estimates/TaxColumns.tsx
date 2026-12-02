@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
 
 import type { EstimatedTaxesColumn } from '../../services/estimatedTaxes.service'
-import { formatLei } from './texts'
+import { formatLei, formatWholeLei } from './texts'
 
 type AmountKey = Exclude<keyof EstimatedTaxesColumn, 'cassMinimumBase'>
 
@@ -49,7 +49,7 @@ export function TaxColumns({ toDate, fullYear }: { toDate: EstimatedTaxesColumn;
       </Box>
       {toDate.cassMinimumBase !== null && (
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-          CASS are un minim: 10% din {formatLei(toDate.cassMinimumBase)} (6 salarii minime), oricât de puțin ai câștigat.
+          CASS are un minim: 10% din {formatWholeLei(toDate.cassMinimumBase)} (6 salarii minime), oricât de puțin ai câștigat.
         </Typography>
       )}
     </Box>

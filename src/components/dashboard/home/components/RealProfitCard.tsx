@@ -34,7 +34,7 @@ export function RealProfitCard({ profit }: RealProfitCardProps) {
   return (
     <HomeCard
       title="Profit real estimat"
-      hint="Încasări nete (după comision) − cheltuieli deductibile − taxe estimate. Procentul taxelor e cel al anului întreg din „Cât să pui deoparte”: total taxe ÷ net."
+      hint="Încasări nete (după comision) − cheltuieli deductibile − taxe estimate. Taxele sunt cele de până azi din „Cât să pui deoparte”."
       action={
         profit.retentionRatio !== null && !isNegative ? (
           <Box

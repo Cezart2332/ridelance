@@ -7,7 +7,10 @@ export const COMPONENT_LABEL: Record<string, string> = {
   PLATFORM_TAXES: 'TVA intracomunitar',
 }
 
-export function formatLei(value: number): string {
+export { formatLei } from '../money'
+
+/** Plafoanele legale, fără bani: „24.300 lei”. */
+export function formatWholeLei(value: number): string {
   return `${Math.round(value).toLocaleString('ro-RO')} lei`
 }
 

@@ -27,7 +27,7 @@ import { FISCAL_PROFILE_CHANGED, currentTaxYear, type FiscalProfileMode } from '
 import { getErrorMessage } from '../../utils/errorHandler'
 import { TaxColumns } from './TaxColumns'
 import { TaxPaymentsPanel } from './TaxPaymentsPanel'
-import { COMPONENT_LABEL, accountantCompletes, formatLei, reasonText } from './texts'
+import { COMPONENT_LABEL, accountantCompletes, formatLei, formatWholeLei, reasonText } from './texts'
 import { cardShellSx } from '../cardShell'
 
 interface Props {
@@ -480,7 +480,7 @@ function ThresholdsBlock({ thresholds, taxYear }: { thresholds: NonNullable<Esti
                 <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                   {row.value != null ? formatLei(row.value) : '—'}
                   <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
-                    {' '}/ {formatLei(row.limit)}
+                    {' '}/ {formatWholeLei(row.limit)}
                   </Box>
                 </Typography>
               </Stack>

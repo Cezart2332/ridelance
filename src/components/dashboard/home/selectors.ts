@@ -62,7 +62,7 @@ export function selectRealProfitWaterfall(profit: RealProfit): WaterfallStep[] {
   return [
     { key: 'net', label: 'Încasări nete', amount: breakdown.netEarnings },
     { key: 'expenses', label: 'Cheltuieli deductibile', amount: -breakdown.deductibleExpenses },
-    { key: 'taxes', label: profit.taxRate != null ? `Taxe estimate · ${Math.round(profit.taxRate * 100)}%` : 'Taxe estimate', amount: -breakdown.estimatedTaxes },
+    { key: 'taxes', label: 'Taxe estimate', amount: -breakdown.estimatedTaxes },
     { key: 'result', label: 'Profit real estimat', amount: breakdown.realProfit, isResult: true },
   ]
 }
