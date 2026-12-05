@@ -6,7 +6,7 @@ import type { FiscalProfileMode, FiscalProfileStatus } from './fiscalProfile.ser
  * Frontendul nu calculează nimic: afișează ce vine de aici.
  */
 
-export type TaxComponentName = 'CAS' | 'CASS' | 'INCOME_TAX' | 'PLATFORM_TAXES'
+export type TaxComponentName = 'CAS' | 'CASS' | 'INCOME_TAX' | 'PLATFORM_TAXES' | 'NON_RESIDENT_TAX'
 
 export type TaxStatus =
   | 'CALCULATING'
@@ -52,6 +52,8 @@ export interface EstimatedTaxesColumn {
   total: number | null
   /** Baza minimă legală a CASS, când netul e sub ea. */
   cassMinimumBase: number | null
+  /** Impozitul nerezidenților: 2% din comisionul Bolt. Lipsește din rulările vechi. */
+  nonResidentTax?: number | null
 }
 
 export interface EstimatedTaxes {

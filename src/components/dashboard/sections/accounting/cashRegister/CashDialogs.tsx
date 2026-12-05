@@ -1,9 +1,8 @@
-import { useState, type FormEvent } from 'react'
-import { Alert, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Stack, TextField, Typography } from '@mui/material'
+import { useState } from 'react'
 
 import { cashRegisterService, type CashRegister, type ZReport } from '../../../../../services/cashRegister.service'
-import { formatLei } from '../../../../../shared/money'
 import { getErrorMessage } from '../../../../../utils/errorHandler'
+import { Button, Check, Dialog, Field, Input, Money, Note } from '../../../pfa-ui'
 import { CashFilePicker } from './CashFilePicker'
 import { cashOf, monthOf, parseCash, reportsOf } from './cashRegisterUtils'
 
@@ -29,8 +28,7 @@ export function ZReportDialog({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
+  const submit = async () => {
     const amount = parseCash(cash)
     if (!date || date > today || !number.trim() || amount === null) {
       setError('Verifică data, numărul Z și suma (maximum două zecimale).')
@@ -47,30 +45,41 @@ export function ZReportDialog({
   }
 
   return (
-    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs">
-      <form onSubmit={(event) => void submit(event)} onChange={() => setError('')} noValidate>
-        <DialogTitle sx={{ fontWeight: 800 }}>{report ? 'Modifică raport Z' : 'Adaugă raport Z'}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField label="Data raportului Z" type="date" value={date} disabled={saving} onChange={(event) => setDate(event.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
-            <TextField label="Număr raport Z" value={number} disabled={saving} placeholder="Ex. 0024" onChange={(event) => setNumber(event.target.value)} slotProps={{ htmlInput: { maxLength: 30, inputMode: 'numeric' } }} />
-            <TextField label="Numerar încasat (lei)" value={cash} disabled={saving} placeholder="0,00" onChange={(event) => setCash(event.target.value)} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-            <CashFilePicker label="Atașează raportul Z (opțional)" files={files} existing={report?.file ? [report.file.name] : []} disabled={saving} onChange={setFiles} />
-            <FormControlLabel
-              sx={{ alignItems: 'flex-start', mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.85rem', pt: 1 } }}
-              control={<Checkbox size="small" checked={confirmed} disabled={saving} onChange={(event) => setConfirmed(event.target.checked)} />}
-              label="Confirm că datele corespund raportului Z original și că păstrez documentul justificativ."
-            />
-            {error && <Alert severity="error">{error}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={onClose} disabled={saving}>Renunță</Button>
-          <Button type="submit" variant="contained" disabled={saving || !confirmed}>
-            {saving ? <CircularProgress size={18} color="inherit" /> : 'Trimite'}
+    <Dialog
+      open
+      width={440}
+      onClose={saving ? () => {} : onClose}
+      title={report ? 'Modifică raport Z' : 'Adaugă raport Z'}
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
+            Renunță
           </Button>
-        </DialogActions>
-      </form>
+          <Button type="submit" variant="primary" loading={saving} disabled={!confirmed}>
+            Trimite
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack">
+        <div className="p-fields">
+          <Field label="Data raportului Z" htmlFor="z-date">
+            <Input id="z-date" type="date" value={date} max={today} disabled={saving} onChange={(event) => setDate(event.target.value)} />
+          </Field>
+          <Field label="Număr raport Z" htmlFor="z-number">
+            <Input id="z-number" value={number} maxLength={30} inputMode="numeric" placeholder="0024" disabled={saving} onChange={(event) => setNumber(event.target.value)} />
+          </Field>
+        </div>
+        <Field label="Numerar încasat (lei)" htmlFor="z-cash">
+          <Input id="z-cash" value={cash} inputMode="decimal" placeholder="0,00" disabled={saving} onChange={(event) => setCash(event.target.value)} />
+        </Field>
+        <CashFilePicker label="Atașează raportul Z" files={files} existing={report?.file ? [report.file.name] : []} disabled={saving} onChange={setFiles} />
+        <Check checked={confirmed} disabled={saving} onChange={setConfirmed}>
+          Datele corespund raportului Z original și păstrez documentul.
+        </Check>
+        {error && <Note tone="neg">{error}</Note>}
+      </div>
     </Dialog>
   )
 }
@@ -100,8 +109,7 @@ export function CloseMonthDialog({
   const current = monthOf(register.today)
   const reports = reportsOf(register.reports, month)
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
+  const submit = async () => {
     const amount = parseCash(cash)
     if (!month || month > current || amount === null) {
       setError('Selectează luna și introdu o sumă validă.')
@@ -118,51 +126,60 @@ export function CloseMonthDialog({
   }
 
   return (
-    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs">
-      <form onSubmit={(event) => void submit(event)} onChange={() => setError('')} noValidate>
-        <DialogTitle sx={{ fontWeight: 800 }}>Închidere lunară · Raport MF</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField
-              label="Luna de raportare"
-              type="month"
-              value={month}
-              disabled={saving}
-              onChange={(event) => {
-                setMonth(event.target.value)
-                setCash(savedCash(event.target.value))
-                setError('')
-              }}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: current } }}
-            />
-            <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-              <Typography>{reports.length} rapoarte Z</Typography>
-              <Typography sx={{ fontWeight: 800 }}>{formatLei(cashOf(reports))}</Typography>
-            </Stack>
-            <TextField label="Numerar total din MF (lei)" value={cash} disabled={saving} placeholder="0,00" onChange={(event) => setCash(event.target.value)} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-            <CashFilePicker
-              label="Atașează raport MF (opțional)"
-              files={files}
-              existing={register.months.find((item) => item.period === month)?.files.map((file) => file.name) ?? []}
-              multiple
-              disabled={saving}
-              onChange={setFiles}
-            />
-            <FormControlLabel
-              sx={{ alignItems: 'flex-start', mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.85rem', pt: 1 } }}
-              control={<Checkbox size="small" checked={confirmed} disabled={saving} onChange={(event) => setConfirmed(event.target.checked)} />}
-              label="Confirm că am declarat toate rapoartele Z pentru această lună și că suma corespunde documentelor originale."
-            />
-            {error && <Alert severity="error">{error}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={onClose} disabled={saving}>Renunță</Button>
-          <Button type="submit" variant="contained" disabled={saving || !confirmed}>
-            {saving ? <CircularProgress size={18} color="inherit" /> : 'Confirmă luna'}
+    <Dialog
+      open
+      width={440}
+      onClose={saving ? () => {} : onClose}
+      title="Închidere lunară"
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
+            Renunță
           </Button>
-        </DialogActions>
-      </form>
+          <Button type="submit" variant="primary" loading={saving} disabled={!confirmed}>
+            Confirmă luna
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack">
+        <Field label="Luna" htmlFor="mf-month">
+          <Input
+            id="mf-month"
+            type="month"
+            value={month}
+            max={current}
+            disabled={saving}
+            onChange={(event) => {
+              setMonth(event.target.value)
+              setCash(savedCash(event.target.value))
+              setError('')
+            }}
+          />
+        </Field>
+        <div className="p-lines">
+          <div>
+            <span className="p-muted">{reports.length} rapoarte Z</span>
+            <Money value={cashOf(reports)} />
+          </div>
+        </div>
+        <Field label="Numerar total din MF (lei)" htmlFor="mf-cash">
+          <Input id="mf-cash" value={cash} inputMode="decimal" placeholder="0,00" disabled={saving} onChange={(event) => setCash(event.target.value)} />
+        </Field>
+        <CashFilePicker
+          label="Atașează raportul MF"
+          files={files}
+          existing={register.months.find((item) => item.period === month)?.files.map((file) => file.name) ?? []}
+          multiple
+          disabled={saving}
+          onChange={setFiles}
+        />
+        <Check checked={confirmed} disabled={saving} onChange={setConfirmed}>
+          Am declarat toate rapoartele Z ale lunii și suma corespunde documentelor.
+        </Check>
+        {error && <Note tone="neg">{error}</Note>}
+      </div>
     </Dialog>
   )
 }

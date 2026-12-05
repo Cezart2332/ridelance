@@ -1,19 +1,17 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material'
-import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
+import { LuLandmark } from 'react-icons/lu'
 
 import { PFA_PATHS } from '../../config/pfaNavigation'
 import { PFA_PLANS } from '../../data/plans'
 import { stripeService, type AddonKey, type SubscriptionResponse } from '../../services/stripe.service'
 import { getErrorMessage } from '../../utils/errorHandler'
-import { PaymentPolicyAcceptance } from '../common/PaymentPolicyAcceptance'
-import { DASHBOARD_TOKENS as T } from './dashboardTheme'
+import { Button, Note, PolicyCheck } from './pfa-ui'
 
 const OPEN_BANKING_LEI = PFA_PLANS.find((plan) => plan.key === 'pfalone')?.addons?.find((addon) => addon.key === 'open-banking')?.monthlyLei
 
 /**
- * PFAlone, la finalul lunii gratuite de Open Banking: dashboardul se oprește aici până alege.
- * „Păstrez” trece prin checkout (opțiunea se adaugă pe abonament); „Renunț” deconectează banca.
+ * PFAlone la finalul lunii gratuite de Open Banking: păstrează opțiunea (plătită) sau o refuză și
+ * banca se deconectează. Ecran întreg, înaintea dashboardului.
  */
 export function OpenBankingDecision({ subscription, onDeclined }: { subscription: SubscriptionResponse; onDeclined: () => void }) {
   const [policyAccepted, setPolicyAccepted] = useState(false)
@@ -51,24 +49,26 @@ export function OpenBankingDecision({ subscription, onDeclined }: { subscription
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', px: 2, backgroundColor: T.surface }}>
-      <Paper elevation={0} sx={{ width: '100%', maxWidth: 480, p: { xs: 3, md: 4 }, borderRadius: `${T.radius.xl}px`, border: `1px solid ${T.border}`, boxShadow: T.shadow.md }}>
-        <Stack spacing={2.5}>
-          <AccountBalanceRoundedIcon sx={{ fontSize: 36, color: T.primaryStrong }} />
-          <Typography component="h1" sx={{ fontWeight: 800, fontSize: '1.4rem', color: T.ink }}>
-            Păstrezi Open Banking?
-          </Typography>
-          <Typography sx={{ color: T.ink }}>Luna gratuită s-a încheiat.</Typography>
-          <PaymentPolicyAcceptance checked={policyAccepted} onChange={setPolicyAccepted} />
-          {error && <Alert severity="error">{error}</Alert>}
-          <Button variant="contained" size="large" disabled={busy || !policyAccepted} onClick={() => void keep()} sx={{ fontWeight: 800 }}>
+    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 16 }}>
+      <div className="p-card" style={{ width: '100%', maxWidth: 440, padding: 28 }}>
+        <div className="p-stack">
+          <span className="p-item__icon p-item__icon--accent" style={{ width: 44, height: 44 }}>
+            <LuLandmark aria-hidden />
+          </span>
+          <div>
+            <h1 className="p-figure p-figure--md">Păstrezi Open Banking?</h1>
+            <p className="p-muted" style={{ marginTop: 6 }}>Luna gratuită s-a încheiat.</p>
+          </div>
+          <PolicyCheck checked={policyAccepted} onChange={setPolicyAccepted} />
+          {error && <Note tone="neg">{error}</Note>}
+          <Button variant="primary" size="lg" block disabled={busy || !policyAccepted} onClick={() => void keep()}>
             Păstrez · +{OPEN_BANKING_LEI} lei / lună
           </Button>
-          <Button variant="text" disabled={busy} onClick={() => void decline()} sx={{ fontWeight: 700, color: T.textMuted }}>
+          <Button variant="ghost" block disabled={busy} onClick={() => void decline()}>
             Renunț și deconectez banca
           </Button>
-        </Stack>
-      </Paper>
-    </Box>
+        </div>
+      </div>
+    </div>
   )
 }

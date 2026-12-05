@@ -136,36 +136,37 @@ async function openQuickActions(page: Page, projectName: string) {
   await trigger.click()
 }
 
-/** Fiecare frunză de meniu: calea și eticheta cu care apare în sidebar. */
+/** Fiecare pagină: calea și itemul din sidebar care o marchează (paginile cu taburi marchează hubul). */
 const leaves = [
-  { path: ROOT, label: 'Acasă', group: undefined },
-  { path: `${ROOT}/contabilitate/situatie-financiara`, label: 'Situație financiară', group: 'Contabilitate' },
-  { path: `${ROOT}/contabilitate/cheltuieli`, label: 'Cheltuieli', group: 'Contabilitate' },
-  { path: `${ROOT}/contabilitate/taxe-declaratii`, label: 'Taxe & declarații', group: 'Contabilitate' },
-  { path: `${ROOT}/contabilitate/cont-bancar`, label: 'Bancă', group: 'Conexiuni' },
-  { path: `${ROOT}/contabilitate/facturi`, label: 'Facturi curse', group: 'Contabilitate' },
-  { path: `${ROOT}/contabilitate/casa-de-marcat`, label: 'Casă de marcat', group: 'Contabilitate' },
-  { path: `${ROOT}/contabilitate/chat-contabil`, label: 'Chat contabil', group: 'Contabilitate' },
-  { path: `${ROOT}/documente/personale`, label: 'Documente personale', group: 'Documente' },
-  { path: `${ROOT}/documente/pfa`, label: 'Documente PFA', group: 'Documente' },
-  { path: `${ROOT}/documente/masina`, label: 'Documente mașină', group: 'Documente' },
-  { path: `${ROOT}/documente/recurente`, label: 'Documentație recurentă', group: 'Documente' },
-  { path: `${ROOT}/conexiuni/bolt`, label: 'Bolt', group: 'Conexiuni' },
-  { path: `${ROOT}/conexiuni/uber`, label: 'Uber', group: 'Conexiuni' },
-  { path: `${ROOT}/beneficii`, label: 'Beneficii', group: undefined },
-  { path: `${ROOT}/servicii/masini`, label: 'Mașini', group: 'Servicii' },
-  { path: `${ROOT}/servicii/abonamente`, label: 'Abonamente', group: 'Servicii' },
-  { path: `${ROOT}/servicii/servicii-individuale`, label: 'Servicii individuale', group: 'Servicii' },
-  { path: `${ROOT}/servicii/asigurari`, label: 'Asigurări', group: 'Servicii' },
-  { path: `${ROOT}/suport`, label: 'Suport', group: undefined },
-  { path: `${ROOT}/profil`, label: 'Profil', group: undefined },
+  { path: ROOT, label: 'Acasă' },
+  { path: `${ROOT}/contabilitate/situatie-financiara`, label: 'Situație financiară' },
+  { path: `${ROOT}/contabilitate/tranzactii`, label: 'Încasări și plăți' },
+  { path: `${ROOT}/contabilitate/cheltuieli`, label: 'Cheltuieli' },
+  { path: `${ROOT}/contabilitate/taxe-declaratii`, label: 'Taxe și declarații' },
+  { path: `${ROOT}/contabilitate/declaratii`, label: 'Taxe și declarații' },
+  { path: `${ROOT}/contabilitate/facturi`, label: 'Facturi curse' },
+  { path: `${ROOT}/contabilitate/casa-de-marcat`, label: 'Casă de marcat' },
+  { path: `${ROOT}/contabilitate/chat-contabil`, label: 'Chat contabil' },
+  { path: `${ROOT}/documente`, label: 'Documente' },
+  { path: `${ROOT}/documente/personale`, label: 'Documente' },
+  { path: `${ROOT}/documente/masina`, label: 'Documente' },
+  { path: `${ROOT}/documente/recurente`, label: 'Documente' },
+  { path: `${ROOT}/conexiuni/bolt`, label: 'Conexiuni' },
+  { path: `${ROOT}/conexiuni/uber`, label: 'Conexiuni' },
+  { path: `${ROOT}/contabilitate/cont-bancar`, label: 'Conexiuni' },
+  { path: `${ROOT}/beneficii`, label: 'Beneficii' },
+  { path: `${ROOT}/recomandari`, label: 'Recomandări' },
+  { path: `${ROOT}/servicii/masini`, label: 'Mașini de închiriat' },
+  { path: `${ROOT}/servicii/servicii-individuale`, label: 'Servicii individuale' },
+  { path: `${ROOT}/servicii/asigurari`, label: 'Asigurări' },
+  { path: `${ROOT}/servicii/abonamente`, label: 'Abonament' },
+  { path: `${ROOT}/suport`, label: 'Suport' },
 ]
 
 /** Adrese care trebuie să aterizeze altundeva. Nimic nu rămâne 404. */
 const redirects = [
   // Rutele de categorie merg la primul copil.
   { from: `${ROOT}/contabilitate`, to: `${ROOT}/contabilitate/situatie-financiara` },
-  { from: `${ROOT}/documente`, to: `${ROOT}/documente/personale` },
   { from: `${ROOT}/conexiuni`, to: `${ROOT}/conexiuni/bolt` },
   { from: `${ROOT}/servicii`, to: `${ROOT}/servicii/masini` },
   // Banca e o singură pagină, sub Contabilitate.
@@ -180,8 +181,6 @@ const redirects = [
   { from: `${ROOT}?section=bolt_integration`, to: `${ROOT}/conexiuni/bolt` },
   { from: `${ROOT}?section=documents`, to: `${ROOT}/documente/personale` },
   { from: `${ROOT}?section=banca`, to: `${ROOT}/contabilitate/cont-bancar` },
-  // O rută inventată nu dă 404, se întoarce acasă.
-  { from: `${ROOT}/ceva-ce-nu-exista`, to: ROOT },
 ]
 
 test.describe('navigație PFA', () => {
@@ -194,31 +193,16 @@ test.describe('navigație PFA', () => {
     await mockGate(page)
   })
 
-  test('fiecare subpagină marchează item-ul și deschide categoria părinte', async ({ page }, testInfo) => {
+  test('fiecare pagină marchează un singur item în sidebar', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile', 'sidebar-ul fix există doar pe desktop')
-    // Un tur complet prin toate frunzele de meniu, cu montare de pagină la fiecare pas.
     test.setTimeout(180_000)
 
+    // Taburile din pagini sunt și ele linkuri cu aria-current, deci marcajul se caută doar în sidebar.
+    const current = page.getByRole('complementary', { name: 'Meniu principal' }).locator('[aria-current="page"]')
     for (const leaf of leaves) {
       await page.goto(leaf.path)
-
-      const nav = page.getByRole('navigation', { name: 'Meniu principal' })
-      // Suport și Profil stau în landmark-ul secundar, lângă Deconectare, deci marcajul se
-      // caută în tot sidebar-ul, nu doar în lista principală.
-      const current = page.locator('nav [aria-current="page"]')
-
-      // Exact un item marcat, și acela e cel corect.
       await expect(current, `${leaf.path} → un singur item activ`).toHaveCount(1, { timeout: 45_000 })
       await expect(current, `${leaf.path} → ${leaf.label}`).toHaveText(new RegExp(leaf.label))
-
-      if (leaf.group) {
-        // Refresh direct pe subpagină: categoria părinte trebuie să fie deschisă.
-        const groupButton = nav.getByRole('button', { name: leaf.group, exact: false })
-        await expect(groupButton, `${leaf.path} → ${leaf.group} deschis`).toHaveAttribute(
-          'aria-expanded',
-          'true',
-        )
-      }
     }
   })
 
@@ -229,6 +213,12 @@ test.describe('navigație PFA', () => {
       await page.goto(from)
       await expect(page, `${from} → ${to}`).toHaveURL(new RegExp(`${to.replace(/\?/g, '\\?')}$`))
     }
+  })
+
+  test('o rută inventată arată pagina 404, cu adresa neschimbată', async ({ page }) => {
+    await page.goto(`${ROOT}/ceva-ce-nu-exista`)
+    await expect(page.getByText('Pagina nu există')).toBeVisible({ timeout: 45_000 })
+    await expect(page).toHaveURL(new RegExp(`${ROOT}/ceva-ce-nu-exista$`))
   })
 
   test('conectarea bancară deschide link și așteaptă confirmarea', async ({ page }) => {
@@ -372,8 +362,7 @@ test.describe('navigație PFA', () => {
     await expect(continua).toBeDisabled()
 
     await main.getByLabel('Utilizatorul tău la bancă').fill('13333330')
-    await main.getByLabel('Tipul contului').click()
-    await page.getByRole('option', { name: 'Persoană fizică' }).click()
+    await main.getByLabel('Tipul contului').selectOption({ label: 'Persoană fizică' })
     await main.getByRole('checkbox').check()
 
     await expect(continua).toBeEnabled()
@@ -455,7 +444,7 @@ test.describe('navigație PFA', () => {
     // Nu mai există comutatorul intern support/contabil.
     await expect(main.getByRole('button', { name: 'Chat contabil' })).toHaveCount(0)
     // Dar există trimiterea explicită către noul loc.
-    await expect(main.getByRole('link', { name: 'Deschide chat contabil' })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: 'Deschide', exact: true })).toHaveAttribute(
       'href',
       `${ROOT}/contabilitate/chat-contabil`,
     )
@@ -467,17 +456,17 @@ test.describe('navigație PFA', () => {
     await expect(main.getByText('Cont șofer Bolt')).toBeVisible()
     await expect(main.getByText('Cont Bolt Fleet')).toBeVisible()
     // Consimțământul pentru API e specific Bolt.
-    await expect(main.getByRole('button', { name: /Bolt Fleet API/ })).toHaveCount(1)
+    await expect(main.getByRole('heading', { name: 'Bolt Fleet API' })).toHaveCount(1)
 
     await page.goto(`${ROOT}/conexiuni/uber`, { waitUntil: 'networkidle' })
     await expect(main.getByText('Cont șofer Uber')).toBeVisible()
-    await expect(main.getByText('Import date Uber')).toBeVisible()
-    await expect(main.getByRole('button', { name: /Bolt Fleet API/ })).toHaveCount(0)
+    await expect(main.getByRole('heading', { name: 'Rapoarte Uber' })).toBeVisible()
+    await expect(main.getByRole('heading', { name: 'Bolt Fleet API' })).toHaveCount(0)
 
     // Profilul nu le mai găzduiește.
     await page.goto(`${ROOT}/profil`, { waitUntil: 'networkidle' })
     await expect(main.getByText('Conturi de șofer')).toHaveCount(0)
-    await expect(main.getByText('Istoric plăți')).toBeVisible()
+    await expect(main.getByRole('tab', { name: 'Plăți' })).toBeVisible()
   })
 
   test('documentele arată statusul primit de la server, nu unul dedus', async ({ page }) => {
@@ -565,14 +554,13 @@ test.describe('navigație PFA', () => {
 
     await page.goto(`${ROOT}/contabilitate/taxe-declaratii`, { waitUntil: 'networkidle' })
     const main = page.getByRole('main')
+    const tabs = main.getByRole('navigation', { name: 'Taxe și declarații' })
+    await expect(tabs.getByRole('link', { name: 'Estimări' })).toHaveAttribute('aria-current', 'page')
 
-    // Cele două zone au titluri proprii și etichete care spun ce fel de cifră e fiecare.
-    await expect(main.getByText('Estimări RIDElance')).toBeVisible()
-    await expect(main.getByText('Estimare', { exact: true })).toBeVisible()
-    await expect(main.getByText('Declarații depuse de contabilă')).toBeVisible()
-    await expect(main.getByText('Obligație reală', { exact: true })).toBeVisible()
-
-    // Obligația reală arată exemplul din spec: sumă, perioadă și termen.
+    // Obligațiile reale stau în tabul lor, nu amestecate cu estimările.
+    await expect(main.getByText('TVA intracomunitar')).toHaveCount(0)
+    await tabs.getByRole('link', { name: 'Declarații' }).click()
+    await expect(page).toHaveURL(/contabilitate\/declaratii$/)
     await expect(main.getByText('TVA intracomunitar')).toBeVisible()
     await expect(main.getByText('Iulie 2026')).toBeVisible()
     await expect(main.getByText('25.08.2026')).toBeVisible()
@@ -582,15 +570,19 @@ test.describe('navigație PFA', () => {
     await page.goto(`${ROOT}/profil`, { waitUntil: 'networkidle' })
     const main = page.getByRole('main')
 
-    await expect(main.getByText('Securitate', { exact: true })).toBeVisible()
-    await expect(main.getByText('Notificări', { exact: true })).toBeVisible()
-    await expect(main.getByText('Confidențialitate și cont')).toBeVisible()
+    for (const name of ['Cont', 'Securitate', 'Notificări', 'Plăți', 'Confidențialitate']) {
+      await expect(main.getByRole('tab', { name, exact: true })).toBeVisible()
+    }
 
-    // Preferințele vin grupate: operaționalul nu se amestecă cu comercialul.
+    await main.getByRole('tab', { name: 'Notificări' }).click()
+    await expect(page).toHaveURL(/profil#notificari$/)
     await expect(main.getByText('Operațional', { exact: true })).toBeVisible()
-    await expect(main.getByText('Comercial', { exact: true })).toBeVisible()
-    await expect(main.getByRole('checkbox', { name: 'Documente care expiră' })).toBeChecked()
-    await expect(main.getByRole('checkbox', { name: 'Oferte și beneficii' })).not.toBeChecked()
+    await expect(main.getByText('Noutăți și oferte', { exact: true })).toBeVisible()
+    await expect(main.getByRole('switch', { name: 'Documente care expiră' })).toBeChecked()
+    await expect(main.getByRole('switch', { name: 'Oferte și beneficii' })).not.toBeChecked()
+
+    await main.getByRole('tab', { name: 'Confidențialitate' }).click()
+    await expect(main.getByRole('button', { name: 'Șterge contul' })).toBeVisible()
   })
 
   /** Partenerii cu material propriu au în Beneficii aceeași pagină ca pe site, nu doar logoul. */
@@ -639,16 +631,14 @@ test.describe('navigație PFA', () => {
     await page.goto(`${ROOT}/contabilitate/cheltuieli`, { waitUntil: 'networkidle' })
     await openQuickActions(page, testInfo.project.name)
 
-    await expect(page.getByText('Dashboard PFA')).toBeVisible()
-    await expect(page.getByText('5 acțiuni')).toBeVisible()
-    await expect(page.getByText('Principală')).toBeVisible()
+    const menu = page.getByRole('menu', { name: 'Acțiuni rapide' })
+    await expect(menu).toBeVisible()
     await page.screenshot({ path: `test-results/quick-actions-pfa-${testInfo.project.name}.png` })
 
-    await page.getByRole('button', { name: /Încarcă o cheltuială/ }).click()
+    await menu.getByRole('menuitem', { name: /Cheltuială/ }).click()
     await expect(page).toHaveURL(/contabilitate\/cheltuieli\?actiune=cheltuiala/)
     await expect(page.getByRole('heading', { name: 'Adaugă cheltuială' })).toBeVisible()
 
-    // Închis, dialogul nu revine la un refresh: cererea iese din adresă.
     await page.keyboard.press('Escape')
     await expect(page).not.toHaveURL(/actiune=/)
   })

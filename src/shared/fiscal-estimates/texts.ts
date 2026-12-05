@@ -5,6 +5,7 @@ export const COMPONENT_LABEL: Record<string, string> = {
   CASS: 'CASS (sănătate)',
   INCOME_TAX: 'Impozit pe venit',
   PLATFORM_TAXES: 'TVA intracomunitar',
+  NON_RESIDENT_TAX: 'Impozit nerezident Bolt',
 }
 
 export { formatLei } from '../money'

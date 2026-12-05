@@ -100,7 +100,7 @@ for (const c of CASES) {
     // Bara de sub cursor e plină, iar tooltipul spune perioada.
     const bars = card.locator('.recharts-bar-rectangle path')
     await bars.nth(1).hover()
-    await expect(page.getByText(c.granularity === 'month' ? 'Feb 2026' : c.buckets[1].label, { exact: false }).first()).toBeVisible()
+    await expect(page.locator('.recharts-tooltip-wrapper').getByText(c.granularity === 'month' ? 'Feb 2026' : c.buckets[1].label, { exact: false }).first()).toBeVisible()
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)

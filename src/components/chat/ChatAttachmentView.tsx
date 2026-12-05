@@ -10,35 +10,7 @@ import BrokenImageRoundedIcon from '@mui/icons-material/BrokenImageRounded'
 import { chatService, type ChatAttachmentDto } from '../../services/chat.service'
 import { formatFileSize } from '../../utils/fileSize'
 
-// Tipurile pe care browserul le poate afișa ca <img>. HEIC nu — apare ca fișier de descărcat.
-const PREVIEWABLE_IMAGES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-
-/**
- * Pozele deja descărcate în sesiune, pe mesaj: la schimbarea conversației sau la un mesaj nou nu
- * se mai cer o dată de la server.
- */
-const imageCache = new Map<string, Promise<string>>()
-
-function loadImage(messageId: string): Promise<string> {
-  let cached = imageCache.get(messageId)
-  if (!cached) {
-    cached = chatService.downloadAttachment(messageId).then((blob) => URL.createObjectURL(blob))
-    cached.catch(() => imageCache.delete(messageId))
-    imageCache.set(messageId, cached)
-  }
-  return cached
-}
-
-function saveBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
+import { PREVIEWABLE_IMAGES, loadChatImage, saveBlob } from './chatAttachments'
 
 /**
  * Fișierul dintr-un mesaj. Pozele se văd direct în conversație, ca pe WhatsApp: în bulă, cu
@@ -55,7 +27,7 @@ export function ChatAttachmentView({ messageId, attachment }: { messageId: strin
   useEffect(() => {
     if (!isImage) return undefined
     let cancelled = false
-    loadImage(messageId)
+    loadChatImage(messageId)
       .then((url) => !cancelled && setImageUrl(url))
       .catch(() => !cancelled && setFailed(true))
     return () => {

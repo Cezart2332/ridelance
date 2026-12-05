@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { ROUTES } from '../../constants/routes'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { DashboardRoutes } from './DashboardRoutes'
 import { DashboardThemeProvider } from './DashboardThemeProvider'
-import AppLayout from './layout/AppLayout'
+import { PfaShell } from './shell/PfaShell'
+import { IS_DARK_SKIN } from './dashboardSkin'
+import { Loading } from './pfa-ui'
 import { PfaFiscalProfileProvider } from '../../shared/fiscal-profile'
 
 import { authService } from '../../services/auth.service'
@@ -14,11 +16,10 @@ import { PaymentRetryBanner } from './PaymentRetryBanner'
 import { OpenBankingDecision } from './OpenBankingDecision'
 import { canAccessDashboard, resolveClientPath } from '../../utils/clientOnboarding'
 import { useRecurringDocumentationReminder } from '../../hooks/useRecurringDocumentationReminder'
-import { LEGACY_SECTION_ROUTES, PFA_PATHS, pfaNavConfigFor } from '../../config/pfaNavigation'
+import { LEGACY_SECTION_ROUTES, PFA_PATHS } from '../../config/pfaNavigation'
 import { DEFAULT_PLAN_ACCESS, PlanAccessContext, planAccessOf, type PlanAccess } from './planAccess'
 import { IS_NATIVE_APP, nativeUnavailablePath } from '../../native/platform'
 
-import { Box, CircularProgress, Snackbar, Alert } from '@mui/material'
 
 /**
  * Traduce adresele dinaintea rutării reale. Se aplică doar pe rădăcina dashboard-ului,
@@ -57,26 +58,34 @@ function resolveLegacyTarget(pathname: string, params: URLSearchParams): string 
 export default function DashboardPage() {
   return (
     <DashboardThemeProvider>
-      <DashboardPageContent />
+      <PfaRoot>
+        <DashboardPageContent />
+      </PfaRoot>
     </DashboardThemeProvider>
   )
 }
+
+/** Rădăcina kitului PFA: variabilele de temă și fontul ajung la tot ce e dedesubt, inclusiv în portaluri. */
+function PfaRoot({ children }: { children: ReactNode }) {
+  return (
+    <div className="p-root" data-theme={IS_DARK_SKIN ? 'dark' : 'light'} style={{ minHeight: '100dvh' }}>
+      {children}
+    </div>
+  )
+}
+
+const PLAN_LABEL: Record<string, string> = { pfalone: 'PFAlone', 'pfa-full': 'PFA Full' }
 
 function DashboardPageContent() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'error' })
   const [pfaRegistrationId, setPfaRegistrationId] = useState<string | null>(null)
   const [planAccess, setPlanAccess] = useState<PlanAccess>(DEFAULT_PLAN_ACCESS)
   // PFAlone la finalul lunii gratuite de Open Banking: abonamentul, ca ecranul de decizie să-l știe.
   const [openBankingDecision, setOpenBankingDecision] = useState<SubscriptionResponse | null>(null)
   // Reînnoirea n-a trecut: bannerul cu motivul și cu plata manuală, deasupra oricărei pagini.
   const [paymentRetry, setPaymentRetry] = useState<SubscriptionPaymentRetry | null>(null)
-
-  const showSnackbar = (message: string, severity: 'success' | 'error') => {
-    setSnackbar({ open: true, message, severity })
-  }
 
   // PFA approval gate
   const [pfaStatus, setPfaStatus] = useState<string | null | 'loading'>('loading')
@@ -152,35 +161,24 @@ function DashboardPageContent() {
   // Show spinner while checking PFA status
   if (pfaStatus === 'loading') {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
-        <CircularProgress />
-      </Box>
+      <div style={{ height: '100dvh', display: 'grid', placeItems: 'center' }}>
+        <Loading />
+      </div>
     )
   }
 
   return (
     <PlanAccessContext.Provider value={planAccess}>
-      <AppLayout
-        nav={pfaNavConfigFor(planAccess.managesOwnBooks)}
+      <PfaShell
         onLogout={handleLogout}
-        showNotifications
-        onOpenRecurringDocumentation={() => navigate(PFA_PATHS.docsRecurring)}
+        managesOwnBooks={planAccess.managesOwnBooks}
+        planName={planAccess.plan ? PLAN_LABEL[planAccess.plan] : null}
+        banner={paymentRetry && <PaymentRetryBanner retry={paymentRetry} />}
       >
-        {paymentRetry && <PaymentRetryBanner retry={paymentRetry} />}
         <PfaFiscalProfileProvider>
-          <DashboardRoutes pfaRegistrationId={pfaRegistrationId} onSnackbar={showSnackbar} />
+          <DashboardRoutes pfaRegistrationId={pfaRegistrationId} />
         </PfaFiscalProfileProvider>
-        <Snackbar
-          open={snackbar.open}
-          autoHideDuration={4000}
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        >
-          <Alert severity={snackbar.severity} sx={{ width: '100%', borderRadius: 2, fontWeight: 600 }}>
-            {snackbar.message}
-          </Alert>
-        </Snackbar>
-      </AppLayout>
+      </PfaShell>
     </PlanAccessContext.Provider>
   )
 }

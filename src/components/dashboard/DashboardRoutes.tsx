@@ -1,43 +1,34 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 
-import { AbonamenteTab } from './sections/AbonamenteTab'
 import { AccountantChatTab } from './sections/AccountantChatTab'
-import { BankTab } from './sections/BankTab'
-import { BeneficiiTab } from './sections/BeneficiiTab'
-import { ReferralsTab } from './sections/ReferralsTab'
 import { ExpensesPage } from './sections/accounting/ExpensesPage'
 import { FinancialOverviewPage } from './sections/accounting/FinancialOverviewPage'
 import { RegistersPage } from './sections/accounting/RegistersPage'
-import { OwnDeclarationsPage } from './sections/accounting/OwnDeclarationsPage'
-import { AddonGate } from './AddonGate'
 import { usePlanAccess } from './planAccess'
 import { AnafMessagesPage } from './sections/accounting/AnafMessagesPage'
 import { CashRegisterPage } from './sections/accounting/cashRegister/CashRegisterPage'
 import { TransactionsPage } from './sections/accounting/TransactionsPage'
-import { TaxesPage } from './sections/accounting/TaxesPage'
-import { FiscalProfilePage } from './sections/accounting/FiscalProfilePage'
-import { BoltConnectionPage } from './sections/connections/BoltConnectionPage'
-import { UberConnectionPage } from './sections/connections/UberConnectionPage'
-import { EldriveConnectionPage } from './sections/connections/EldriveConnectionPage'
-import { CarDetailView } from './sections/CarDetailView'
-import { CarsView } from './sections/CarsView'
-import { DocumentsGroupPage } from './sections/documents/DocumentsGroupPage'
-import { ExpensesRecurringTab } from './sections/ExpensesRecurringTab'
+import { TaxesHub } from './sections/accounting/taxes/TaxesHub'
+import { DocumentsPage } from './sections/documents/DocumentsPage'
+import { ConnectionsPage } from './sections/connections/ConnectionsPage'
 import { HomeDashboardView } from './sections/HomeDashboardView'
-import { InsuranceTab } from './sections/InsuranceTab'
-import { ProfileSection } from './sections/ProfileSection'
-import { ServiciiTab } from './sections/ServiciiTab'
-import { SupportChatTab } from './sections/SupportChatTab'
+import { BenefitsPage } from './sections/services/BenefitsPage'
+import { CarDetailPage } from './sections/services/CarDetailPage'
+import { CarsPage } from './sections/services/CarsPage'
+import { IndividualServicesPage } from './sections/services/IndividualServicesPage'
+import { InsurancePage } from './sections/services/InsurancePage'
+import { ReferralsPage } from './sections/services/ReferralsPage'
+import { SubscriptionPage } from './sections/services/SubscriptionPage'
+import { ProfilePage } from './sections/profile/kit/ProfilePage'
+import { SupportPage } from './sections/support/SupportPage'
 import { RideInvoicesPage } from './invoices/RideInvoicesPage'
 import { useSectionNavigate } from './useSectionNavigate'
 import { PFA_PATHS } from '../../config/pfaNavigation'
 import { ErrorPage } from '../common/ErrorPage'
-import { PFA_DASHBOARD_FAQ } from '../../data/faq'
 import { IS_NATIVE_APP } from '../../native/platform'
 
 type DashboardRoutesProps = {
   pfaRegistrationId: string | null
-  onSnackbar: (message: string, severity: 'success' | 'error') => void
 }
 
 /**
@@ -46,7 +37,7 @@ type DashboardRoutesProps = {
  *
  * Rutele de categorie nu au pagină proprie: trimit la primul copil, cum cere spec-ul §5.2.
  */
-export function DashboardRoutes({ pfaRegistrationId, onSnackbar }: DashboardRoutesProps) {
+export function DashboardRoutes({ pfaRegistrationId }: DashboardRoutesProps) {
   const navigateToSection = useSectionNavigate()
   const { managesOwnBooks } = usePlanAccess()
 
@@ -63,71 +54,59 @@ export function DashboardRoutes({ pfaRegistrationId, onSnackbar }: DashboardRout
       <Route path={rel(PFA_PATHS.transactions)} element={<TransactionsPage />} />
       {/* Registrele și generatorul sunt ale PFAlone; la PFA Full le ține contabilul. */}
       <Route path={rel(PFA_PATHS.registers)} element={managesOwnBooks ? <RegistersPage /> : <Navigate to={PFA_PATHS.home} replace />} />
-      <Route path={rel(PFA_PATHS.ownDeclarations)} element={managesOwnBooks ? <OwnDeclarationsPage /> : <Navigate to={PFA_PATHS.taxes} replace />} />
+      <Route path={rel(PFA_PATHS.ownDeclarations)} element={<TaxesHub tab="declarations" />} />
       <Route path={rel(PFA_PATHS.anaf)} element={<AnafMessagesPage />} />
       <Route path={rel(PFA_PATHS.expenses)} element={<ExpensesPage pfaRegistrationId={pfaRegistrationId} />} />
-      <Route path={rel(PFA_PATHS.taxes)} element={<TaxesPage />} />
-      <Route path={rel(PFA_PATHS.fiscalProfile)} element={<FiscalProfilePage />} />
-      <Route
-        path={rel(PFA_PATHS.bankAccount)}
-        element={<AddonGate addon="open-banking" title="Cont bancar"><BankTab onNavigate={navigateToSection} /></AddonGate>}
-      />
+      <Route path={rel(PFA_PATHS.taxes)} element={<TaxesHub tab="estimates" />} />
+      <Route path={rel(PFA_PATHS.fiscalProfile)} element={<TaxesHub tab="profile" />} />
+      <Route path={rel(PFA_PATHS.bankAccount)} element={<ConnectionsPage tab="bank" />} />
       {/* Construită o singură dată, folosită de ambele dashboard-uri (spec §3.3.1). */}
       <Route path={rel(PFA_PATHS.invoices)} element={<RideInvoicesPage />} />
       <Route path={rel(PFA_PATHS.cashRegister)} element={<CashRegisterPage />} />
       <Route path={rel(PFA_PATHS.accountantChat)} element={managesOwnBooks ? <Navigate to={PFA_PATHS.support} replace /> : <AccountantChatTab />} />
 
       {/* ── Documente ── */}
-      <Route path={rel(PFA_PATHS.documents)} element={<Navigate to={PFA_PATHS.docsPersonal} replace />} />
-      <Route path={rel(PFA_PATHS.docsPersonal)} element={<DocumentsGroupPage group="personal" />} />
-      <Route path={rel(PFA_PATHS.docsPfa)} element={<DocumentsGroupPage group="pfa" />} />
-      <Route path={rel(PFA_PATHS.docsVehicle)} element={<DocumentsGroupPage group="vehicle" />} />
-      <Route path={rel(PFA_PATHS.docsTransport)} element={<DocumentsGroupPage group="transport" />} />
-      <Route
-        path={rel(PFA_PATHS.docsRecurring)}
-        element={
-          <ExpensesRecurringTab
-            pfaRegistrationId={pfaRegistrationId}
-            viewMode="doc_recurring"
-            onSnackbar={onSnackbar}
-          />
-        }
-      />
+      <Route path={rel(PFA_PATHS.documents)} element={<DocumentsPage tab="all" />} />
+      <Route path={rel(PFA_PATHS.docsPersonal)} element={<DocumentsPage tab="personal" />} />
+      <Route path={rel(PFA_PATHS.docsPfa)} element={<DocumentsPage tab="pfa" />} />
+      <Route path={rel(PFA_PATHS.docsVehicle)} element={<DocumentsPage tab="vehicle" />} />
+      <Route path={rel(PFA_PATHS.docsTransport)} element={<DocumentsPage tab="transport" />} />
+      <Route path={rel(PFA_PATHS.docsRecurring)} element={<DocumentsPage tab="monthly" />} />
 
       {/* ── Conexiuni ── */}
       <Route path={rel(PFA_PATHS.connections)} element={<Navigate to={PFA_PATHS.connBolt} replace />} />
-      <Route path={rel(PFA_PATHS.connBolt)} element={<BoltConnectionPage />} />
-      <Route path={rel(PFA_PATHS.connUber)} element={<UberConnectionPage />} />
+      <Route path={rel(PFA_PATHS.connBolt)} element={<ConnectionsPage tab="bolt" />} />
+      <Route path={rel(PFA_PATHS.connUber)} element={<ConnectionsPage tab="uber" />} />
       {/* Conexiunea Oblio nu mai există: facturile curselor vin din SPV. Link-urile vechi duc la ele. */}
       <Route path="conexiuni/oblio" element={<Navigate to={PFA_PATHS.invoices} replace />} />
-      <Route path={rel(PFA_PATHS.connEldrive)} element={<EldriveConnectionPage />} />
+      <Route path={rel(PFA_PATHS.connEldrive)} element={<ConnectionsPage tab="eldrive" />} />
       {/* Casa de marcat a ieșit din Conexiuni. Link-urile vechi duc la pagina ei. */}
       <Route path="conexiuni/fiscallink" element={<Navigate to={PFA_PATHS.cashRegister} replace />} />
       {/* Banca e o singură pagină; sub Conexiuni apare doar ca punct de intrare. */}
       <Route path={rel(PFA_PATHS.connBank)} element={<Navigate to={PFA_PATHS.bankAccount} replace />} />
 
       {/* ── Beneficii ── */}
-      <Route path={rel(PFA_PATHS.benefits)} element={<BeneficiiTab audience="pfa" onNavigate={navigateToSection} />} />
-      <Route path={rel(PFA_PATHS.referrals)} element={<ReferralsTab />} />
+      <Route path={rel(PFA_PATHS.benefits)} element={<BenefitsPage onNavigate={navigateToSection} />} />
+      <Route path={rel(PFA_PATHS.referrals)} element={<ReferralsPage />} />
 
       {/* ── Servicii ── */}
       <Route path={rel(PFA_PATHS.services)} element={<Navigate to={PFA_PATHS.svcCars} replace />} />
-      <Route path={rel(PFA_PATHS.svcCars)} element={<CarsView />} />
-      <Route path={`${rel(PFA_PATHS.svcCars)}/:slug`} element={<CarDetailView />} />
+      <Route path={rel(PFA_PATHS.svcCars)} element={<CarsPage />} />
+      <Route path={`${rel(PFA_PATHS.svcCars)}/:slug`} element={<CarDetailPage />} />
       {/* În aplicația mobilă nu se plătește nimic: paginile de abonament și servicii duc acasă. */}
       <Route
         path={rel(PFA_PATHS.svcSubscriptions)}
-        element={IS_NATIVE_APP ? <Navigate to={PFA_PATHS.home} replace /> : <AbonamenteTab />}
+        element={IS_NATIVE_APP ? <Navigate to={PFA_PATHS.home} replace /> : <SubscriptionPage />}
       />
       <Route
         path={rel(PFA_PATHS.svcIndividual)}
-        element={IS_NATIVE_APP ? <Navigate to={PFA_PATHS.home} replace /> : <ServiciiTab />}
+        element={IS_NATIVE_APP ? <Navigate to={PFA_PATHS.home} replace /> : <IndividualServicesPage />}
       />
-      <Route path={rel(PFA_PATHS.svcInsurance)} element={<InsuranceTab />} />
+      <Route path={rel(PFA_PATHS.svcInsurance)} element={<InsurancePage />} />
 
       {/* ── Suport, Profil ── */}
-      <Route path={rel(PFA_PATHS.support)} element={<SupportChatTab accountantChatPath={PFA_PATHS.accountantChat} faq={PFA_DASHBOARD_FAQ} />} />
-      <Route path={rel(PFA_PATHS.profile)} element={<ProfileSection />} />
+      <Route path={rel(PFA_PATHS.support)} element={<SupportPage accountantChatPath={managesOwnBooks ? undefined : PFA_PATHS.accountantChat} />} />
+      <Route path={rel(PFA_PATHS.profile)} element={<ProfilePage />} />
       {/* Istoricul plăților e o secțiune în Profil; calea proprie rămâne doar ca punct de
           aterizare pentru notificările deja trimise. */}
       <Route

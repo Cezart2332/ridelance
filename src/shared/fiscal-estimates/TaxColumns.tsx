@@ -13,6 +13,7 @@ const ROWS: { key: AmountKey; label: string; negative?: boolean; strong?: boolea
   { key: 'cas', label: 'CAS (pensie)' },
   { key: 'incomeTax', label: 'Impozit pe venit' },
   { key: 'vat', label: 'TVA pe comision · lunar' },
+  { key: 'nonResidentTax', label: 'Impozit nerezident Bolt' },
   { key: 'total', label: 'Total taxe', strong: true },
 ]
 
@@ -23,7 +24,7 @@ const ROWS: { key: AmountKey; label: string; negative?: boolean; strong?: boolea
 export function TaxColumns({ toDate, fullYear }: { toDate: EstimatedTaxesColumn; fullYear: EstimatedTaxesColumn }) {
   const cell = (column: EstimatedTaxesColumn, key: AmountKey, negative?: boolean) => {
     const value = column[key]
-    if (value === null) return '—'
+    if (value == null) return '—'
     return `${negative && value > 0 ? '−' : ''}${formatLei(value)}`
   }
 

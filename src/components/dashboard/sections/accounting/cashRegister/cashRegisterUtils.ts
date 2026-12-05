@@ -1,9 +1,9 @@
 import type { CashMonth, ZReport } from '../../../../../services/cashRegister.service'
-import type { StatusTone } from '../../../ui'
+import type { Tone } from '../../../pfa-ui'
 
-export const MONTH_STATE: Record<CashMonth['state'], { label: string; tone: StatusTone }> = {
-  CONFIRMED: { label: 'Confirmată', tone: 'active' },
-  TO_VERIFY: { label: 'De verificat', tone: 'warning' },
+export const MONTH_STATE: Record<CashMonth['state'], { label: string; tone: Tone }> = {
+  CONFIRMED: { label: 'Confirmată', tone: 'pos' },
+  TO_VERIFY: { label: 'De verificat', tone: 'warn' },
 }
 
 export type ZPeriod = 'day' | 'week' | 'month' | 'all'
@@ -17,7 +17,10 @@ export const monthOf = (iso: string) => iso.slice(0, 7)
 
 export const dayLabel = (iso: string) => at(iso).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })
 
-export const monthLabel = (period: string) => at(`${period}-01`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' })
+export const monthLabel = (period: string) => {
+  const label = at(`${period}-01`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
 
 /** Adunat în bani, ca zecimalele să nu se piardă. */
 export const cashOf = (reports: readonly ZReport[]) => reports.reduce((sum, report) => sum + Math.round(report.cash * 100), 0) / 100

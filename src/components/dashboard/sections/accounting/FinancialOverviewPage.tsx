@@ -1,61 +1,62 @@
-import { useMemo } from 'react'
-import { Box, Stack } from '@mui/material'
+import { useMemo, useState } from 'react'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { LuChartColumn } from 'react-icons/lu'
 
-import { SPLIT_ROW } from '../../home/tokens'
+import { formatPeriodLabel } from '../../home/format'
 import { comparisonLabelFor, selectFinancialBreakdown } from '../../home/selectors'
 import { useDashboardFilters } from '../../home/useDashboardFilters'
 import { useDashboardSummary } from '../../home/useDashboardData'
-import { DashboardHeader } from '../../home/components/DashboardHeader'
-import { FadeUpRow } from '../../home/components/FadeUpRow'
-import { HomeCard } from '../../home/components/HomeCard'
-import { KpiTile } from '../../home/components/KpiTile'
-import { PlatformBreakdown } from '../../home/components/PlatformBreakdown'
-import { RealProfitCard } from '../../home/components/RealProfitCard'
-import { CardError, CardSkeleton, TileSkeleton } from '../../home/components/states/CardStates'
-import { FinancialTrendChart } from '../../home/components/charts/FinancialTrendChart'
-import { FiscalProfileInviteCard, usePfaFiscalProfile } from '../../../../shared/fiscal-profile'
-import { EstimatedTaxesCard } from '../../../../shared/fiscal-estimates'
+import type { RealProfitPoint } from '../../../../services/pfaDashboard.service'
+import { usePfaFiscalProfile } from '../../../../shared/fiscal-profile'
+import { FilterRow } from '../HomeDashboardView'
+import {
+  Button,
+  CHART,
+  Card,
+  ChartTip,
+  Delta,
+  Money,
+  Note,
+  Page,
+  PageHeader,
+  Segmented,
+  Skeleton,
+  Stat,
+  Stats,
+  axisNumber,
+  axisProps,
+  gridProps,
+} from '../../pfa-ui'
 
-const GRID_GAP = 2
+type Series = 'netEarnings' | 'deductibleExpenses' | 'estimatedTaxes' | 'value'
+const SERIES: Record<Series, { label: string; color: string }> = {
+  netEarnings: { label: 'Încasări nete', color: CHART.accent },
+  deductibleExpenses: { label: 'Cheltuieli', color: CHART.neg },
+  estimatedTaxes: { label: 'Taxe estimate', color: CHART.warn },
+  value: { label: 'Profit real', color: CHART.pos },
+}
 
 /**
- * Contabilitate → Situație financiară.
- *
- * Aceleași cifre ca pe Acasă, dar organizate exclusiv financiar: Acasă răspunde la „cum
- * merge activitatea", pagina asta la „cum stau cu banii". Nimic nu se recalculează — cifrele
- * vin din același `useDashboardSummary`, iar tot ce nu e citit direct din DTO trece prin
- * `selectFinancialBreakdown`, împărțit cu Acasă.
- *
- * Ce lipsește față de Acasă e intenționat: ore online, km, net/oră, net/km și istoricul de
- * curse sunt despre activitate, nu despre bani.
+ * Situația financiară: banii perioadei de la încasări la profit, evoluția lor și tabelul pe
+ * intervale. Acasă arată „cum merge”; aici e analiza, fără să repete cardurile de acolo.
  */
 export function FinancialOverviewPage() {
   const { filters, setPeriod, setCustomRange, setPlatform, setPayment, reset } = useDashboardFilters()
-
   const query = useMemo(
-    () => ({
-      from: filters.from,
-      to: filters.to,
-      platform: filters.platform,
-      payment: filters.payment,
-    }),
+    () => ({ from: filters.from, to: filters.to, platform: filters.platform, payment: filters.payment }),
     [filters.from, filters.to, filters.platform, filters.payment],
   )
-
   const { data, isLoading, isFetching, error, reload } = useDashboardSummary(query)
   const breakdown = data?.realProfit ? selectFinancialBreakdown(data.realProfit) : null
-  // Fără profil fiscal confirmat, backendul nu trimite nicio estimare: rămân încasările și
-  // sursele lor, iar în locul cifrelor după taxe apare invitația.
-  const estimatesLocked = !!data && !data.realProfit
   const fiscal = usePfaFiscalProfile()
-  const comparisonLabel = comparisonLabelFor(filters.period)
+  const [series, setSeries] = useState<'profit' | 'all'>('all')
+  const points = data?.series.realProfit ?? []
 
   return (
-    <Stack spacing={0} sx={{ width: '100%', maxWidth: 1440, mx: 'auto' }}>
-      <DashboardHeader
+    <Page>
+      <PageHeader title="Situație financiară" lede={formatPeriodLabel(filters.from, filters.to)} />
+      <FilterRow
         filters={filters}
-        sources={data?.sources ?? null}
-        onOpenSources={() => {}}
         onPeriodChange={setPeriod}
         onCustomRangeChange={setCustomRange}
         onPlatformChange={setPlatform}
@@ -63,136 +64,162 @@ export function FinancialOverviewPage() {
         onReset={reset}
       />
 
-      <Stack spacing={GRID_GAP} sx={{ pt: GRID_GAP }}>
-        {error && !data ? (
-          <HomeCard title="Nu am putut încărca situația financiară">
-            <CardError message={error} onRetry={reload} />
-          </HomeCard>
-        ) : (
-          <Box sx={{ opacity: isFetching && data ? 0.6 : 1, transition: 'opacity 150ms ease-out' }}>
-            {estimatesLocked && data ? (
-              <Stack spacing={GRID_GAP}>
-                {data.taxProfile && !data.taxProfile.estimatesLocked ? (
-                  // Profil confirmat, dar motorul n-are încă o estimare: cardul spune ce lipsește.
-                  <EstimatedTaxesCard mode="pfa" onEditProfile={fiscal?.openForm} />
-                ) : (
-                  <FiscalProfileInviteCard
-                    onStart={fiscal?.openForm}
-                  />
-                )}
-                <Box sx={{ display: 'grid', gap: { xs: 1, sm: GRID_GAP }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-                  <KpiTile
-                    label="Încasări nete"
-                    metric={data.kpis.netEarnings}
-                    unit="lei"
-                    subtext="după comisioane platforme"
-                    comparisonLabel={comparisonLabel}
-                  />
-                </Box>
-                <PlatformBreakdown rows={data.platformSplit} animate={!isFetching} />
-              </Stack>
+      {error && !data ? (
+        <Note tone="neg" actions={<Button size="sm" onClick={reload}>Reîncearcă</Button>}>{error}</Note>
+      ) : isLoading || !data ? (
+        <div className="p-stack">
+          <Skeleton h={92} r={14} />
+          <Skeleton h={340} r={14} />
+        </div>
+      ) : (
+        <div className="p-stack" style={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 150ms ease' }}>
+          <Stats cols={breakdown ? 5 : 2}>
+            <Stat
+              label="Încasări nete"
+              value={<Money value={data.kpis.netEarnings.value} unit={null} />}
+              unit="lei"
+              foot={
+                <>
+                  <Delta value={data.kpis.netEarnings.value} previous={data.kpis.netEarnings.previous} />
+                  <span>{comparisonLabelFor(filters.period)}</span>
+                </>
+              }
+            />
+            {breakdown ? (
+              <>
+                <Stat label="Cheltuieli deductibile" value={<Money value={breakdown.deductibleExpenses} unit={null} />} unit="lei" />
+                <Stat label="Taxe estimate" value={<Money value={breakdown.estimatedTaxes} unit={null} />} unit="lei" />
+                <Stat label="Disponibil după taxe" value={<Money value={breakdown.availableAfterTaxes} unit={null} />} unit="lei" />
+                <Stat
+                  label="Profit real"
+                  value={<Money value={breakdown.realProfit} unit={null} className={breakdown.isNegative ? 'p-neg' : undefined} />}
+                  unit="lei"
+                  foot={breakdown.retentionRatio != null ? `${Math.round(breakdown.retentionRatio * 100)}% din încasări` : undefined}
+                />
+              </>
             ) : (
-            <Stack spacing={GRID_GAP}>
-              {/* ── Cifrele, toate financiare ── */}
-              <FadeUpRow index={0}>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gap: { xs: 1, sm: GRID_GAP },
-                    gridTemplateColumns: {
-                      xs: 'repeat(2, minmax(0, 1fr))',
-                      lg: 'repeat(5, minmax(0, 1fr))',
-                    },
-                  }}
-                >
-                  {isLoading || !data || !breakdown
-                    ? Array.from({ length: 5 }).map((_, index) => <TileSkeleton key={index} />)
-                    : [
-                        <KpiTile
-                          key="net"
-                          label="Încasări nete"
-                          metric={data.kpis.netEarnings}
-                          unit="lei"
-                          subtext="după comisioane platforme"
-                          comparisonLabel={comparisonLabel}
-                        />,
-                        <KpiTile
-                          key="profit"
-                          label="Profit real estimat"
-                          metric={{ value: breakdown.realProfit, previous: null }}
-                          unit="lei"
-                          subtext="după cheltuieli și taxe estimate"
-                          comparisonLabel={comparisonLabel}
-                        />,
-                        <KpiTile
-                          key="expenses"
-                          label="Cheltuieli deductibile"
-                          metric={{ value: breakdown.deductibleExpenses, previous: null }}
-                          unit="lei"
-                          subtext="doar cu documentul verificat"
-                          comparisonLabel={comparisonLabel}
-                        />,
-                        <KpiTile
-                          key="taxes"
-                          label="Taxe estimate"
-                          metric={{ value: breakdown.estimatedTaxes, previous: null }}
-                          unit="lei"
-                          subtext="estimare RIDElance, nu obligație"
-                          comparisonLabel={comparisonLabel}
-                        />,
-                        <KpiTile
-                          key="available"
-                          label="Bani disponibili după taxe"
-                          metric={{ value: breakdown.availableAfterTaxes, previous: null }}
-                          unit="lei"
-                          subtext="încasări nete − taxe estimate"
-                          comparisonLabel={comparisonLabel}
-                        />,
-                      ]}
-                </Box>
-              </FadeUpRow>
-
-              {/* ── Evoluția, cu seriile comutabile ── */}
-              <FadeUpRow index={1}>
-                {isLoading || !data ? (
-                  <CardSkeleton height={360} />
-                ) : (
-                  <FinancialTrendChart
-                    points={data.series.realProfit}
-                    granularity={data.period.granularity}
-                    animate={!isFetching}
-                  />
-                )}
-              </FadeUpRow>
-
-              {/* ── Cascada profitului lângă sursele banilor ── */}
-              <FadeUpRow index={2}>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gap: GRID_GAP,
-                    gridTemplateColumns: '1fr',
-                    [SPLIT_ROW]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
-                  }}
-                >
-                  {isLoading || !data ? (
-                    <>
-                      <CardSkeleton height={320} />
-                      <CardSkeleton height={320} />
-                    </>
-                  ) : (
-                    <>
-                      {data.realProfit && <RealProfitCard profit={data.realProfit} />}
-                      <PlatformBreakdown rows={data.platformSplit} animate={!isFetching} />
-                    </>
-                  )}
-                </Box>
-              </FadeUpRow>
-            </Stack>
+              <Stat
+                label="Taxe estimate"
+                value="—"
+                foot={
+                  <Button variant="link" size="sm" onClick={fiscal?.openForm}>
+                    Completează profilul fiscal
+                  </Button>
+                }
+              />
             )}
-          </Box>
-        )}
-      </Stack>
-    </Stack>
+          </Stats>
+
+          {breakdown && (
+            <Card
+              title="Evoluție"
+              icon={LuChartColumn}
+              aside={
+                <Segmented
+                  label="Serii"
+                  value={series}
+                  onChange={setSeries}
+                  options={[
+                    { value: 'all', label: 'Toate' },
+                    { value: 'profit', label: 'Doar profit' },
+                  ]}
+                />
+              }
+            >
+              <div className="p-row p-row--wrap" style={{ gap: 14, marginBottom: 10 }}>
+                {(Object.keys(SERIES) as Series[])
+                  .filter((key) => series === 'all' || key === 'value')
+                  .map((key) => (
+                    <span key={key} className="p-row p-small p-muted" style={{ gap: 6 }}>
+                      <span style={{ width: 10, height: 3, borderRadius: 2, background: SERIES[key].color }} />
+                      {SERIES[key].label}
+                    </span>
+                  ))}
+              </div>
+              <div style={{ height: 260, marginLeft: -8 }}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <AreaChart data={points} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
+                    <defs>
+                      {(Object.keys(SERIES) as Series[]).map((key) => (
+                        <linearGradient key={key} id={`fin-${key}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={SERIES[key].color} stopOpacity={key === 'value' || key === 'netEarnings' ? 0.18 : 0} />
+                          <stop offset="100%" stopColor={SERIES[key].color} stopOpacity={0} />
+                        </linearGradient>
+                      ))}
+                    </defs>
+                    <CartesianGrid {...gridProps} />
+                    <XAxis dataKey="label" {...axisProps} />
+                    <YAxis {...axisProps} width={48} tickCount={4} tickFormatter={axisNumber} />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        const point = payload?.[0]?.payload as RealProfitPoint | undefined
+                        if (!point) return null
+                        return (
+                          <ChartTip
+                            active={active}
+                            title={point.label}
+                            rows={(Object.keys(SERIES) as Series[]).map((key) => ({ label: SERIES[key].label, value: point[key], color: SERIES[key].color }))}
+                          />
+                        )
+                      }}
+                    />
+                    {(Object.keys(SERIES) as Series[])
+                      .filter((key) => series === 'all' || key === 'value')
+                      .map((key) => (
+                        <Area
+                          key={key}
+                          type="monotone"
+                          dataKey={key}
+                          stroke={SERIES[key].color}
+                          strokeWidth={key === 'value' ? 2.4 : 1.6}
+                          fill={`url(#fin-${key})`}
+                          isAnimationActive={!isFetching}
+                          dot={false}
+                        />
+                      ))}
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+          )}
+
+          {breakdown && points.length > 0 && (
+            <Card title="Pe intervale" flush bare>
+              <div className="p-table-wrap">
+                <table className="p-table">
+                  <thead>
+                    <tr>
+                      <th>Interval</th>
+                      <th className="p-r">Încasări nete</th>
+                      <th className="p-r">Cheltuieli</th>
+                      <th className="p-r">Taxe estimate</th>
+                      <th className="p-r">Profit real</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {points.map((point) => (
+                      <tr key={point.bucket}>
+                        <td className="p-strong">{point.label}</td>
+                        <td className="p-r"><Money value={point.netEarnings} /></td>
+                        <td className="p-r p-muted"><Money value={-point.deductibleExpenses} /></td>
+                        <td className="p-r p-muted"><Money value={-point.estimatedTaxes} /></td>
+                        <td className="p-r"><Money value={point.value} className={point.value < 0 ? 'p-neg' : undefined} /></td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td className="p-strong">Total</td>
+                      <td className="p-r p-strong"><Money value={breakdown.netEarnings} /></td>
+                      <td className="p-r"><Money value={-breakdown.deductibleExpenses} /></td>
+                      <td className="p-r"><Money value={-breakdown.estimatedTaxes} /></td>
+                      <td className="p-r p-strong"><Money value={breakdown.realProfit} /></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+    </Page>
   )
 }

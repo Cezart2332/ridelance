@@ -1,94 +1,65 @@
-import { formatLei } from '../../../../shared/money'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Collapse,
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  Paper,
-  Radio,
-  RadioGroup,
-  Stack,
-  Typography,
-} from '@mui/material'
-import AddAPhotoRoundedIcon from '@mui/icons-material/AddAPhotoRounded'
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { LuArrowLeftRight, LuCamera, LuChevronDown, LuLink2 } from 'react-icons/lu'
 
-import { IS_DARK_SKIN } from '../../dashboardSkin'
-import { DASHBOARD_TOKENS as T } from '../../dashboardTheme'
-import { PageHeader, StatusChip, type StatusTone } from '../../ui'
 import { clientLedgerService, type ClientTransaction, type ClientTransactions, type ClientTransactionState } from '../../../../services/clientLedger.service'
 import type { ExpenseDocumentUploadResult, ExpensePaymentChoice } from '../../../../shared/accounting/api/types'
 import { getErrorMessage } from '../../../../utils/errorHandler'
+import { Button, Check, Dialog, Empty, FilePick, Loading, Money, MonthStepper, Note, Page, PageHeader, Segmented, Status, type Tone } from '../../pfa-ui'
 
-const STATE: Record<ClientTransactionState, { label: string; tone: StatusTone }> = {
-  DOCUMENT_MISSING: { label: 'Document lipsă', tone: 'warning' },
-  INVOICE_FOUND: { label: 'Factura găsită automat ✓', tone: 'active' },
-  DOCUMENT_ATTACHED: { label: 'Document atașat ✓', tone: 'active' },
-  NEEDS_REVIEW: { label: 'De verificat', tone: 'warning' },
-  PAYOUT_PENDING: { label: 'Payout identificat – așteaptă reconcilierea', tone: 'neutral' },
-  PAYOUT_RECONCILED: { label: 'Payout reconciliat ✓', tone: 'active' },
-  TRANSFER: { label: 'Transfer ✓', tone: 'active' },
-  TAX: { label: 'Taxe ANAF ✓', tone: 'active' },
-  INCOME: { label: 'Încasare ✓', tone: 'active' },
-  CORRECTION: { label: 'Corecție contabilă', tone: 'neutral' },
+const STATE: Record<ClientTransactionState, { label: string; tone: Tone }> = {
+  DOCUMENT_MISSING: { label: 'Document lipsă', tone: 'warn' },
+  INVOICE_FOUND: { label: 'Factură găsită', tone: 'pos' },
+  DOCUMENT_ATTACHED: { label: 'Document atașat', tone: 'pos' },
+  NEEDS_REVIEW: { label: 'De verificat', tone: 'warn' },
+  PAYOUT_PENDING: { label: 'Payout în reconciliere', tone: 'neutral' },
+  PAYOUT_RECONCILED: { label: 'Payout reconciliat', tone: 'pos' },
+  TRANSFER: { label: 'Transfer', tone: 'neutral' },
+  TAX: { label: 'Taxe ANAF', tone: 'neutral' },
+  INCOME: { label: 'Încasare', tone: 'pos' },
+  CORRECTION: { label: 'Corecție', tone: 'neutral' },
 }
+const ATTENTION: ClientTransactionState[] = ['DOCUMENT_MISSING', 'NEEDS_REVIEW']
+const PAYMENT_LABEL: Record<ClientTransaction['paymentMethod'], string> = { BANK: 'Bancă', CASH: 'Numerar', MANUAL: 'Card / cont neconectat' }
 
-const iso = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const dayHeading = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })
+const dayShort = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short' })
 
-const lei = (value: number) => `${value > 0 ? '+' : ''}${formatLei(value)}`
-
-const dayLabel = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short' })
-
-/**
- * Tranzacții (spec flux contabil §8): PFA-ul nu completează registre. Vede fiecare plată cu starea ei,
- * câte cer atenție, și asociază bonurile: la o plată din bancă sau ca o cheltuială nouă, cu „Cum ai plătit?”.
- */
+/** Bancă și numerar, zi cu zi: ce a identificat contabilitatea și ce document mai lipsește. */
 export function TransactionsPage() {
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [data, setData] = useState<ClientTransactions | null>(null)
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
   const [receipt, setReceipt] = useState<{ upload: ExpenseDocumentUploadResult; ledgerEntryId: string | null } | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const target = useRef<string | null>(null)
+  const [target, setTarget] = useState<string | null>(null)
+  const [filter, setFilter] = useState<'all' | 'attention'>('all')
 
   const load = useCallback(() => {
     const from = iso(month)
     const to = iso(new Date(month.getFullYear(), month.getMonth() + 1, 0))
-    return clientLedgerService.transactions(from, to)
-      .then((result) => { setData(result); setError('') })
+    return clientLedgerService
+      .transactions(from, to)
+      .then((result) => {
+        setData(result)
+        setError('')
+      })
       .catch((err) => setError(getErrorMessage(err, 'Nu am putut încărca tranzacțiile.')))
   }, [month])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+  }, [load])
 
-  const pickReceipt = (ledgerEntryId: string | null) => {
-    target.current = ledgerEntryId
-    fileInput.current?.click()
-  }
-
-  const uploaded = async (file: File | undefined) => {
-    if (!file) return
+  const uploaded = async (file: File) => {
     setUploading(true)
     setError('')
     try {
-      setReceipt({ upload: await clientLedgerService.uploadReceipt(file), ledgerEntryId: target.current })
+      setReceipt({ upload: await clientLedgerService.uploadReceipt(file), ledgerEntryId: target })
     } catch (err) {
       setError(getErrorMessage(err, 'Bonul nu a putut fi încărcat.'))
     } finally {
       setUploading(false)
-      if (fileInput.current) fileInput.current.value = ''
     }
   }
 
@@ -101,85 +72,125 @@ export function TransactionsPage() {
     }
   }
 
-  const monthLabel = month.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' })
+  const rows = useMemo(() => (data?.rows ?? []).filter((row) => filter === 'all' || ATTENTION.includes(row.state)), [data, filter])
+  const days = useMemo(() => {
+    const map = new Map<string, ClientTransaction[]>()
+    for (const row of rows) map.set(row.date, [...(map.get(row.date) ?? []), row])
+    return [...map.entries()]
+  }, [rows])
+  const totals = useMemo(() => {
+    const all = data?.rows ?? []
+    return { in: all.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), out: all.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0) }
+  }, [data])
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-      <PageHeader
-        title="Încasări și plăți"
-        subtitle="Bancă și numerar într-un singur loc. Vezi ce a identificat contabilitatea și asociază documentele lipsă."
-        keepTitleOnMobile
-        actions={
-          <Button
-            variant="contained"
-            startIcon={uploading ? <CircularProgress size={16} color="inherit" /> : <AddAPhotoRoundedIcon />}
-            disabled={uploading}
-            onClick={() => pickReceipt(null)}
-          >
-            Adaugă cheltuială
-          </Button>
-        }
-      />
-      <input ref={fileInput} type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={(event) => void uploaded(event.target.files?.[0])} />
+    <FilePick accept="image/*,application/pdf" onFile={(file) => void uploaded(file)} disabled={uploading}>
+      {(pick) => (
+        <Page>
+          <PageHeader
+            title="Încasări și plăți"
+            actions={
+              <Button
+                variant="primary"
+                icon={LuCamera}
+                loading={uploading}
+                onClick={() => {
+                  setTarget(null)
+                  pick()
+                }}
+              >
+                Adaugă bon
+              </Button>
+            }
+          />
 
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-        <Stack direction="row" sx={{ alignItems: 'center' }}>
-          <IconButton aria-label="Luna anterioară" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
-            <ChevronLeftRoundedIcon />
-          </IconButton>
-          <Typography sx={{ fontWeight: 700, color: T.ink, minWidth: 140, textAlign: 'center', textTransform: 'capitalize' }}>{monthLabel}</Typography>
-          <IconButton aria-label="Luna următoare" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
-            <ChevronRightRoundedIcon />
-          </IconButton>
-        </Stack>
-        {data && (
-          <Stack direction="row" useFlexGap sx={{ gap: 2, flexWrap: 'wrap' }}>
-            <Typography sx={{ fontWeight: 700, color: data.attentionCount > 0 ? T.ink : T.textMuted }}>
-              Cheltuieli care necesită atenție – {data.attentionCount}
-            </Typography>
-            {(data.incomeAttentionCount ?? 0) > 0 && (
-              <Typography sx={{ fontWeight: 700, color: T.ink }}>Încasări de identificat – {data.incomeAttentionCount}</Typography>
+          <div className="p-row p-row--wrap" style={{ gap: 10 }}>
+            <MonthStepper month={month} onChange={setMonth} />
+            <Segmented
+              label="Filtru"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: 'Toate' },
+                { value: 'attention', label: `De rezolvat${data?.attentionCount ? ` · ${data.attentionCount}` : ''}` },
+              ]}
+            />
+            <span className="p-spacer" />
+            {data && (
+              <div className="p-row p-small" style={{ gap: 16 }}>
+                <span className="p-muted">
+                  Intrări <Money value={totals.in} className="p-pos" />
+                </span>
+                <span className="p-muted">
+                  Ieșiri <Money value={totals.out} />
+                </span>
+              </div>
             )}
-          </Stack>
-        )}
-      </Stack>
+          </div>
 
-      {error && <Alert severity="error">{error}</Alert>}
+          {error && <Note tone="neg">{error}</Note>}
+          {(data?.incomeAttentionCount ?? 0) > 0 && <Note tone="warn">{data!.incomeAttentionCount === 1 ? "O încasare de identificat." : `${data!.incomeAttentionCount} încasări de identificat.`}</Note>}
 
-      {data?.proposals.map((proposal) => (
-        <Paper key={proposal.id} elevation={0} sx={{ p: 2, borderRadius: `${T.radius.lg}px`, border: `1px solid ${T.primary}` }}>
-          <Typography sx={{ fontWeight: 700, color: T.ink }}>Am găsit plata acestui bon în cont. Asociază?</Typography>
-          <Typography sx={{ color: T.textMuted, fontSize: '0.88rem', mt: 0.5 }}>
-            {proposal.entry.counterparty ?? proposal.entry.description} · {lei(proposal.transaction.amount)} · {proposal.transaction.date ? dayLabel(proposal.transaction.date) : ''}
-          </Typography>
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-            <Button variant="contained" size="small" onClick={() => void resolve(proposal.id, true)}>Asociază</Button>
-            <Button size="small" onClick={() => void resolve(proposal.id, false)}>Nu e același</Button>
-          </Stack>
-        </Paper>
-      ))}
+          {data?.proposals?.map((proposal) => (
+            <Note
+              key={proposal.id}
+              icon={LuLink2}
+              title="Am găsit plata acestui bon în cont"
+              actions={
+                <>
+                  <Button size="sm" variant="primary" onClick={() => void resolve(proposal.id, true)}>Asociază</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void resolve(proposal.id, false)}>Nu e același</Button>
+                </>
+              }
+            >
+              {proposal.entry.counterparty ?? proposal.entry.description} · <Money value={proposal.transaction.amount} signed /> · {proposal.transaction.date ? dayShort(proposal.transaction.date) : ''}
+            </Note>
+          ))}
 
-      <Paper elevation={0} sx={{ borderRadius: `${T.radius.lg}px`, border: `1px solid ${T.border}`, overflow: 'hidden' }}>
-        {!data ? (
-          <Stack sx={{ alignItems: 'center', py: 4 }}>
-            <CircularProgress size={24} sx={{ color: T.primary }} />
-          </Stack>
-        ) : data.rows.length === 0 ? (
-          <Typography sx={{ p: 3, color: T.textMuted }}>Nicio tranzacție în {monthLabel}.</Typography>
-        ) : (
-          data.rows.map((row) => <TransactionRow key={row.id} row={row} onAttach={pickReceipt} busy={uploading} />)
-        )}
-      </Paper>
+          <section className="p-card p-card--flush">
+            {!data ? (
+              <Loading />
+            ) : days.length === 0 ? (
+              <Empty icon={LuArrowLeftRight} title={filter === 'attention' ? 'Nimic de rezolvat' : 'Nicio tranzacție în luna aceasta'} />
+            ) : (
+              days.map(([day, items]) => (
+                <div key={day}>
+                  <div className="p-row p-row--between p-xs" style={{ padding: '8px 16px', background: 'var(--surface-2)', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', marginTop: -1 }}>
+                    <span className="p-strong p-muted" style={{ textTransform: 'capitalize' }}>{dayHeading(day)}</span>
+                    <Money value={items.reduce((s, r) => s + r.amount, 0)} signed className="p-muted" />
+                  </div>
+                  <ul className="p-list">
+                    {items.map((row) => (
+                      <TransactionRow
+                        key={row.id}
+                        row={row}
+                        busy={uploading}
+                        onAttach={(id) => {
+                          setTarget(id)
+                          pick()
+                        }}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+          </section>
 
-      {receipt && (
-        <ReceiptDialog
-          upload={receipt.upload}
-          ledgerEntryId={receipt.ledgerEntryId}
-          onClose={() => setReceipt(null)}
-          onSaved={() => { setReceipt(null); void load() }}
-        />
+          {receipt && (
+            <ReceiptDialog
+              upload={receipt.upload}
+              ledgerEntryId={receipt.ledgerEntryId}
+              onClose={() => setReceipt(null)}
+              onSaved={() => {
+                setReceipt(null)
+                void load()
+              }}
+            />
+          )}
+        </Page>
       )}
-    </Stack>
+    </FilePick>
   )
 }
 
@@ -187,84 +198,59 @@ function TransactionRow({ row, onAttach, busy }: { row: ClientTransaction; onAtt
   const state = STATE[row.state]
   const [open, setOpen] = useState(false)
   return (
-    <Box sx={{ borderBottom: `1px solid ${T.border}`, '&:last-of-type': { borderBottom: 'none' } }}>
-    <Stack
-      direction="row"
-      useFlexGap
-      role="button"
-      tabIndex={0}
-      aria-expanded={open}
-      onClick={() => setOpen((value) => !value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          setOpen((value) => !value)
-        }
-      }}
-      sx={{ alignItems: 'center', gap: 1.5, px: 2, py: 1.5, flexWrap: 'wrap', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-    >
-      <Typography sx={{ color: T.textMuted, fontSize: '0.82rem', width: 52, flexShrink: 0 }}>{dayLabel(row.date)}</Typography>
-      <Box sx={{ flex: '1 1 180px', minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 600, color: T.ink }}>{row.title}</Typography>
-        {row.detail && <Typography noWrap sx={{ color: T.textMuted, fontSize: '0.8rem' }}>{row.detail}</Typography>}
-      </Box>
-      <Typography sx={{ fontWeight: 700, color: row.amount < 0 ? T.ink : IS_DARK_SKIN ? '#4ADE80' : '#15803D', whiteSpace: 'nowrap' }}>{lei(row.amount)}</Typography>
-      <Stack direction="row" useFlexGap sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', flex: '0 1 auto' }}>
-        <StatusChip label={state.label} tone={state.tone} size="sm" />
+    <li className="p-item--wrap" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 0, padding: 0 }}>
+      <div
+        className="p-row"
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setOpen((v) => !v)
+          }
+        }}
+        style={{ padding: '11px 16px', gap: 12, cursor: 'pointer', flexWrap: 'wrap' }}
+      >
+        <div className="p-item__main" style={{ flex: '1 1 200px' }}>
+          <div className="p-item__title">{row.title}</div>
+          <div className="p-item__sub">{PAYMENT_LABEL[row.paymentMethod]}{row.detail ? ` · ${row.detail}` : ''}</div>
+        </div>
+        <Status tone={state.tone}>{state.label}</Status>
         {row.ledgerEntryId && (
           <Button
-            size="small"
+            size="sm"
             disabled={busy}
             onClick={(event) => {
               event.stopPropagation()
               onAttach(row.ledgerEntryId!)
             }}
           >
-            Asociază bon
+            Atașează bon
           </Button>
         )}
-      </Stack>
-    </Stack>
-      <Collapse in={open} unmountOnExit>
-        <Stack spacing={0.5} sx={{ px: 2, pb: 1.5, pl: { sm: '76px' } }}>
-          <Typography sx={{ color: T.textMuted, fontSize: '0.85rem' }}>
-            {new Date(`${row.date}T00:00:00`).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' })} · {PAYMENT_LABEL[row.paymentMethod]}
-          </Typography>
-          {row.detail && <Typography sx={{ color: T.ink, fontSize: '0.88rem', wordBreak: 'break-word' }}>{row.detail}</Typography>}
-        </Stack>
-      </Collapse>
-    </Box>
+        <Money value={row.amount} signed className={row.amount > 0 ? 'p-pos' : undefined} style={{ minWidth: 96, textAlign: 'right' }} />
+        <LuChevronDown aria-hidden style={{ width: 15, height: 15, color: 'var(--ink-3)', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }} />
+      </div>
+      {open && (
+        <div className="p-small p-muted" style={{ padding: '0 16px 12px', overflowWrap: 'anywhere' }}>
+          {new Date(`${row.date}T00:00:00`).toLocaleDateString('ro-RO')} · {PAYMENT_LABEL[row.paymentMethod]}
+          {row.detail && <div style={{ color: 'var(--ink)', marginTop: 4 }}>{row.detail}</div>}
+        </div>
+      )}
+    </li>
   )
 }
 
-const PAYMENT_LABEL: Record<ClientTransaction['paymentMethod'], string> = { BANK: 'Bancă', CASH: 'Numerar', MANUAL: 'Card sau cont neconectat' }
-
-/**
- * Confirmarea bonului: ce s-a citit, liniile personale (R30) și „Cum ai plătit?” (R34). Asociat unei
- * plăți din bancă, plata e deja știută.
- */
-function ReceiptDialog({
-  upload,
-  ledgerEntryId,
-  onClose,
-  onSaved,
-}: {
-  upload: ExpenseDocumentUploadResult
-  ledgerEntryId: string | null
-  onClose: () => void
-  onSaved: () => void
-}) {
+function ReceiptDialog({ upload, ledgerEntryId, onClose, onSaved }: { upload: ExpenseDocumentUploadResult; ledgerEntryId: string | null; onClose: () => void; onSaved: () => void }) {
   const { extracted, proposedMatch } = upload
   const [lines, setLines] = useState(extracted.lines ?? [])
-  // QA 9: întrebarea e obligatorie și fără preselecție; doar asocierea pornită de pe rândul plății știe plata.
   const [payment, setPayment] = useState<ExpensePaymentChoice | ''>(ledgerEntryId ? 'BANK' : '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const bankEntryId = ledgerEntryId ?? proposedMatch?.id ?? null
-  const personal = Math.min(
-    lines.filter((line) => line.personal).reduce((sum, line) => sum + (line.amount ?? 0), 0),
-    extracted.total ?? 0,
-  )
+  const personal = Math.min(lines.filter((line) => line.personal).reduce((sum, line) => sum + (line.amount ?? 0), 0), extracted.total ?? 0)
 
   const save = async () => {
     if (!payment) return
@@ -280,60 +266,55 @@ function ReceiptDialog({
     }
   }
 
+  const options: Array<{ value: ExpensePaymentChoice; label: string }> = [
+    ...(proposedMatch ? [{ value: 'BANK' as const, label: `Din cont · ${dayShort(proposedMatch.date)}` }] : []),
+    { value: 'CASH', label: 'Numerar' },
+    { value: 'MANUAL', label: 'Card sau cont neconectat' },
+  ]
+
   return (
-    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>{extracted.merchant ?? 'Bon'}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={1.5}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-            <Typography sx={{ color: T.textMuted }}>{extracted.date ? dayLabel(extracted.date) : 'Data necitită'}</Typography>
-            <Typography sx={{ fontWeight: 800 }}>{extracted.total !== null ? lei(-extracted.total) : 'Total necitit'}</Typography>
-          </Stack>
-
-          {!extracted.beneficiaryCui && <Alert severity="info">Cere CUI-ul PFA pe bon.</Alert>}
-
-          {lines.length > 1 && (
-            <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', mb: 0.5 }}>Personal</Typography>
-              {lines.map((line, index) => (
-                <FormControlLabel
-                  key={`${line.name}-${index}`}
-                  sx={{ display: 'flex', mr: 0 }}
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={line.personal}
-                      onChange={(event) => setLines(lines.map((item, i) => (i === index ? { ...item, personal: event.target.checked } : item)))}
-                    />
-                  }
-                  label={`${line.name}${line.amount !== null ? ` · ${line.amount.toLocaleString('ro-RO', { minimumFractionDigits: 2 })} lei` : ''}`}
-                />
-              ))}
-            </Box>
-          )}
-
-          {!ledgerEntryId && (
-            <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', mb: 0.5 }}>Cum ai plătit?</Typography>
-              <RadioGroup value={payment} onChange={(event) => setPayment(event.target.value as ExpensePaymentChoice)}>
-                {proposedMatch && (
-                  <FormControlLabel value="BANK" control={<Radio size="small" />} label={`Din cont · ${dayLabel(proposedMatch.date)}`} />
-                )}
-                <FormControlLabel value="CASH" control={<Radio size="small" />} label="Numerar" />
-                <FormControlLabel value="MANUAL" control={<Radio size="small" />} label="Card sau cont neconectat" />
-              </RadioGroup>
-            </Box>
-          )}
-
-          {error && <Alert severity="error">{error}</Alert>}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} disabled={saving}>Renunță</Button>
-        <Button variant="contained" onClick={() => void save()} disabled={saving || !payment || extracted.total === null}>
-          {saving ? <CircularProgress size={18} color="inherit" /> : 'Salvează'}
-        </Button>
-      </DialogActions>
+    <Dialog
+      open
+      onClose={saving ? () => {} : onClose}
+      title={extracted.merchant ?? 'Bon'}
+      width={440}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>Renunță</Button>
+          <Button variant="primary" loading={saving} onClick={() => void save()} disabled={!payment || extracted.total === null}>Salvează</Button>
+        </>
+      }
+    >
+      <div className="p-row p-row--between">
+        <span className="p-muted">{extracted.date ? dayShort(extracted.date) : 'Data necitită'}</span>
+        {extracted.total !== null ? <Money value={-extracted.total} className="p-figure p-figure--sm" /> : <span className="p-warn">Total necitit</span>}
+      </div>
+      {!extracted.beneficiaryCui && <Note>Cere CUI-ul PFA pe bon.</Note>}
+      {lines.length > 1 && (
+        <div className="p-field">
+          <span className="p-field__label">Ce e personal</span>
+          {lines.map((line, index) => (
+            <Check key={`${line.name}-${index}`} checked={line.personal} onChange={(checked) => setLines(lines.map((item, i) => (i === index ? { ...item, personal: checked } : item)))}>
+              {line.name}
+              {line.amount !== null && <span className="p-muted"> · {line.amount.toLocaleString('ro-RO', { minimumFractionDigits: 2 })} lei</span>}
+            </Check>
+          ))}
+        </div>
+      )}
+      {!ledgerEntryId && (
+        <div className="p-field">
+          <span className="p-field__label">Cum ai plătit?</span>
+          <div className="p-stack p-stack--sm" role="radiogroup">
+            {options.map((option) => (
+              <label key={option.value} className="p-check">
+                <input type="radio" name="payment" checked={payment === option.value} onChange={() => setPayment(option.value)} />
+                <span>{option.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {error && <Note tone="neg">{error}</Note>}
     </Dialog>
   )
 }

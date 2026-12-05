@@ -1,30 +1,27 @@
-import type { SvgIconComponent } from '@mui/icons-material'
-import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
-import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded'
-import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import CalculateRoundedIcon from '@mui/icons-material/CalculateRounded'
-import ChatRoundedIcon from '@mui/icons-material/ChatRounded'
-import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import FolderRoundedIcon from '@mui/icons-material/FolderRounded'
-import FolderSpecialRoundedIcon from '@mui/icons-material/FolderSpecialRounded'
-import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded'
-import HeadsetMicRoundedIcon from '@mui/icons-material/HeadsetMicRounded'
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
-import InsertChartRoundedIcon from '@mui/icons-material/InsertChartRounded'
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
-import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
-import PersonRoundedIcon from '@mui/icons-material/PersonRounded'
-import PointOfSaleRoundedIcon from '@mui/icons-material/PointOfSaleRounded'
-import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
-import RedeemRoundedIcon from '@mui/icons-material/RedeemRounded'
-import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded'
-import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded'
-import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded'
-import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded'
+import type { IconType } from 'react-icons'
+import {
+  LuArrowLeftRight,
+  LuBadgeCheck,
+  LuBookOpen,
+  LuCalculator,
+  LuCar,
+  LuCarFront,
+  LuChartColumn,
+  LuFileUp,
+  LuFolderOpen,
+  LuGift,
+  LuInbox,
+  LuLandmark,
+  LuLayoutDashboard,
+  LuLifeBuoy,
+  LuMessagesSquare,
+  LuPlug,
+  LuReceipt,
+  LuShieldCheck,
+  LuShoppingBag,
+  LuUserPlus,
+} from 'react-icons/lu'
 
-import { withIntent, type DashboardNavConfig, type NavEntry, type QuickActionsMenu } from './dashboardNav'
 import { IS_NATIVE_APP } from '../native/platform'
 
 /**
@@ -99,183 +96,147 @@ export type PfaPath = (typeof PFA_PATHS)[keyof typeof PFA_PATHS]
 /** Pagina unei mașini din „Servicii → Mașini”, fără să iasă din dashboard. */
 export const pfaCarPath = (slug: string) => `${PFA_PATHS.svcCars}/${slug}`
 
-export const PFA_NAV: NavEntry[] = [
-  {
-    kind: 'link',
-    id: 'home',
-    label: 'Acasă',
-    icon: HomeRoundedIcon,
-    path: PFA_PATHS.home,
-    hint: 'Cum merge activitatea mea',
-  },
 
+/* ── Meniul ──────────────────────────────────────────────────────────────── */
+
+export type PfaNavItem = {
+  id: string
+  label: string
+  path: string
+  icon: IconType
+  /** Și subpaginile marchează itemul (ex. `Documente` pentru `documente/pfa`). */
+  match?: readonly string[]
+  /** Doar pentru un plan: PFAlone își ține registrele, PFA Full are contabil. */
+  plan?: 'own-books' | 'accountant'
+  /** Nu există în aplicația mobilă (se plătește ceva). */
+  paid?: boolean
+}
+
+export type PfaNavSection = { id: string; label?: string; items: PfaNavItem[] }
+
+export const PFA_NAV_SECTIONS: PfaNavSection[] = [
   {
-    kind: 'group',
+    id: 'main',
+    items: [{ id: 'home', label: 'Acasă', path: PFA_PATHS.home, icon: LuLayoutDashboard }],
+  },
+  {
     id: 'accounting',
     label: 'Contabilitate',
-    icon: CalculateRoundedIcon,
-    children: [
+    items: [
+      { id: 'financial-overview', label: 'Situație financiară', path: PFA_PATHS.financialOverview, icon: LuChartColumn },
+      { id: 'transactions', label: 'Încasări și plăți', path: PFA_PATHS.transactions, icon: LuArrowLeftRight },
+      { id: 'expenses', label: 'Cheltuieli', path: PFA_PATHS.expenses, icon: LuReceipt },
       {
-        id: 'financial-overview',
-        label: 'Situație financiară',
-        path: PFA_PATHS.financialOverview,
-        hint: 'Analiza detaliată a banilor',
+        id: 'taxes',
+        label: 'Taxe și declarații',
+        path: PFA_PATHS.taxes,
+        icon: LuLandmark,
+        match: [PFA_PATHS.ownDeclarations, PFA_PATHS.fiscalProfile],
       },
-      { id: 'transactions', label: 'Încasări și plăți', path: PFA_PATHS.transactions, hint: 'Bancă, cash și documente justificative' },
-      { id: 'registers', label: 'Registrele mele', path: PFA_PATHS.registers, hint: 'Încasări și plăți, evidență fiscală, inventar și active' },
-      { id: 'anaf', label: 'SPV și e-Factura', path: PFA_PATHS.anaf, hint: 'Mesaje ANAF, facturi și documente sincronizate' },
-      { id: 'expenses', label: 'Cheltuieli', path: PFA_PATHS.expenses, hint: 'Ce poți deduce din taxe' },
-      { id: 'taxes', label: 'Taxe & declarații', path: PFA_PATHS.taxes, hint: 'Estimări și termene' },
-      { id: 'own-declarations', label: 'Declarații', path: PFA_PATHS.ownDeclarations, hint: 'Generează XML-urile de depus' },
-      { id: 'fiscal-profile', label: 'Profil fiscal', path: PFA_PATHS.fiscalProfile, hint: 'Situația ta pentru estimări' },
-      { id: 'invoices', label: 'Facturi curse', path: PFA_PATHS.invoices, hint: 'Uber și Bolt, din SPV' },
-      { id: 'cash-register', label: 'Casă de marcat', path: PFA_PATHS.cashRegister, hint: 'Rapoarte Z și închiderea lunii' },
-      {
-        id: 'accountant-chat',
-        label: 'Chat contabil',
-        path: PFA_PATHS.accountantChat,
-        hint: 'Discută cu contabilul tău',
-      },
+      { id: 'invoices', label: 'Facturi curse', path: PFA_PATHS.invoices, icon: LuCar },
+      { id: 'anaf', label: 'SPV și e-Factura', path: PFA_PATHS.anaf, icon: LuInbox },
+      { id: 'cash-register', label: 'Casă de marcat', path: PFA_PATHS.cashRegister, icon: LuCalculator },
+      { id: 'registers', label: 'Registre', path: PFA_PATHS.registers, icon: LuBookOpen, plan: 'own-books' },
+      { id: 'accountant-chat', label: 'Chat contabil', path: PFA_PATHS.accountantChat, icon: LuMessagesSquare, plan: 'accountant' },
     ],
   },
-
   {
-    kind: 'group',
-    id: 'documents',
-    label: 'Documente',
-    icon: DescriptionRoundedIcon,
-    children: [
-      { id: 'docs-personal', label: 'Documente personale', path: PFA_PATHS.docsPersonal, hint: 'Actele tale' },
-      { id: 'docs-pfa', label: 'Documente PFA', path: PFA_PATHS.docsPfa, hint: 'Actele firmei' },
-      { id: 'docs-vehicle', label: 'Documente mașină', path: PFA_PATHS.docsVehicle, hint: 'Actele autoturismului' },
-      { id: 'docs-transport', label: 'Documente transport', path: PFA_PATHS.docsTransport, hint: 'Autorizație, copie conformă, ecusoane' },
+    id: 'account',
+    label: 'Acte și conturi',
+    items: [
+      { id: 'documents', label: 'Documente', path: PFA_PATHS.documents, icon: LuFolderOpen, match: [PFA_PATHS.documents] },
       {
-        id: 'docs-recurring',
-        label: 'Documentație recurentă',
-        path: PFA_PATHS.docsRecurring,
-        hint: 'Ce trebuie încărcat lunar',
+        id: 'connections',
+        label: 'Conexiuni',
+        path: PFA_PATHS.connections,
+        icon: LuPlug,
+        match: [PFA_PATHS.connections, PFA_PATHS.bankAccount],
       },
     ],
   },
-
   {
-    kind: 'group',
-    id: 'connections',
-    label: 'Conexiuni',
-    icon: LinkRoundedIcon,
-    children: [
-      { id: 'conn-bolt', label: 'Bolt', path: PFA_PATHS.connBolt, hint: 'Conexiune API și conturi' },
-      { id: 'conn-uber', label: 'Uber', path: PFA_PATHS.connUber, hint: 'Import date și conturi' },
-      { id: 'conn-bank', label: 'Bancă', path: PFA_PATHS.bankAccount, hint: 'Conectează contul bancar PFA' },
-      { id: 'conn-eldrive', label: 'Eldrive', path: PFA_PATHS.connEldrive, hint: 'Încărcare cu tarif RIDElance' },
-    ],
-  },
-
-  {
-    kind: 'link',
-    id: 'benefits',
-    label: 'Beneficii',
-    icon: RedeemRoundedIcon,
-    path: PFA_PATHS.benefits,
-    hint: 'Oferte de la partenerii RIDElance',
-  },
-  {
-    kind: 'link',
-    id: 'referrals',
-    label: 'Recomandări',
-    icon: GroupAddRoundedIcon,
-    path: PFA_PATHS.referrals,
-    hint: 'Codul tău și invitațiile trimise',
-  },
-
-  {
-    kind: 'group',
     id: 'services',
     label: 'Servicii',
-    icon: GridViewRoundedIcon,
-    children: [
-      { id: 'svc-cars', label: 'Mașini', path: PFA_PATHS.svcCars, hint: 'Mașini de închiriat' },
-      {
-        id: 'svc-subscriptions',
-        label: 'Abonamente',
-        path: PFA_PATHS.svcSubscriptions,
-        hint: 'Planul tău și schimbarea lui',
-      },
-      {
-        id: 'svc-individual',
-        label: 'Servicii individuale',
-        path: PFA_PATHS.svcIndividual,
-        hint: 'Cumperi separat, fără abonament',
-      },
-      { id: 'svc-insurance', label: 'Asigurări', path: PFA_PATHS.svcInsurance, hint: 'Oferte prin asigurari.ro' },
+    items: [
+      { id: 'svc-cars', label: 'Mașini de închiriat', path: PFA_PATHS.svcCars, icon: LuCarFront, match: [PFA_PATHS.svcCars] },
+      { id: 'svc-insurance', label: 'Asigurări', path: PFA_PATHS.svcInsurance, icon: LuShieldCheck },
+      { id: 'svc-individual', label: 'Servicii individuale', path: PFA_PATHS.svcIndividual, icon: LuShoppingBag, paid: true },
+      { id: 'benefits', label: 'Beneficii', path: PFA_PATHS.benefits, icon: LuGift },
+      { id: 'referrals', label: 'Recomandări', path: PFA_PATHS.referrals, icon: LuUserPlus },
     ],
   },
-
-  { kind: 'action', id: 'logout', label: 'Deconectare', icon: LogoutRoundedIcon },
 ]
 
-/**
- * Suport și Profil ies din lista principală și coboară lângă Deconectare.
- *
- * Nu sunt destinații de lucru: nu intri în dashboard ca să deschizi Profilul, ci ajungi acolo
- * când ai nevoie de cont. Locul lor firesc e la subsol, cu celelalte lucruri despre tine, nu
- * printre secțiunile de activitate.
- */
-const PFA_BOTTOM_NAV: NavEntry[] = [
-  {
-    kind: 'link',
-    id: 'support',
-    label: 'Suport',
-    icon: HeadsetMicRoundedIcon,
-    path: PFA_PATHS.support,
-    hint: 'Ajutor din partea RIDElance',
-  },
-  {
-    kind: 'link',
-    id: 'profile',
-    label: 'Profil',
-    icon: PersonRoundedIcon,
-    path: PFA_PATHS.profile,
-    hint: 'Datele și setările contului',
-  },
+/** Lângă profil, jos: nu sunt destinații de lucru. */
+export const PFA_NAV_FOOTER: PfaNavItem[] = [
+  { id: 'support', label: 'Suport', path: PFA_PATHS.support, icon: LuLifeBuoy },
+  { id: 'subscription', label: 'Abonament', path: PFA_PATHS.svcSubscriptions, icon: LuBadgeCheck, paid: true },
 ]
 
-/**
- * Iconițe pentru paginile care nu au item propriu în sidebar, dar apar în hub-ul mobil
- * sau au nevoie de un simbol în antet.
- */
-export const EXTRA_PAGE_ICONS: Record<string, SvgIconComponent> = {
-  [PFA_PATHS.paymentHistory]: ReceiptLongRoundedIcon,
+/** Meniul după plan și platformă. */
+export function pfaNavFor(managesOwnBooks: boolean): PfaNavSection[] {
+  return PFA_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(
+      (item) =>
+        !(item.paid && IS_NATIVE_APP) &&
+        !(item.plan === 'own-books' && !managesOwnBooks) &&
+        !(item.plan === 'accountant' && managesOwnBooks),
+    ),
+  }))
 }
 
-/** Iconițele per pagină, folosite de hub-ul mobil. Grupurile împrumută iconița categoriei. */
-export const LEAF_ICONS: Record<string, SvgIconComponent> = {
-  [PFA_PATHS.transactions]: AccountBalanceWalletRoundedIcon,
-  [PFA_PATHS.registers]: DescriptionRoundedIcon,
-  [PFA_PATHS.anaf]: AccountBalanceRoundedIcon,
-  [PFA_PATHS.financialOverview]: InsertChartRoundedIcon,
-  [PFA_PATHS.expenses]: AccountBalanceWalletRoundedIcon,
-  [PFA_PATHS.taxes]: CalculateRoundedIcon,
-  [PFA_PATHS.ownDeclarations]: DescriptionRoundedIcon,
-  [PFA_PATHS.fiscalProfile]: AccountBalanceRoundedIcon,
-  [PFA_PATHS.bankAccount]: AccountBalanceRoundedIcon,
-  [PFA_PATHS.invoices]: ReceiptLongRoundedIcon,
-  [PFA_PATHS.cashRegister]: PointOfSaleRoundedIcon,
-  [PFA_PATHS.accountantChat]: ChatRoundedIcon,
-  [PFA_PATHS.docsPersonal]: FolderRoundedIcon,
-  [PFA_PATHS.docsPfa]: FolderRoundedIcon,
-  [PFA_PATHS.docsVehicle]: DirectionsCarFilledRoundedIcon,
-  [PFA_PATHS.docsTransport]: ShieldRoundedIcon,
-  [PFA_PATHS.docsRecurring]: FolderSpecialRoundedIcon,
-  [PFA_PATHS.connBolt]: LinkRoundedIcon,
-  [PFA_PATHS.connUber]: LinkRoundedIcon,
-  [PFA_PATHS.connBank]: AccountBalanceRoundedIcon,
-  [PFA_PATHS.svcCars]: DirectionsCarFilledRoundedIcon,
-  [PFA_PATHS.svcSubscriptions]: WorkspacePremiumRoundedIcon,
-  [PFA_PATHS.svcIndividual]: ShoppingCartRoundedIcon,
-  [PFA_PATHS.svcInsurance]: ShieldRoundedIcon,
-  ...EXTRA_PAGE_ICONS,
+export function pfaNavFooterFor(): PfaNavItem[] {
+  return PFA_NAV_FOOTER.filter((item) => !(item.paid && IS_NATIVE_APP))
 }
+
+/** Itemul activ: cel mai lung prefix potrivit. Rădăcina doar exact. */
+export function activePfaNavItem(items: PfaNavItem[], pathname: string): PfaNavItem | undefined {
+  const matches = (path: string) => pathname === path || pathname.startsWith(`${path}/`)
+  let best: PfaNavItem | undefined
+  let bestLength = -1
+  for (const item of items) {
+    const candidates = item.path === PFA_PATHS.home ? [] : [item.path, ...(item.match ?? [])]
+    if (item.path === PFA_PATHS.home && pathname === PFA_PATHS.home) return item
+    for (const candidate of candidates) {
+      if (matches(candidate) && candidate.length > bestLength) {
+        best = item
+        bestLength = candidate.length
+      }
+    }
+  }
+  return best
+}
+
+/** Bara de jos de pe telefon. Restul paginilor se deschid din „Meniu”. */
+export const PFA_MOBILE_TABS: ReadonlyArray<{ path: string; label: string; icon: IconType; match?: string }> = [
+  { path: PFA_PATHS.home, label: 'Acasă', icon: LuLayoutDashboard },
+  { path: PFA_PATHS.financialOverview, label: 'Bani', icon: LuChartColumn, match: PFA_PATHS.accounting },
+  { path: PFA_PATHS.documents, label: 'Documente', icon: LuFolderOpen, match: PFA_PATHS.documents },
+]
+
+export const PFA_MENU_PATH = `${DASHBOARD_ROOT}/meniu`
+
+/* ── Acțiuni rapide („+ Adaugă”) ─────────────────────────────────────────── */
+
+export const QUICK_ACTION_PARAM = 'actiune'
+export const withIntent = (path: string, intent: string): string => `${path}?${QUICK_ACTION_PARAM}=${intent}`
+
+export type PfaQuickAction = { id: string; label: string; hint: string; icon: IconType; to: (pathname: string) => string; plan?: 'accountant' }
+
+export const PFA_QUICK_ACTIONS: PfaQuickAction[] = [
+  { id: 'expense', label: 'Cheltuială', hint: 'Bon, factură, combustibil', icon: LuReceipt, to: () => withIntent(PFA_PATHS.expenses, 'cheltuiala') },
+  { id: 'z-report', label: 'Raport Z', hint: 'Numerarul zilei', icon: LuCalculator, to: () => withIntent(PFA_PATHS.cashRegister, 'raport-z') },
+  {
+    id: 'document',
+    label: 'Document',
+    hint: 'Act personal, PFA, mașină',
+    icon: LuFileUp,
+    to: (pathname) => (pathname.startsWith(PFA_PATHS.documents) ? pathname : PFA_PATHS.documents),
+  },
+  { id: 'accountant', label: 'Mesaj contabilului', hint: 'Conversație nouă', icon: LuMessagesSquare, to: () => PFA_PATHS.accountantChat, plan: 'accountant' },
+  { id: 'support', label: 'Cerere de asistență', hint: 'Tichet către RIDElance', icon: LuLifeBuoy, to: () => withIntent(PFA_PATHS.support, 'asistenta') },
+]
 
 /**
  * Rutele vechi, dinainte ca dashboard-ul să aibă rute reale. Nu se șterg: linkurile
@@ -307,129 +268,3 @@ export const LEGACY_SECTION_ROUTES: Record<string, string> = {
  */
 export const PFA_PAID_PATHS: readonly string[] = [PFA_PATHS.svcSubscriptions, PFA_PATHS.svcIndividual]
 
-function withoutPaidPages(entries: NavEntry[]): NavEntry[] {
-  return entries.map((entry) =>
-    entry.kind === 'group'
-      ? { ...entry, children: entry.children.filter((child) => !PFA_PAID_PATHS.includes(child.path)) }
-      : entry,
-  )
-}
-
-/** Titlurile din antet pentru paginile fără item de meniu. */
-const EXTRA_PAGE_TITLES: Record<string, string> = {
-  [PFA_PATHS.home]: 'Dashboard PFA',
-}
-
-/**
- * Meniul „+” din antet. Fiecare acțiune duce pe pagina care o face; unde pagina are un formular,
- * `?actiune=` i-l deschide (vezi `useQuickActionIntent`).
- */
-const DOCUMENT_PAGES: readonly string[] = [PFA_PATHS.docsPersonal, PFA_PATHS.docsPfa, PFA_PATHS.docsVehicle, PFA_PATHS.docsTransport]
-
-const PFA_QUICK_ACTIONS: QuickActionsMenu = {
-  title: 'Dashboard PFA',
-  subtitle: 'Acțiuni rapide pentru șoferi',
-  icon: PersonRoundedIcon,
-  items: [
-    {
-      id: 'expense',
-      label: 'Încarcă o cheltuială',
-      hint: 'Bon fiscal, factură, service, combustibil',
-      icon: ReceiptLongRoundedIcon,
-      primary: true,
-      to: () => withIntent(PFA_PATHS.expenses, 'cheltuiala'),
-    },
-    {
-      id: 'z-report',
-      label: 'Adaugă raport Z',
-      hint: 'Numerarul zilei, de pe casa de marcat',
-      icon: PointOfSaleRoundedIcon,
-      to: () => withIntent(PFA_PATHS.cashRegister, 'raport-z'),
-    },
-    {
-      id: 'document',
-      label: 'Adaugă document',
-      hint: 'Document PFA, vehicul sau autorizație',
-      icon: UploadFileRoundedIcon,
-      // Pe o pagină de documente rămâi pe ea — acolo voiai să încarci. Altfel, actele PFA.
-      to: (pathname) =>
-        DOCUMENT_PAGES.includes(pathname) ? pathname : PFA_PATHS.docsPfa,
-    },
-    {
-      id: 'accountant',
-      label: 'Contactează contabilul',
-      hint: 'Deschide o conversație nouă',
-      icon: ChatBubbleOutlineRoundedIcon,
-      to: () => PFA_PATHS.accountantChat,
-    },
-    {
-      id: 'support',
-      label: 'Solicită asistență',
-      hint: 'Deschide un tichet către RIDElance',
-      icon: HeadsetMicRoundedIcon,
-      to: () => withIntent(PFA_PATHS.support, 'asistenta'),
-    },
-  ],
-}
-
-/**
- * Paginile care depind de plan. PFAlone își ține singur registrele și își generează declarațiile,
- * fără contabil; la PFA Full le face contabilul, iar clientul nu le mai vede.
- */
-const OWN_BOOKS_PATHS: readonly string[] = [PFA_PATHS.registers, PFA_PATHS.ownDeclarations]
-const ACCOUNTANT_PATHS: readonly string[] = [PFA_PATHS.accountantChat]
-
-function forPlan(entries: NavEntry[], managesOwnBooks: boolean): NavEntry[] {
-  const hidden = managesOwnBooks ? ACCOUNTANT_PATHS : OWN_BOOKS_PATHS
-  return entries.map((entry) =>
-    entry.kind === 'group' ? { ...entry, children: entry.children.filter((child) => !hidden.includes(child.path)) } : entry,
-  )
-}
-
-/**
- * Configul complet al dashboard-ului PFA. Layout-ul primește doar obiectul ăsta — nu importă
- * nimic din fișierul de față și nu știe că PFA-ul există.
- */
-export const PFA_NAV_CONFIG: DashboardNavConfig = {
-  ownerType: 'Pfa',
-  root: DASHBOARD_ROOT,
-  menuLabel: 'Meniu Principal',
-  entries: IS_NATIVE_APP ? withoutPaidPages(PFA_NAV) : PFA_NAV,
-  bottomEntries: PFA_BOTTOM_NAV,
-  /** Versionată: o schimbare de structură invalidează starea veche. */
-  storageKey: 'ridelance.pfa.nav.v1',
-  /** Cele trei destinații directe din bara de jos. Restul intră sub „Meniu". */
-  mobileTabs: [
-    { path: PFA_PATHS.home, label: 'Acasă', icon: HomeRoundedIcon },
-    {
-      path: PFA_PATHS.financialOverview,
-      label: 'Contabilitate',
-      icon: CalculateRoundedIcon,
-      matchPrefix: PFA_PATHS.accounting,
-    },
-    { path: PFA_PATHS.docsPersonal, label: 'Documente', icon: DescriptionRoundedIcon, matchPrefix: PFA_PATHS.documents },
-  ],
-  // Profilul și suportul coboară în „Meniu”, alături de restul paginilor.
-  leafIcons: {
-    ...LEAF_ICONS,
-    [PFA_PATHS.support]: HeadsetMicRoundedIcon,
-    [PFA_PATHS.profile]: PersonRoundedIcon,
-    [PFA_PATHS.benefits]: RedeemRoundedIcon,
-    [PFA_PATHS.referrals]: GroupAddRoundedIcon,
-  },
-  extraPageTitles: EXTRA_PAGE_TITLES,
-  fallbackTitle: 'Dashboard PFA',
-  quickActions: PFA_QUICK_ACTIONS,
-  documentTitle: 'RIDElance — Dashboard PFA',
-}
-
-/** Configul după plan: meniul și acțiunile rapide fără paginile pe care planul nu le are. */
-export function pfaNavConfigFor(managesOwnBooks: boolean): DashboardNavConfig {
-  return {
-    ...PFA_NAV_CONFIG,
-    entries: forPlan(PFA_NAV_CONFIG.entries, managesOwnBooks),
-    quickActions: managesOwnBooks
-      ? { ...PFA_QUICK_ACTIONS, items: PFA_QUICK_ACTIONS.items.filter((item) => item.id !== 'accountant') }
-      : PFA_QUICK_ACTIONS,
-  }
-}

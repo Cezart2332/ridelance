@@ -1,28 +1,75 @@
 import { useState } from 'react'
-import { Alert, Button, Chip, CircularProgress, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
-import { EFacturaInvoiceList } from './EFacturaInvoiceList'
-import { PageHeader } from '../../ui'
-import { clientAnafService } from '../../../../services/clientAnaf.service'
-import { downloadBlob, openBlob, useApi } from '../../../../shared/accounting/ui/useApi'
-import { formatDateTime } from '../../../../shared/accounting/format'
-import { SPV_MESSAGE_CELL, SPV_REQUEST_CELL, spvTypeLabel } from '../../../../shared/accounting/ui/workspace/spv'
-import { getErrorMessage } from '../../../../utils/errorHandler'
+import {
+  LuArrowDownLeft,
+  LuArrowUpRight,
+  LuCircleAlert,
+  LuDownload,
+  LuFileText,
+  LuInbox,
+  LuLandmark,
+  LuMessageSquare,
+  LuReceipt,
+  LuSend,
+} from 'react-icons/lu'
+
 import { PFA_PATHS } from '../../../../config/pfaNavigation'
+import { clientAnafService } from '../../../../services/clientAnaf.service'
+import type { EFacturaMessage, SpvMessage } from '../../../../shared/accounting/api/types'
+import { formatDateTime } from '../../../../shared/accounting/format'
+import { downloadBlob, openBlob, useApi } from '../../../../shared/accounting/ui/useApi'
+import { SPV_REQUEST_CELL, spvTypeLabel } from '../../../../shared/accounting/ui/workspace/spv'
+import { getErrorMessage } from '../../../../utils/errorHandler'
+import { Badge, Button, Card, Empty, Money, Note, Page, PageHeader, Search, Skeleton, Status, Tabs, cx, type Icon, type Tone } from '../../pfa-ui'
+
+type Section = 'spv' | 'efactura'
+
+const KIND: Record<EFacturaMessage['kind'], { label: string; icon: Icon; tone?: Tone }> = {
+  RECEIVED: { label: 'Primită', icon: LuArrowDownLeft, tone: 'accent' },
+  SENT: { label: 'Emisă', icon: LuArrowUpRight, tone: 'pos' },
+  ERROR: { label: 'Eroare', icon: LuCircleAlert, tone: 'neg' },
+  BUYER_MESSAGE: { label: 'Mesaj cumpărător', icon: LuMessageSquare },
+  OTHER: { label: 'Mesaj', icon: LuFileText },
+}
+const PAYMENT: Record<EFacturaMessage['paymentStatus'], { label: string; tone: Tone }> = {
+  UNPAID: { label: 'Neplătită', tone: 'warn' },
+  PARTIALLY_PAID: { label: 'Parțial', tone: 'warn' },
+  PAID: { label: 'Plătită', tone: 'pos' },
+}
+
+/** Data scurtă, ca în inbox: ora pentru azi, ziua și luna în rest. */
+function when(iso: string): string {
+  const date = new Date(iso)
+  const today = new Date()
+  if (date.toDateString() === today.toDateString()) return date.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleDateString('ro-RO', date.getFullYear() === today.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+}
 
 export function AnafMessagesPage() {
-  const [section, setSection] = useState<'spv' | 'efactura'>('spv')
+  const [section, setSection] = useState<Section>('spv')
   const [search, setSearch] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const spv = useApi(clientAnafService.spv, [])
   const efactura = useApi(clientAnafService.efactura, [])
   const state = section === 'spv' ? spv : efactura
-  const find = (value: string) => value.toLocaleLowerCase('ro').includes(search.trim().toLocaleLowerCase('ro'))
-  const messages = (spv.data?.messages ?? []).filter(message => find(`${spvTypeLabel(message.type)} ${message.details ?? ''}`))
-  // Facturile curselor au pagina lor, „Facturi curse”; aici rămân celelalte.
-  const invoices = (efactura.data?.messages ?? []).filter(message => !message.isRideInvoice && find(`${message.invoiceNumber ?? ''} ${message.supplierName ?? ''} ${message.customerName ?? ''} ${message.details ?? ''}`))
+
+  const needle = search.trim().toLocaleLowerCase('ro')
+  const find = (value: string) => value.toLocaleLowerCase('ro').includes(needle)
+  const messages = (spv.data?.messages ?? []).filter((m) => find(`${spvTypeLabel(m.type)} ${m.details ?? ''}`))
+  // Facturile curselor au pagina lor, „Facturi curse”.
+  const invoices = (efactura.data?.messages ?? []).filter(
+    (m) => !m.isRideInvoice && find(`${m.invoiceNumber ?? ''} ${m.supplierName ?? ''} ${m.customerName ?? ''} ${m.details ?? ''}`),
+  )
+  const unread = (spv.data?.messages ?? []).filter((m) => !m.read).length
+  const attention = (efactura.data?.messages ?? []).filter((m) => !m.isRideInvoice && (m.kind === 'ERROR' || (m.kind === 'RECEIVED' && m.paymentStatus === 'UNPAID'))).length
+
+  const lastSync = section === 'spv' ? spv.data?.lastSyncAtUtc : efactura.data?.link?.lastSyncAtUtc
+  const linkStatus = efactura.data?.link?.status
+
   const file = async (id: string, kind: 'spv' | 'xml' | 'pdf') => {
-    setBusy(id); setError('')
+    setBusy(id)
+    setError('')
     try {
       const blob = kind === 'spv' ? await clientAnafService.spvFile(id) : await clientAnafService.invoiceFile(id, kind)
       if (kind === 'pdf') openBlob(blob)
@@ -30,41 +77,212 @@ export function AnafMessagesPage() {
         const extension = kind !== 'spv' ? kind : blob.type.includes('pdf') ? 'pdf' : blob.type.includes('xml') ? 'xml' : blob.type.includes('zip') ? 'zip' : 'bin'
         downloadBlob(blob, `${kind === 'spv' ? 'SPV' : 'eFactura'}_${id}.${extension}`)
       }
-    } catch (cause) { setError(getErrorMessage(cause, 'Documentul nu poate fi deschis.')) }
-    finally { setBusy(null) }
+    } catch (cause) {
+      setError(getErrorMessage(cause, 'Documentul nu poate fi deschis.'))
+    } finally {
+      setBusy(null)
+    }
   }
-  const ride = async (id: string, isRide: boolean) => {
-    setBusy(id); setError('')
-    try { await clientAnafService.setRide(id, isRide); efactura.reload() }
-    catch (cause) { setError(getErrorMessage(cause, 'Factura nu a putut fi mutată.')) }
-    finally { setBusy(null) }
+
+  const markRide = async (id: string) => {
+    setBusy(id)
+    setError('')
+    try {
+      await clientAnafService.setRide(id, true)
+      efactura.reload()
+    } catch (cause) {
+      setError(getErrorMessage(cause, 'Factura nu a putut fi mutată.'))
+    } finally {
+      setBusy(null)
+    }
   }
-  return <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-    <PageHeader title="SPV și e-Factura" subtitle="Mesajele și documentele PFA-ului tău, aduse în aplicație de contabilitate." />
-    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-      <Tabs value={section} onChange={(_, next: 'spv' | 'efactura') => { setSection(next); setSearch('') }} aria-label="Documente ANAF" variant="fullWidth">
-        <Tab value="spv" label="Mesaje SPV" /><Tab value="efactura" label="e-Factura" />
-      </Tabs>
-      <Stack spacing={1} sx={{ p: 2.5, borderTop: 1, borderColor: 'divider' }}>
-        <Typography variant="body2" color="text.secondary">{section === 'spv' ? 'SPV conține comunicările ANAF, documentele și răspunsurile la cererile trimise de contabil. Conectarea și solicitările se gestionează de contabilitate.' : 'Aici vezi facturile primite și trimise prin ANAF, precum și erorile sau mesajele asociate. Facturile pentru curse sunt în „Facturi curse”.'}</Typography>
-        <Typography variant="body2" color="text.secondary">Pentru un document lipsă sau o conexiune oprită, scrie contabilului. Această pagină afișează datele deja sincronizate în RIDElance.</Typography>
-        <Button href={PFA_PATHS.accountantChat} size="small" sx={{ alignSelf: 'flex-start' }}>Scrie contabilului</Button>
-        {section === 'efactura' && efactura.data && <Typography variant="body2">Conexiune PFA: {efactura.data.link?.status === 'ACTIVE' ? 'activă' : efactura.data.link?.status === 'NO_ACCESS' ? 'fără acces — verificare necesară' : 'neconectată sau oprită'} · Ultima sincronizare: {efactura.data.link?.lastSyncAtUtc ? formatDateTime(efactura.data.link.lastSyncAtUtc) : 'nu există încă'}</Typography>}
-      </Stack>
-    </Paper>
-    <TextField label="Caută mesaj sau factură" size="small" value={search} onChange={event => setSearch(event.target.value)} />
-    {(error || state.error) && <Alert severity="error" action={state.error ? <Button onClick={state.reload}>Reîncearcă</Button> : undefined}>{error || state.error}</Alert>}
-    {state.loading ? <Stack sx={{ alignItems: 'center', py: 4 }}><CircularProgress size={24} /></Stack> : !state.error && <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-      {section === 'spv' && messages.map(message => <Stack key={message.id} spacing={1} sx={{ p: 2.5, borderBottom: 1, borderColor: 'divider' }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}><Typography sx={{ fontWeight: 700 }}>{spvTypeLabel(message.type)}</Typography><Chip size="small" variant="outlined" label={SPV_MESSAGE_CELL[message.status]?.label ?? 'În verificare'} /></Stack>
-        <Typography variant="caption" color="text.secondary">{formatDateTime(message.createdAtUtc)}</Typography>
-        {message.details && <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{message.details}</Typography>}
-        {message.note && <Typography variant="body2" color="text.secondary">{message.note}</Typography>}
-        {message.hasDocument && <Button disabled={busy !== null} sx={{ alignSelf: 'flex-start' }} onClick={() => void file(message.id, 'spv')}>Descarcă documentul SPV</Button>}
-      </Stack>)}
-      {section === 'efactura' && <EFacturaInvoiceList invoices={invoices} busy={busy !== null} onFile={(id, kind) => void file(id, kind)} onRide={(id, isRide) => void ride(id, isRide)} />}
-      {(section === 'spv' ? !messages.length : !invoices.length) && <Typography color="text.secondary" sx={{ p: 3 }}>{search ? 'Niciun rezultat pentru căutarea aleasă.' : section === 'spv' ? 'Nu există mesaje SPV sincronizate pentru PFA-ul tău.' : 'Nu există mesaje e-Factura sincronizate pentru PFA-ul tău.'}</Typography>}
-    </Paper>}
-    {section === 'spv' && !!spv.data?.requests.length && <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}><Typography sx={{ fontWeight: 700, mb: 1 }}>Cererile contabilului către SPV</Typography>{spv.data.requests.map(request => <Stack key={request.id} direction="row" sx={{ py: 1, justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}><Typography variant="body2">{spvTypeLabel(request.type)} · {formatDateTime(request.createdAtUtc)}</Typography><Typography variant="body2">{SPV_REQUEST_CELL[request.status]?.label ?? request.status}{request.error ? ` · ${request.error}` : ''}</Typography></Stack>)}</Paper>}
-  </Stack>
+
+  const toggle = (id: string) => setOpen((current) => (current === id ? null : id))
+  const empty = section === 'spv' ? !messages.length : !invoices.length
+
+  return (
+    <Page>
+      <PageHeader
+        title="SPV și e-Factura"
+        lede={lastSync ? `Sincronizat ${formatDateTime(lastSync)}` : undefined}
+        actions={
+          <Button icon={LuSend} to={PFA_PATHS.accountantChat}>
+            Scrie contabilului
+          </Button>
+        }
+      />
+
+      {section === 'efactura' && efactura.data && linkStatus !== 'ACTIVE' && (
+        <Note tone="warn" title={linkStatus === 'NO_ACCESS' ? 'Fără acces la e-Factura' : 'e-Factura nu e conectată'}>
+          Contabilul reface legătura cu ANAF. Până atunci nu apar facturi noi.
+        </Note>
+      )}
+
+      <Card flush bare>
+        <div className="p-card__tabs">
+          <Tabs
+            label="Documente ANAF"
+            value={section}
+            onChange={(next) => {
+              setSection(next)
+              setSearch('')
+              setOpen(null)
+            }}
+            items={[
+              { value: 'spv', label: 'Mesaje SPV', count: unread },
+              { value: 'efactura', label: 'e-Factura', count: attention, warn: true },
+            ]}
+          />
+          <Search value={search} onChange={setSearch} placeholder={section === 'spv' ? 'Caută mesaj' : 'Caută factură sau firmă'} style={{ width: 'min(260px, 100%)', margin: '8px 0' }} />
+        </div>
+
+        {(error || state.error) && (
+          <div style={{ padding: '12px 16px 0' }}>
+            <Note tone="neg" actions={state.error ? <Button size="sm" onClick={state.reload}>Reîncearcă</Button> : undefined}>
+              {error || state.error}
+            </Note>
+          </div>
+        )}
+
+        {state.loading ? (
+          <div className="p-stack p-stack--sm" style={{ padding: 16 }}>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} h={44} />
+            ))}
+          </div>
+        ) : state.error ? null : empty ? (
+          <Empty icon={LuInbox} title={search ? 'Niciun rezultat' : section === 'spv' ? 'Niciun mesaj SPV' : 'Nicio factură'} />
+        ) : (
+          <ul className="p-inbox">
+            {section === 'spv'
+              ? messages.map((message) => (
+                  <SpvRow key={message.id} message={message} open={open === message.id} busy={busy !== null} onToggle={() => toggle(message.id)} onDownload={() => void file(message.id, 'spv')} />
+                ))
+              : invoices.map((invoice) => (
+                  <InvoiceRow
+                    key={invoice.id}
+                    invoice={invoice}
+                    open={open === invoice.id}
+                    busy={busy !== null}
+                    onToggle={() => toggle(invoice.id)}
+                    onFile={(kind) => void file(invoice.id, kind)}
+                    onRide={() => void markRide(invoice.id)}
+                  />
+                ))}
+          </ul>
+        )}
+      </Card>
+
+      {section === 'spv' && !!spv.data?.requests.length && (
+        <Card title="Cereri trimise de contabil" flush>
+          <ul className="p-list">
+            {spv.data.requests.map((request) => {
+              const cell = SPV_REQUEST_CELL[request.status]
+              return (
+                <li key={request.id}>
+                  <div className="p-item__main">
+                    <div className="p-item__title">{spvTypeLabel(request.type)}</div>
+                    <div className="p-item__sub">{request.error ?? formatDateTime(request.createdAtUtc)}</div>
+                  </div>
+                  <Status tone={cell?.tone === 'green' ? 'pos' : cell?.tone === 'red' ? 'neg' : cell?.tone === 'blue' ? 'accent' : 'neutral'}>{cell?.label ?? request.status}</Status>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
+    </Page>
+  )
+}
+
+function SpvRow({ message, open, busy, onToggle, onDownload }: { message: SpvMessage; open: boolean; busy: boolean; onToggle: () => void; onDownload: () => void }) {
+  const attention = message.status === 'NEEDS_ATTENTION'
+  return (
+    <li data-open={open} data-unread={!message.read}>
+      <button type="button" className="p-inbox__row" aria-expanded={open} onClick={onToggle}>
+        <span className={cx('p-item__icon', attention ? 'p-item__icon--neg' : 'p-item__icon--accent')}>
+          <LuLandmark aria-hidden />
+        </span>
+        <span className="p-inbox__from">
+          <span>{spvTypeLabel(message.type)}</span>
+          {attention && <Badge tone="neg">De verificat</Badge>}
+        </span>
+        <span className="p-inbox__when">{when(message.createdAtUtc)}</span>
+        <span className="p-inbox__excerpt">{message.details ?? 'ANAF'}</span>
+        <span className="p-inbox__side">{message.hasDocument && <LuFileText aria-label="Are document" style={{ width: 14, height: 14, color: 'var(--ink-3)' }} />}</span>
+      </button>
+      {open && (
+        <div className="p-inbox__detail">
+          <span className="p-xs p-subtle">{formatDateTime(message.createdAtUtc)}</span>
+          {message.details && <div>{message.details}</div>}
+          {message.note && <div className="p-muted">{message.note}</div>}
+          {message.hasDocument && (
+            <div>
+              <Button size="sm" icon={LuDownload} disabled={busy} onClick={onDownload}>
+                Descarcă documentul
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+function InvoiceRow({ invoice, open, busy, onToggle, onFile, onRide }: {
+  invoice: EFacturaMessage
+  open: boolean
+  busy: boolean
+  onToggle: () => void
+  onFile: (kind: 'xml' | 'pdf') => void
+  onRide: () => void
+}) {
+  const kind = KIND[invoice.kind]
+  const KindIcon = kind.icon
+  const party = invoice.kind === 'SENT' ? invoice.customerName ?? invoice.customerCif : invoice.supplierName ?? invoice.supplierCif
+  const payment = invoice.kind === 'RECEIVED' && invoice.paymentStatus ? PAYMENT[invoice.paymentStatus] : null
+  return (
+    <li data-open={open} data-unread={invoice.kind === 'ERROR'}>
+      <button type="button" className="p-inbox__row" aria-expanded={open} onClick={onToggle}>
+        <span className={cx('p-item__icon', kind.tone && `p-item__icon--${kind.tone}`)} title={kind.label}>
+          <KindIcon aria-hidden />
+        </span>
+        <span className="p-inbox__from">
+          <span>{party ?? kind.label}</span>
+          {payment && <Status tone={payment.tone}>{payment.label}</Status>}
+        </span>
+        <span className="p-inbox__when">{when(invoice.issueDate ?? invoice.createdAtUtc)}</span>
+        <span className="p-inbox__excerpt">
+          {kind.label}
+          {invoice.invoiceNumber ? ` · ${invoice.invoiceNumber}` : ''}
+          {invoice.details ? ` · ${invoice.details}` : ''}
+        </span>
+        <span className="p-inbox__side">{invoice.totalAmount != null && <Money value={invoice.totalAmount} unit={invoice.currency && invoice.currency !== 'RON' ? invoice.currency : 'lei'} />}</span>
+      </button>
+      {open && (
+        <div className="p-inbox__detail">
+          <span className="p-xs p-subtle">
+            {invoice.supplierName ?? invoice.supplierCif ?? '—'} → {invoice.customerName ?? invoice.customerCif ?? '—'}
+          </span>
+          {invoice.details && <div>{invoice.details}</div>}
+          {invoice.downloadError && <Note tone="warn">{invoice.downloadError}</Note>}
+          {invoice.downloaded && (
+            <div className="p-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <Button size="sm" icon={LuReceipt} disabled={busy} onClick={() => onFile('pdf')}>
+                PDF
+              </Button>
+              <Button size="sm" icon={LuDownload} disabled={busy} onClick={() => onFile('xml')}>
+                XML
+              </Button>
+              {invoice.kind === 'SENT' && (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={onRide}>
+                  Mută la facturi curse
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  )
 }

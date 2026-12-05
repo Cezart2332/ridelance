@@ -1,9 +1,7 @@
-import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material'
+import { LuCalendarCheck, LuPaperclip } from 'react-icons/lu'
 
 import type { CashFile, CashRegister } from '../../../../../services/cashRegister.service'
-import { formatLei } from '../../../../../shared/money'
-import { DASHBOARD_TOKENS as T } from '../../../dashboardTheme'
-import { Panel, StatusChip } from '../../../ui'
+import { Button, Card, Empty, Input, Money, Note, Status } from '../../../pfa-ui'
 import { cashOf, MONTH_STATE, monthLabel, monthOf, reportsOf } from './cashRegisterUtils'
 
 /** Închiderea lunii: numerarul din raportul MF față de rapoartele Z, și istoricul lunilor. */
@@ -24,73 +22,95 @@ export function MonthTab({
   const z = cashOf(reports)
   const saved = register.months.find((item) => item.period === month)
   const difference = saved ? Math.round((saved.cash - z) * 100) / 100 : null
+  const state = saved ? MONTH_STATE[saved.state] : { label: 'În așteptare', tone: 'neutral' as const }
 
   return (
-    <Stack spacing={2}>
-      <Panel
-        title="Închidere lunară"
-        action={
-          <TextField
-            size="small"
+    <div className="p-grid p-grid--2">
+      <Card
+        title={`Închidere ${monthLabel(month).toLowerCase()}`}
+        aside={
+          <Input
             type="month"
+            aria-label="Luna închiderii"
             value={month}
+            max={monthOf(register.today)}
             onChange={(event) => onMonth(event.target.value || monthOf(register.today))}
-            slotProps={{ htmlInput: { 'aria-label': 'Luna închiderii', max: monthOf(register.today) } }}
+            style={{ height: 30, width: 'auto' }}
           />
         }
-      >
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.5fr) minmax(0, 1fr)' }, gap: 2 }}>
-          <Box>
-            <Line label="Rapoarte Z declarate" value={String(reports.length)} />
-            <Line label="Numerar total din Z" value={formatLei(z)} />
-            <Line label="Numerar total din MF" value={saved ? formatLei(saved.cash) : '—'} />
-            <Line label="Diferență" value={difference === null ? '—' : formatLei(difference)} warning={Boolean(difference)} />
-          </Box>
-          <Stack sx={{ gap: 1.5, alignItems: 'flex-start', justifyContent: 'center' }}>
-            <StatusChip {...(saved ? MONTH_STATE[saved.state] : { label: 'În așteptare', tone: 'neutral' as const })} />
-            <Button variant="contained" disabled={month > monthOf(register.today)} onClick={onClose}>
-              {saved ? 'Actualizează închiderea' : 'Închide luna'}
+        footer={
+          <>
+            <Status tone={state.tone}>{state.label}</Status>
+            <span className="p-spacer" />
+            <Button variant="primary" size="sm" disabled={month > monthOf(register.today)} onClick={onClose}>
+              {saved ? 'Actualizează' : 'Închide luna'}
             </Button>
-          </Stack>
-        </Box>
-        <Alert severity="info" sx={{ mt: 2 }}>
-          Raportul MF nu adaugă o a doua încasare. Dacă nu separă numerarul de alte metode de plată, cere ajutor înainte de confirmare.
-        </Alert>
-      </Panel>
-
-      <Panel title="Arhivă rapoarte MF">
-        {register.months.length === 0 ? (
-          <Typography sx={{ color: T.textMuted, py: 2 }}>Nicio închidere lunară înregistrată.</Typography>
-        ) : (
-          <Box data-testid="mf-months">
-            {register.months.map((item) => (
-              <Stack key={item.period} direction="row" useFlexGap sx={{ alignItems: 'center', gap: 1.5, py: 1.25, flexWrap: 'wrap', borderTop: `1px solid ${T.border}`, '&:first-of-type': { borderTop: 'none' } }}>
-                <Button size="small" onClick={() => onMonth(item.period)} sx={{ justifyContent: 'flex-start', minWidth: 130, fontWeight: 700 }}>
-                  {monthLabel(item.period)}
-                </Button>
-                <Typography sx={{ fontWeight: 800, color: T.ink, whiteSpace: 'nowrap', minWidth: { md: 110 } }}>{formatLei(item.cash)}</Typography>
-                <StatusChip {...MONTH_STATE[item.state]} size="sm" />
-                <Stack direction="row" useFlexGap sx={{ ml: 'auto', flexWrap: 'wrap', minWidth: 0 }}>
-                  {item.files.map((file) => (
-                    <Button key={file.id} size="small" onClick={() => onFile(file)} sx={{ maxWidth: 220 }}>
-                      <Typography noWrap sx={{ fontSize: 'inherit', fontWeight: 'inherit' }}>{file.name}</Typography>
-                    </Button>
-                  ))}
-                </Stack>
-              </Stack>
-            ))}
-          </Box>
+          </>
+        }
+      >
+        <div className="p-lines">
+          <div>
+            <span className="p-muted">Rapoarte Z</span>
+            <span className="p-num">{reports.length}</span>
+          </div>
+          <div>
+            <span className="p-muted">Numerar din Z</span>
+            <Money value={z} />
+          </div>
+          <div>
+            <span className="p-muted">Numerar din MF</span>
+            {saved ? <Money value={saved.cash} /> : <span className="p-subtle">—</span>}
+          </div>
+          <div className="p-lines__total">
+            <span>Diferență</span>
+            {difference === null ? <span className="p-subtle">—</span> : <Money value={difference} className={difference ? 'p-warn' : undefined} />}
+          </div>
+        </div>
+        {Boolean(difference) && (
+          <div style={{ marginTop: 12 }}>
+            <Note tone="warn">Raportul MF nu adaugă o a doua încasare. Dacă nu separă numerarul, cere ajutor înainte de confirmare.</Note>
+          </div>
         )}
-      </Panel>
-    </Stack>
-  )
-}
+      </Card>
 
-function Line({ label, value, warning = false }: { label: string; value: string; warning?: boolean }) {
-  return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, py: 1, borderBottom: `1px solid ${T.border}`, '&:last-of-type': { borderBottom: 'none' } }}>
-      <Typography sx={{ color: T.textMuted }}>{label}</Typography>
-      <Typography sx={{ fontWeight: 800, color: warning ? T.stateWarning : T.ink, whiteSpace: 'nowrap' }}>{value}</Typography>
-    </Stack>
+      <Card flush bare title="Luni închise">
+        {register.months.length === 0 ? (
+          <Empty icon={LuCalendarCheck} title="Nicio lună închisă" />
+        ) : (
+          <ul className="p-list p-list--hover" data-testid="mf-months">
+            {register.months.map((item) => (
+              <li key={item.period} onClick={() => onMonth(item.period)} style={{ cursor: 'pointer' }}>
+                <div className="p-item__main">
+                  <div className="p-item__title">{monthLabel(item.period)}</div>
+                  {item.files.length > 0 && (
+                    <div className="p-item__sub p-row" style={{ gap: 6 }}>
+                      {item.files.map((file) => (
+                        <button
+                          key={file.id}
+                          type="button"
+                          className="p-btn p-btn--link p-btn--sm"
+                          style={{ maxWidth: 200 }}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onFile(file)
+                          }}
+                        >
+                          <LuPaperclip aria-hidden />
+                          <span className="p-ellipsis">{file.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="p-item__end">
+                  <Money value={item.cash} />
+                  <Status tone={MONTH_STATE[item.state].tone}>{MONTH_STATE[item.state].label}</Status>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
   )
 }

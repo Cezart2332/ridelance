@@ -237,25 +237,21 @@ test('cardul „Cât să pui deoparte”: parțial, componente, TVA intracomunit
   await page.goto(ROOT)
 
   const card = page.getByTestId('estimated-taxes-card')
-  await expect(card.getByText('Pune deoparte săptămâna aceasta')).toBeVisible()
-  await expect(card.getByTestId('weekly-amount')).toHaveText('120,00 lei')
-  await expect(card.getByText('Total de pus deoparte:')).toContainText('1.800,00 lei')
+  await expect(card.getByText('Săptămâna aceasta', { exact: true })).toBeVisible()
+  await expect(card.getByTestId('weekly-amount')).toContainText('120,00 lei')
+  await expect(card.getByText(/^Total an:/)).toContainText('1.800,00 lei')
   await expect(card.getByText('Parțial', { exact: true })).toBeVisible()
   await expect(card.getByText(/Lipsește: CASS/)).toBeVisible()
 
   // CASS fără sumă, niciodată 0; TVA intracomunitar cu suma estimată, fără nota despre declarațiile lunare.
-  // Ce completează contabilul nu trimite PFA-ul la profil: rândul spune doar „De clarificat”.
   await expect(card.locator('[data-component="CASS"]')).toContainText('De clarificat')
-  await expect(card.locator('[data-component="CASS"]')).toContainText('Contabilul verifică dacă plătești deja CASS')
   await expect(card.locator('[data-component="CASS"]')).not.toContainText('0 lei')
   await expect(card.locator('[data-component="PLATFORM_TAXES"]')).toContainText('315,00 lei')
   await expect(card.locator('[data-component="PLATFORM_TAXES"]')).not.toContainText('Separat, în declarațiile lunare')
-  await expect(card.getByText('Nu există un comutator', { exact: false })).toHaveCount(0)
   await expect(card.getByRole('button', { name: 'Vezi declarațiile lunare' })).toHaveCount(0)
-  await expect(card.getByText('Venitul tău se apropie de un plafon CAS. Suma de pus deoparte poate crește.')).toBeVisible()
+  await expect(card.getByText('Te apropii de un plafon CAS. Suma poate crește.')).toBeVisible()
   // Fără „Cum calculăm?” și fără „Am deja pus deoparte”: cardul arată doar sumele.
   await expect(card.getByRole('button', { name: 'Cum calculăm?' })).toHaveCount(0)
-  await expect(card.getByText('Presupunem că nu ai pus încă bani deoparte.')).toHaveCount(0)
   await expect(card.getByRole('button', { name: 'Modifică' })).toHaveCount(0)
   await page.screenshot({ path: `test-results/estimated-taxes-card-${info.project.name}.png` })
 })
@@ -268,25 +264,32 @@ test('cardul „Cât să pui deoparte”: de la încasări la taxe, până azi �
       ...base,
       status: 'ESTIMATED',
       warnings: [],
-      reserve: { ...base.reserve, status: 'ESTIMATED', total: 3_273.54, weekly: 654.71, annualEstimated: 3_273.54, missing: [] },
-      toDate: { income: 3514.72, expenses: 878.68, net: 2636.04, cas: 0, cass: 2430, incomeTax: 237.24, vat: 184.52, total: 2851.76, cassMinimumBase: 24_300 },
-      fullYear: { income: 7029.44, expenses: 1757.36, net: 5272.08, cas: 0, cass: 2430, incomeTax: 474.49, vat: 369.05, total: 3273.54, cassMinimumBase: 24_300 },
+      reserve: { ...base.reserve, status: 'ESTIMATED', total: 3_308.69, weekly: 661.74, annualEstimated: 3_308.69, missing: [] },
+      toDate: { income: 3514.72, expenses: 878.68, net: 2636.04, cas: 0, cass: 2430, incomeTax: 237.24, vat: 184.52, total: 2869.33, cassMinimumBase: 24_300, nonResidentTax: 17.57 },
+      fullYear: { income: 7029.44, expenses: 1757.36, net: 5272.08, cas: 0, cass: 2430, incomeTax: 474.49, vat: 369.05, total: 3308.69, cassMinimumBase: 24_300, nonResidentTax: 35.15 },
       thresholds: { incomeYtd: 3514.72, netAnnualEstimated: 5272.08, vatThreshold: 395_000, cas12: 48_600, cas24: 97_200 },
     },
   }))
-  await page.goto(ROOT)
 
+  // Pe Acasă: suma de până azi și taxele, cu impozitul nerezident pe comisionul Bolt.
+  await page.goto(ROOT)
+  const home = page.getByTestId('estimated-taxes-card')
+  await expect(home.getByTestId('taxes-to-date')).toContainText('2.869,33 lei')
+  await expect(home.locator('[data-row="nonResidentTax"]')).toContainText('Impozit nerezident Bolt')
+  await expect(home.locator('[data-row="nonResidentTax"]')).toContainText('17,57 lei')
+  await expect(home.locator('[data-row="nonResidentTax"]')).toContainText('35,15 lei')
+  await expect(home.locator('[data-row="income"]')).toHaveCount(0)
+
+  // Pe Taxe: de la încasări la taxe, pe două coloane.
+  await page.goto(`${ROOT}/contabilitate/taxe-declaratii`)
   const card = page.getByTestId('estimated-taxes-card')
-  await expect(card.getByTestId('taxes-to-date')).toHaveText('2.851,76 lei')
   const row = (key: string) => card.locator(`[data-row="${key}"]`)
   await expect(row('income')).toContainText('3.514,72 lei')
   await expect(row('expenses')).toContainText('−878,68 lei')
   await expect(row('net')).toContainText('2.636,04 lei')
   await expect(row('net')).toContainText('5.272,08 lei')
-  await expect(row('total')).toContainText('3.273,54 lei')
-  await expect(card.getByText('CASS are un minim: 10% din 24.300 lei (6 salarii minime), oricât de puțin ai câștigat.')).toBeVisible()
-  await expect(card.getByTestId('weekly-amount')).toHaveText('654,71 lei')
-  await expect(card.getByText('Pune deoparte săptămâna aceasta')).toHaveCount(0)
+  await expect(row('total')).toContainText('3.308,69 lei')
+  await expect(card.getByText('CASS minim: 10% din 24.300 lei, oricât ai câștigat.')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await card.scrollIntoViewIfNeeded()
   await card.screenshot({ path: `test-results/client-tax-columns-${info.project.name}.png` })

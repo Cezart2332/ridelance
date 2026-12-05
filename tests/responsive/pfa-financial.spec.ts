@@ -152,11 +152,11 @@ test.describe('situație financiară', () => {
 
     // Cele patru valori citite direct din DTO.
     for (const value of [NET_EARNINGS, REAL_PROFIT, DEDUCTIBLE_EXPENSES, ESTIMATED_TAXES]) {
-      await expect(main.getByText(lei(value), { exact: true }).first()).toBeVisible()
+      await expect(main).toContainText(lei(value))
     }
 
     // Singura valoare derivată de pagină: încasări nete − taxe estimate.
-    await expect(main.getByText(lei(AVAILABLE_AFTER_TAXES), { exact: true }).first()).toBeVisible()
+    await expect(main.getByText('Disponibil după taxe').locator('..')).toContainText(lei(AVAILABLE_AFTER_TAXES).replace(' lei', ''))
   })
 
   test('Acasă își păstrează toate cifrele de activitate', async ({ page }) => {
@@ -174,16 +174,16 @@ test.describe('situație financiară', () => {
       'Comision platforme',
       'Ore online',
       'Km în cursă',
-      'Net / oră',
-      'Net / km',
+      'Net pe oră',
+      'Net pe km',
     ]) {
       await expect(main.getByText(label, { exact: true }).first()).toBeVisible()
     }
-    await expect(main.getByText('Istoric curse', { exact: false }).first()).toBeVisible()
+    await expect(main.getByRole('heading', { name: 'Curse', exact: true })).toBeVisible()
 
     // Pe pagina financiară, aceleași măsuri de activitate lipsesc — intenționat.
     await page.goto(FINANCIAL, { waitUntil: 'networkidle' })
-    for (const label of ['Ore online', 'Km în cursă', 'Net / oră', 'Net / km']) {
+    for (const label of ['Ore online', 'Km în cursă', 'Net pe oră', 'Net pe km']) {
       await expect(main.getByText(label, { exact: true })).toHaveCount(0)
     }
   })
@@ -215,28 +215,16 @@ test.describe('situație financiară', () => {
   test('valorile comune sunt identice cu cele de pe Acasă', async ({ page }) => {
     const queries: string[] = []
     await mockApi(page, queries)
+    const main = page.getByRole('main')
 
-    /**
-     * Cardul „Profit real estimat" apare pe ambele pagini și conține toate cele patru cifre.
-     * Îl găsim după titlu și urcăm la cardul care îl conține — cardurile nu au rol semantic.
-     * Cifrele urcă animat la montare, deci citirea se repetă până se așază pe valoarea finală.
-     */
-    const readProfitCard = async () => {
-      // „Profit real estimat" e și titlul cardului, și eticheta unui KPI tile pe pagina nouă.
-      // Ancora fără echivoc e pastila cascadei, care apare o singură dată pe fiecare pagină.
-      const anchor = page.getByRole('main').getByText(/din încasări îți rămân/)
-      const card = anchor.locator('xpath=ancestor::div[contains(@class,"MuiPaper-root")][1]')
-      await expect(card).toBeVisible()
-      await expect(card).toContainText(lei(REAL_PROFIT))
-      return (await card.innerText()).replace(/\s+/g, ' ').trim()
-    }
-
+    // Acasă arată încasările nete și ce e de pus deoparte; profitul după taxe stă doar pe Situație financiară.
     await page.goto(`${ROOT}?period=month`, { waitUntil: 'networkidle' })
-    const onHome = await readProfitCard()
+    await expect(main.getByRole('heading', { name: 'Încasări nete' })).toBeVisible()
+    await expect(main).toContainText(lei(NET_EARNINGS))
+    await expect(main.getByText('Ce îți rămâne')).toHaveCount(0)
 
     await page.goto(`${FINANCIAL}?period=month`, { waitUntil: 'networkidle' })
-    const onFinancial = await readProfitCard()
-
-    expect(onFinancial).toEqual(onHome)
+    await expect(main).toContainText(lei(NET_EARNINGS))
+    await expect(main).toContainText(lei(REAL_PROFIT))
   })
 })
