@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Admin → Facturi RIDElance: starea din SPV, acțiunile potrivite fiecărei stări și setările. */
+/** Admin → Facturi: doar facturile noastre (RLN), starea din SPV, acțiunile potrivite fiecărei stări și setările. */
 
 const API = 'http://localhost:5000'
 
@@ -71,16 +71,24 @@ const row = (page: Page, number: string) => page.locator(`[data-invoice="${numbe
 test('facturile arată starea din SPV și doar acțiunile care au sens', async ({ page }, info) => {
   const calls = await mockAdmin(page)
   await page.goto('/admin?tab=facturare')
-  await expect(page.getByRole('heading', { name: 'Facturi RIDElance' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Facturi', exact: true })).toBeVisible({ timeout: 45_000 })
 
-  await expect(row(page, 'RLN 000001').getByText('De trimis în SPV')).toBeVisible()
-  await expect(row(page, 'RLN 000002').getByText('În SPV', { exact: true })).toBeVisible()
+  await expect(row(page, 'RLN 000001').getByText('De trimis în SPV').filter({ visible: true })).toBeVisible()
+  await expect(row(page, 'RLN 000002').getByText('În SPV', { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(row(page, 'RLN 000002').getByRole('button', { name: 'Trimite în SPV' })).toHaveCount(0)
-  await expect(row(page, 'RLN 000002').getByRole('button', { name: 'Arhiva ANAF' })).toBeVisible()
+  await row(page, 'RLN 000002').getByRole('button', { name: 'Acțiuni pentru RLN 000002' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Arhiva ANAF' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(row(page, 'RLN 000003').getByText('BR-RO-100 localitate gresita')).toBeVisible()
   await expect(row(page, 'RLN 000004').getByRole('button', { name: 'Trimite în SPV' })).toHaveCount(0)
-  await expect(row(page, 'RLN 000006').getByRole('button', { name: 'Stornează' })).toHaveCount(0)
-  await expect(row(page, 'OBL 900').getByRole('button')).toHaveCount(0)
+  await row(page, 'RLN 000006').getByRole('button', { name: 'Acțiuni pentru RLN 000006' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Stornează' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // Oblio nu mai emite: facturile vechi nu apar printre ale noastre, doar la Arhivă.
+  await expect(row(page, 'OBL 900')).toHaveCount(0)
+  await expect(page.getByText('Oblio')).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Oblio' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: `test-results/admin-invoicing-${info.project.name}.png`, fullPage: true })
 
@@ -109,9 +117,12 @@ test('o factură fără adresă se completează, iar cea incertă se marchează'
   await page.getByRole('dialog').getByRole('button', { name: 'Marchează' }).click()
   await expect.poll(() => calls[1]).toBe('POST /admin/invoicing/invoices/inv-000005/confirm')
 
-  await page.getByLabel('Arată').click()
-  await page.getByRole('option', { name: 'De rezolvat' }).click()
+  await page.getByRole('group', { name: 'Arată' }).getByRole('button', { name: /^De rezolvat/ }).click()
   await expect(page.locator('[data-invoice]')).toHaveCount(3)
+
+  await page.getByRole('group', { name: 'Arată' }).getByRole('button', { name: 'Arhivă' }).click()
+  await expect(page.locator('[data-invoice]')).toHaveCount(1)
+  await expect(row(page, 'OBL 900').getByRole('link', { name: 'Deschide' })).toHaveAttribute('href', 'https://example.test/f')
 })
 
 test('setările arată accesul în SPV și verifică XML-ul', async ({ page }, info) => {

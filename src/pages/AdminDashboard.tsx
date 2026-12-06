@@ -10,7 +10,6 @@ import { CarsAdminView } from '../components/dashboard/sections/admin/CarsAdminV
 import { CompanyPagesAdminView } from '../components/dashboard/sections/admin/CompanyPagesAdminView'
 import { DiscountsAdminView } from '../components/dashboard/sections/admin/DiscountsAdminView'
 import { EldriveAdminView } from '../components/dashboard/sections/admin/EldriveAdminView'
-import { InvoicingAdminView } from '../components/dashboard/sections/admin/InvoicingAdminView'
 import { OfficeCalendarAdminView } from '../components/dashboard/sections/admin/OfficeCalendarAdminView'
 import { ServicesAdminView } from '../components/dashboard/sections/admin/ServicesAdminView'
 import { StaffTeamView } from '../components/dashboard/sections/admin/StaffTeamView'
@@ -29,6 +28,7 @@ import { ClientsPage } from './admin/clients/ClientsPage'
 import { clientHref, clientName, matchesFilter, type ClientSummary } from './admin/clients/clientModel'
 import { ClientsContext, useClientsState } from './admin/clients/clientsStore'
 import { AdminHome } from './admin/home/AdminHome'
+import { InvoicesPage } from './admin/InvoicesPage'
 import { MessagesPage } from './admin/MessagesPage'
 import './admin/admin.css'
 
@@ -146,7 +146,7 @@ function AdminContent() {
       case 'eldrive':
         return <Legacy><EldriveAdminView /></Legacy>
       case 'facturare':
-        return <Legacy><InvoicingAdminView /></Legacy>
+        return <InvoicesPage />
       case 'reduceri':
         return <Legacy><DiscountsAdminView /></Legacy>
       case 'calendar':
