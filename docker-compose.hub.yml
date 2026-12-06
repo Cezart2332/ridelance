@@ -132,8 +132,7 @@ services:
       RidelanceInvoicing__FirstNumber: ${RIDELANCE_INVOICE_FIRST_NUMBER:-1}
       # De când se prind din urmă plățile rămase fără factură (AAAA-LL-ZZ): ziua trecerii de la Oblio.
       RidelanceInvoicing__StartDate: ${RIDELANCE_INVOICE_START_DATE:-}
-      # Trimiterea automată în SPV. Pornită implicit; cu false se trimit de mână, din admin.
-      RidelanceInvoicing__SendToSpv: ${RIDELANCE_INVOICE_SEND_TO_SPV:-true}
+      # Trimiterea automată în SPV e mereu pornită (din cod). Doar de mână: RidelanceInvoicing__ManualSpv=true.
 
       # ─── Open Banking (SmartAccounts) ───────────────────────────────────────────────────
       SmartAccounts__ClientId: ${SMARTACCOUNTS_CLIENT_ID:-}
