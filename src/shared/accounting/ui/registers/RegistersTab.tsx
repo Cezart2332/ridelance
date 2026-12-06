@@ -36,6 +36,8 @@ import { YearCard } from './YearCard'
 import { exportName } from './exportName'
 import { ExportButtons, YearSelect } from './registerParts'
 import { RegisterGuide, type RegisterSection } from './RegisterGuide'
+import { DateField } from '../../../../components/common/DateField'
+import { MonthField } from '../../../../components/common/MonthField'
 
 const cell = (value: number) => (value ? formatAmount(value) : '')
 
@@ -86,12 +88,12 @@ function RjipCard({ summary, year, version }: DossierTabProps & { year: number; 
             <MenuItem value="custom">Interval</MenuItem>
           </TextField>
           {mode === 'month' && (
-            <TextField type="month" size="small" label="Luna" value={month} onChange={(event) => setMonth(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            <MonthField size="small" label="Luna" value={month} onChange={(value) => setMonth(value)} />
           )}
           {mode === 'custom' && (
             <>
-              <TextField type="date" size="small" label="De la" value={from} onChange={(event) => setFrom(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField type="date" size="small" label="Până la" value={to} onChange={(event) => setTo(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+              <DateField size="small" label="De la" value={from} onChange={(value) => setFrom(value)} />
+              <DateField size="small" label="Până la" value={to} onChange={(value) => setTo(value)} />
             </>
           )}
           <FormControlLabel

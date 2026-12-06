@@ -3,6 +3,7 @@ import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, 
 import type { DeductibleExpense } from '../../../../services/expense.service'
 import { openDocument } from '../../../common/documentViewerBus'
 import { useExpenseForm, type ExpensePayment } from './useExpenseForm'
+import { DateField } from '../../../common/DateField'
 
 /** Formularul de verificare pentru contabil (MUI). PFA-ul folosește `ExpenseDialog`. */
 export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument = false, onClose, onSaved }: {
@@ -32,7 +33,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
         <Button onClick={() => openDocument(draft.documentId, draft.originalFileName)}>Deschide documentul</Button>
         <TextField label="Furnizor" value={fields.supplier[0]} onChange={(e) => fields.supplier[1](e.target.value)} />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField fullWidth label="Data documentului" type="date" value={fields.date[0]} onChange={(e) => fields.date[1](e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateField fullWidth label="Data documentului" value={fields.date[0]} onChange={(value) => fields.date[1](value)} />
           <TextField fullWidth label="Număr document" value={fields.number[0]} onChange={(e) => fields.number[1](e.target.value)} />
         </Stack>
         <TextField label="Tip document" value={fields.documentType[0]} onChange={(e) => fields.documentType[1](e.target.value)} />
@@ -59,7 +60,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
           </TextField>
           {!suggestion?.payments.length && <Alert severity="info">Nu există o plată disponibilă cu suma documentului. Sincronizează banca sau verifică suma; documentul rămâne salvat pentru verificare.</Alert>}
         </>}
-        {payment && payment !== 'Unpaid' && <TextField label="Data plății" type="date" value={fields.paidOn[0]} disabled={payment === 'Bank'} onChange={(e) => fields.paidOn[1](e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
+        {payment && payment !== 'Unpaid' && <DateField label="Data plății" value={fields.paidOn[0]} disabled={payment === 'Bank'} onChange={(value) => fields.paidOn[1](value)} />}
         {payment === 'Unpaid' && <Alert severity="info">Factura rămâne în lista de documente. În RJIP și REF intră după înregistrarea plății.</Alert>}
         {suggestion?.ledgerEntryId && <TextField required label="Motivul corecției" value={fields.reason[0]} onChange={(e) => fields.reason[1](e.target.value)} />}
       </>}

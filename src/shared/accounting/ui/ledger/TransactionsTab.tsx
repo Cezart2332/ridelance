@@ -58,6 +58,7 @@ import { LedgerEntryForm } from './LedgerEntryForm'
 import { emptyLedgerForm, ledgerFormFrom, ledgerFormValues, type LedgerFormValues } from './ledgerForm'
 import { PeriodsPanel } from './PeriodsPanel'
 import { D301PaymentDialog } from './D301PaymentDialog'
+import { DateField } from '../../../../components/common/DateField'
 
 const PAGE_SIZE = 25
 
@@ -241,8 +242,8 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
       <Paper sx={{ p: 2.5 }}>
         <Stack spacing={2}>
           <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, flexWrap: 'wrap' }}>
-            <TextField type="date" label="De la" value={filters.from} onChange={(event) => setFilter({ from: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField type="date" label="Până la" value={filters.to} onChange={(event) => setFilter({ to: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+            <DateField label="De la" value={filters.from} onChange={(value) => setFilter({ from: value })} />
+            <DateField label="Până la" value={filters.to} onChange={(value) => setFilter({ to: value })} />
             <TextField select label="Sursă" value={filters.source} onChange={(event) => setFilter({ source: event.target.value as LedgerSource | '' })} sx={{ minWidth: 160 }}>
               <MenuItem value="">Toate</MenuItem>
               {LEDGER_SOURCES.map((source) => (

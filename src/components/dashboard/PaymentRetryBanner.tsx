@@ -7,7 +7,8 @@ const dateTime = (iso: string) =>
 /** Reînnoirea abonamentului n-a trecut: motivul, termenele și plata manuală, deasupra oricărei pagini. */
 export function PaymentRetryBanner({ retry }: { retry: SubscriptionPaymentRetry }) {
   return (
-    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '20px 28px 0' }}>
+    // `alert`: cititoarele de ecran anunță plata refuzată imediat, oriunde ar fi clientul în panou.
+    <div role="alert" style={{ maxWidth: 1280, margin: '0 auto', padding: '20px 28px 0' }}>
       <Note
         tone="warn"
         title={`Plata abonamentului nu a trecut${retry.failureReason ? `: ${retry.failureReason}` : ''}`}

@@ -1,7 +1,7 @@
 import { LuCalendarCheck, LuPaperclip } from 'react-icons/lu'
 
 import type { CashFile, CashRegister } from '../../../../../services/cashRegister.service'
-import { Button, Card, Empty, Input, Money, Note, Status } from '../../../pfa-ui'
+import { Button, Card, Empty, Money, MonthInput, Note, Status } from '../../../pfa-ui'
 import { cashOf, MONTH_STATE, monthLabel, monthOf, reportsOf } from './cashRegisterUtils'
 
 /** Închiderea lunii: numerarul din raportul MF față de rapoartele Z, și istoricul lunilor. */
@@ -29,12 +29,12 @@ export function MonthTab({
       <Card
         title={`Închidere ${monthLabel(month).toLowerCase()}`}
         aside={
-          <Input
-            type="month"
+          <MonthInput
             aria-label="Luna închiderii"
             value={month}
             max={monthOf(register.today)}
-            onChange={(event) => onMonth(event.target.value || monthOf(register.today))}
+            required
+            onChange={(value) => onMonth(value || monthOf(register.today))}
             style={{ height: 30, width: 'auto' }}
           />
         }

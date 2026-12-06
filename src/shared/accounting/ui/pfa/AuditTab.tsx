@@ -21,6 +21,7 @@ import { EMPTY, formatDateTime } from '../../format'
 import { EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useApi } from '../useApi'
 import { actionLabel, auditValue, changedFields, entityLabel } from './auditLabels'
+import { DateField } from '../../../../components/common/DateField'
 
 /** Tabul „Istoric”: jurnalul de audit al dosarului, cu filtre pe entitate și interval. */
 export function AuditTab({ pfaId }: { pfaId: string }) {
@@ -46,8 +47,8 @@ export function AuditTab({ pfaId }: { pfaId: string }) {
             </MenuItem>
           ))}
         </TextField>
-        <TextField type="date" label="De la" value={from} onChange={(event) => setFrom(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-        <TextField type="date" label="Până la" value={to} onChange={(event) => setTo(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+        <DateField label="De la" value={from} onChange={(value) => setFrom(value)} />
+        <DateField label="Până la" value={to} onChange={(value) => setTo(value)} />
       </Stack>
 
       {audit.error && <ErrorBlock message={audit.error} onRetry={audit.reload} />}

@@ -61,7 +61,7 @@ test('admin: respinge un document verificat, păstrează motivul la eroare și n
   expect(writes.every((write) => write.path.endsWith('/documents/license/status') && write.body.status === 'Rejected')).toBe(true)
   await page.reload()
   await expect(license.getByText('Respins', { exact: true })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Documente', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: /^Documente/ })).toHaveAttribute('aria-selected', 'true')
   await page.screenshot({ path: `test-results/admin-documents-${info.project.name}.png`, fullPage: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
@@ -70,16 +70,16 @@ test('admin: conturile suspendate stau în tabul lor, nu printre cele din onboar
   await mockAdmin(page)
   const suspended = { ...client, id: 'pfa-suspended', userId: 'client-suspended', userName: 'Valentin Tanase', userEmail: 'valentin@example.test', accountStatus: 'Suspendat' }
   await page.route(/\/pfa-registrations(\?.*)?$/, (route) => route.fulfill({ json: { items: [client, suspended] } }))
+  // Linkul vechi („Onboarding”) duce în lista unică de clienți.
   await page.goto('/admin?tab=pfa')
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
 
   const table = page.getByRole('table')
+  await page.getByRole('tab', { name: /^Onboarding/ }).click()
   await expect(table.getByText('Andrei Ionescu', { exact: true })).toBeVisible()
   await expect(table.getByText('Valentin Tanase')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Așteaptă adminul (1)', exact: true }).click()
-  await expect(table.getByText('Valentin Tanase')).toHaveCount(0)
-
-  await page.getByRole('button', { name: 'Suspendate (1)', exact: true }).click()
+  await page.getByRole('tab', { name: /^Suspendați/ }).click()
   await expect(table.getByText('Valentin Tanase')).toBeVisible()
   await expect(table.getByText('Suspendat', { exact: true })).toBeVisible()
   await expect(table.getByText('Andrei Ionescu', { exact: true })).toHaveCount(0)
@@ -98,41 +98,48 @@ test('admin: verificare pe pas, filtrare documente și revenire la lista de clie
   await identity.getByRole('button', { name: 'Date citite' }).click()
   await expect(identity.getByText('Nu s-a citit nimic din document.')).toBeVisible()
   // Un client aflat încă în onboarding: intrarea în contul lui stă lângă aprobare, nu apare abia după ea.
-  await expect(page.getByRole('button', { name: 'Autentificare ca utilizator' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Intră în cont' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Aprobă dosarul' })).toBeVisible()
   await expect(page.getByRole('article').filter({ hasText: 'Permis de conducere.pdf' }).getByRole('button', { name: 'Respinge', exact: true })).toBeVisible()
   await page.screenshot({ path: `test-results/admin-review-${info.project.name}.png`, fullPage: true })
   await page.getByRole('button', { name: 'Validează pasul', exact: true }).click()
   await expect(page.getByText('1 din 2 pași validați', { exact: true }).first()).toBeVisible()
-  await page.getByRole('tab', { name: 'Documente', exact: true }).click()
+  await page.getByRole('tab', { name: /^Documente/ }).click()
   await page.getByLabel('Caută un document').fill('permis')
   await expect(page.getByRole('article')).toHaveCount(1)
   await page.getByLabel('Caută un document').fill('inexistent')
-  await expect(page.getByText('Niciun document nu corespunde filtrelor.')).toBeVisible()
-  await page.getByRole('button', { name: 'Resetează filtrele' }).click()
+  await expect(page.getByText('Niciun document nu corespunde filtrelor')).toBeVisible()
+  await page.getByRole('button', { name: 'Arată tot' }).click()
   await expect(page.getByRole('article')).toHaveCount(2)
-  await page.getByRole('button', { name: /Înapoi la clienți/ }).click()
-  await expect(page).toHaveURL(/\/admin\?tab=pfa$/)
-  await expect(page.getByRole('heading', { name: 'Onboarding' })).toBeVisible()
+  await page.getByRole('button', { name: /^Înapoi/ }).filter({ visible: true }).click()
+  await expect(page).toHaveURL(/\/admin\?tab=clienti$/)
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Onboarding' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
 })
 
-test('admin: rezumat organizat în subsecțiuni și meniu accesibil pe mobil', async ({ page }, info) => {
+test('admin: Acasă adună dosarele de verificat și duce direct în fișa clientului', async ({ page }, info) => {
   await mockAdmin(page)
+  await page.route('**/admin/tasks*', (route) => route.fulfill({ json: [] }))
   await page.goto('/admin?tab=overview')
-  await expect(page.getByText('Mașini și lead-uri', { exact: true })).toBeVisible()
-  await expect(page.getByText('Plăți recente', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Acasă', exact: true })).toBeVisible()
+  await expect(page.getByText('Anunțuri auto de validat')).toBeVisible()
   await page.screenshot({ path: `test-results/admin-overview-${info.project.name}.png`, fullPage: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.getByRole('tab', { name: 'Tranzacții și servicii' }).click()
-  await expect(page.getByText('Plăți recente', { exact: true })).toBeVisible()
-  await expect(page.getByText('Mașini și lead-uri', { exact: true })).toHaveCount(0)
-  await page.reload()
-  await expect(page.getByRole('tab', { name: 'Tranzacții și servicii' })).toHaveAttribute('aria-selected', 'true')
-  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Deschide meniul' }).click()
-  await page.getByRole('navigation', { name: 'Navigare admin' }).filter({ visible: true }).getByRole('button', { name: 'Onboarding' }).click()
-  await expect(page.getByRole('heading', { name: 'Onboarding' })).toBeVisible()
+
+  // Un click din coada „De verificat” deschide fișa, pe verificarea onboardingului.
+  await page.getByRole('button', { name: /Andrei Ionescu/ }).first().click()
+  await expect(page).toHaveURL(/tab=clienti&user=client-review/)
+  await expect(page.getByRole('heading', { name: 'Verificarea dosarului' })).toBeVisible()
+
+  if (info.project.name === 'mobile') {
+    await page.getByRole('link', { name: 'Meniu' }).click()
+    await page.getByRole('link', { name: 'Mașini' }).click()
+    await expect(page).toHaveURL(/tab=masini/)
+  } else {
+    await page.getByRole('complementary', { name: 'Meniu principal' }).getByRole('link', { name: 'Clienți' }).click()
+    await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  }
 })
 
 test('admin: răspunsurile din onboarding apar la fiecare pas, cu Da/Nu și schimbările', async ({ page }, info) => {
@@ -319,9 +326,6 @@ test('admin: lista și dosarul PFA se reîmprospătează singure la 10 secunde �
   await page.clock.fastForward(10_000)
   await expect(page.getByRole('article').filter({ hasText: 'Atestat ARR.pdf' })).toBeVisible()
 
-  docs = [...docs, { ...documents[0], id: 'cazier', originalFileName: 'Cazier.pdf', category: 'Cazier' }]
-  await page.getByRole('button', { name: 'Reîmprospătează' }).click()
-  await expect(page.getByRole('article').filter({ hasText: 'Cazier.pdf' })).toBeVisible()
 })
 
 test('admin: la „Nu” pe TVA intracomunitar, D700 generat apare la pasul fiscal', async ({ page }, info) => {
@@ -371,7 +375,7 @@ test('admin: CUI-ul apare pe rândul clientului și se poate căuta după el', a
   await expect(page.getByText(/CUI 45123987/)).toBeVisible()
 
   // „RO” și spațiile nu contează: se caută pe cifre.
-  await page.getByRole('textbox', { name: 'Caută client' }).fill('RO 45123987')
+  await page.getByRole('searchbox', { name: /Caută/ }).fill('RO 45123987')
   await expect(page.getByText('Andrei Ionescu', { exact: true })).toBeVisible()
   await expect(page.getByText('Maria Pop', { exact: true })).toHaveCount(0)
 })

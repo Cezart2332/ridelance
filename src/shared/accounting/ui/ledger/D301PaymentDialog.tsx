@@ -6,6 +6,7 @@ import { formatLei } from '../../format'
 import { ErrorBlock, LoadingBlock } from '../components'
 import { useAction } from '../notify'
 import { useApi } from '../useApi'
+import { MonthField } from '../../../../components/common/MonthField'
 
 export function D301PaymentDialog({ entry, onClose, onChanged }: { entry: LedgerEntry; onClose: () => void; onChanged: () => void }) {
   const [period, setPeriod] = useState(entry.accountingPeriod)
@@ -20,7 +21,7 @@ export function D301PaymentDialog({ entry, onClose, onChanged }: { entry: Ledger
     <DialogContent dividers>
       <Stack spacing={2}>
         <Typography variant="body2">Plată bancară: {formatLei(Math.abs(entry.amount))}, la {entry.date}. Se păstrează data și suma din bancă.</Typography>
-        <TextField type="month" label="Luna declarației D301" value={period} disabled={busy !== null} onChange={(event) => { setPeriod(event.target.value); setConfirmed(false) }} slotProps={{ inputLabel: { shrink: true } }} />
+        <MonthField label="Luna declarației D301" value={period} disabled={busy !== null} onChange={(value) => { setPeriod(value); setConfirmed(false) }} />
         {declarations.loading ? <LoadingBlock /> : declarations.error ? <ErrorBlock message={declarations.error} onRetry={declarations.reload} /> :
           d301 ? <Typography variant="body2">D301 v{d301.currentVersionNo}: {formatLei(Math.round(d301.amount ?? 0))} de plată (rotunjit la leu).</Typography> :
             <Alert severity="info">Nu există o D301 generată pentru luna aleasă. Generează declarația în Fiscalitate, apoi revino.</Alert>}

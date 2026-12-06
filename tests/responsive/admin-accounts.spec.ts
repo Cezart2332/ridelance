@@ -115,114 +115,108 @@ async function mockAdmin(page: Page) {
   return closed
 }
 
-test('PFA înrolate: active, inactive și șterse, fiecare cu numărul lui', async ({ page }, info) => {
+const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Meniu principal' })
+const tab = (page: Page, label: string, count?: number) => page.getByRole('tab', { name: new RegExp(`^${label}${count === undefined ? '' : `\\s*${count}$`}`) })
+
+test('Clienți PFA: active, inactive și închise, fiecare cu numărul lui', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'lista e aceeași pe telefon; verificăm filtrarea o dată')
   await mockAdmin(page)
+  // Linkul vechi („PFA înrolate”) duce în lista unică, pe clienții activi.
   await page.goto('/admin?tab=pfa_inrolate')
 
-  await expect(page.getByRole('heading', { name: 'PFA înrolate' })).toBeVisible()
-  // În meniu, conturile stau sub „Clienți PFA”, primul sub-tab.
-  await expect(page.getByRole('button', { name: 'Clienți PFA', exact: true })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('button', { name: 'Conturi', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: 'Active (1)', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Inactive (1)', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Șterse (1)', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  await expect(sidebar(page).getByRole('link', { name: 'Clienți' })).toHaveAttribute('aria-current', 'page')
+  await expect(tab(page, 'Activi')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab(page, 'Activi', 1)).toBeVisible()
+  await expect(tab(page, 'Inactivi', 1)).toBeVisible()
+  await expect(tab(page, 'Închiși', 1)).toBeVisible()
   await expect(page.getByText('Client activ', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Șterse (1)', exact: true }).click()
+  await tab(page, 'Închiși').click()
   await expect(page.getByText('Client inchis', { exact: true })).toBeVisible()
-  await expect(page.getByText('Cont închis')).toBeVisible()
+  await expect(page.getByRole('table').getByText('Închis', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Acțiuni pentru Client inchis' }).click()
   await expect(page.getByRole('menuitem', { name: 'Redeschide contul' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // Contul închis nu mai apare în onboarding.
-  await page.goto('/admin?tab=pfa')
+  // Contul închis nu apare printre cele în onboarding.
+  await tab(page, 'Onboarding').click()
   await expect(page.getByText('Client onboarding', { exact: true })).toBeVisible()
   await expect(page.getByText('Client inchis', { exact: true })).toHaveCount(0)
 })
 
-test('Clienți PFA: conturile, fișele contabile și declarațiile sub o singură intrare', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'bara laterală e sertar pe telefon; navigarea e aceeași')
+test('Contabilitate: rezumatul, declarațiile și codurile TVA sub o singură intrare', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'pe telefon e tabul de jos; navigarea e aceeași')
   await mockAdmin(page)
-  await page.goto('/admin?tab=pfa_inrolate')
+  await page.goto('/admin?tab=contab_declaratii')
 
-  const sidebar = page.getByRole('navigation', { name: 'Navigare admin' })
-  const hubItem = sidebar.getByRole('button', { name: 'Clienți PFA', exact: true })
+  const hubItem = sidebar(page).getByRole('link', { name: 'Contabilitate' })
   await expect(hubItem).toHaveAttribute('aria-current', 'page')
-  // Fișele și declarațiile nu mai au intrări separate în grupul „Contabilitate”.
-  await expect(sidebar.getByRole('button', { name: 'Declarații', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Declarații', exact: true })).toHaveAttribute('aria-selected', 'true')
+  // Declarațiile și fișele nu mai au intrări separate în meniu.
+  await expect(sidebar(page).getByRole('link', { name: 'Declarații' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Declarații', exact: true }).click()
-  await expect(page).toHaveURL(/tab=contab_declaratii/)
+  await page.getByRole('tab', { name: 'Cod TVA', exact: true }).click()
+  await expect(page).toHaveURL(/tab=contab_cod_tva/)
   await expect(hubItem).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('button', { name: 'Declarații', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
-  await page.getByRole('button', { name: 'Fișe contabile', exact: true }).click()
-  await expect(page).toHaveURL(/tab=contab_pfa/)
-  await expect(hubItem).toHaveAttribute('aria-current', 'page')
+  // „Fișe contabile” nu mai e altă listă de clienți: duce în „Clienți”.
+  await page.goto('/admin?tab=contab_pfa')
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  await expect(sidebar(page).getByRole('link', { name: 'Clienți' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('grupurile din meniul adminului se strâng și rămân strânse', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'bara laterală e sertar pe telefon')
+test('meniul adminului: puține intrări, iar adresele vechi duc în locul nou', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'pe telefon meniul e în tabul „Meniu”')
   await mockAdmin(page)
   await page.goto('/admin?tab=overview')
 
-  const sidebar = page.getByRole('navigation', { name: 'Navigare admin' })
-  const group = sidebar.getByRole('button', { name: 'Finanțe' })
-  await expect(group).toHaveAttribute('aria-expanded', 'true')
-  await expect(sidebar.getByRole('button', { name: 'Facturi RIDElance' })).toBeVisible()
+  const links = sidebar(page).getByRole('navigation').getByRole('link')
+  await expect(links).toHaveCount(13)
+  for (const gone of ['Onboarding', 'Sarcini', 'Notificări', 'SRL înrolate', 'Chat']) {
+    await expect(sidebar(page).getByRole('link', { name: gone, exact: true })).toHaveCount(0)
+  }
 
-  await group.click()
-  await expect(group).toHaveAttribute('aria-expanded', 'false')
-  await expect(sidebar.getByRole('button', { name: 'Facturi RIDElance' })).toBeHidden()
-
-  await page.reload()
-  await expect(sidebar.getByRole('button', { name: 'Finanțe' })).toHaveAttribute('aria-expanded', 'false')
-
-  // Ajuns la o pagină dintr-un grup strâns, grupul se desface singur.
+  await page.goto('/admin?tab=sarcini')
+  await expect(sidebar(page).getByRole('navigation').getByRole('link', { name: 'Acasă' })).toHaveAttribute('aria-current', 'page')
   await page.goto('/admin?tab=reduceri')
-  await expect(sidebar.getByRole('button', { name: 'Finanțe' })).toHaveAttribute('aria-expanded', 'true')
-  await expect(sidebar.getByRole('button', { name: 'Coduri de reducere' })).toHaveAttribute('aria-current', 'page')
+  await expect(sidebar(page).getByRole('link', { name: 'Reduceri' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('SRL înrolate: filtrele, detaliile și închiderea unui cont', async ({ page }, info) => {
+test('SRL: filtrele, detaliile și închiderea unui cont', async ({ page }, info) => {
   const closed = await mockAdmin(page)
   await page.goto('/admin?tab=srl_inrolate')
 
-  await expect(page.getByRole('heading', { name: 'SRL înrolate' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Active (1)', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Inactive (1)', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'În onboarding (1)', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Șterse (1)', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  await expect(tab(page, 'Active', 1)).toBeVisible()
+  await expect(tab(page, 'Inactive', 1)).toBeVisible()
+  await expect(tab(page, 'Onboarding', 1)).toBeVisible()
+  await expect(tab(page, 'Închise', 1)).toBeVisible()
   await expect(page.getByText('Firma alfa SRL')).toBeVisible()
-  await expect(page.getByText('4 publicate din 6 mașini')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Intră în contul firmei' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Intră în contul Firma alfa SRL' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Arată detaliile' }).click()
-  await expect(page.getByText('4 folosite din 10')).toBeVisible()
+  await page.getByRole('button', { name: 'Detalii', exact: true }).click()
+  await expect(page.getByText('4 din 10')).toBeVisible()
   await page.screenshot({ path: `test-results/admin-srl-${info.project.name}.png`, fullPage: true })
 
-  // Închiderea: dialogul spune că nu se șterge nimic, iar firma trece la „Șterse”.
-  await page.getByRole('button', { name: 'Mai multe acțiuni' }).click()
+  // Închiderea: dialogul spune ce rămâne, iar firma trece la „Închise”.
+  await page.getByRole('button', { name: 'Acțiuni pentru Firma alfa SRL' }).click()
   await page.getByRole('menuitem', { name: 'Închide contul' }).click()
-  await expect(page.getByText('Nimic nu se șterge', { exact: false })).toBeVisible()
+  await expect(page.getByText('Dosarul, documentele, plățile și facturile rămân', { exact: false })).toBeVisible()
   await page.getByLabel('Motiv (intern)').fill('Neplată repetată')
   await page.getByRole('dialog').getByRole('button', { name: 'Închide contul' }).click()
 
   await expect(page.getByText('a fost închis. Datele rămân păstrate.', { exact: false })).toBeVisible()
   expect(closed).toEqual([{ userId: 'firm-alfa', reason: 'Neplată repetată' }])
-  await expect(page.getByRole('button', { name: 'Șterse (2)', exact: true })).toBeVisible()
+  await expect(tab(page, 'Închise', 2)).toBeVisible()
 })
 
-test('privirea de ansamblu arată și firmele', async ({ page }, info) => {
+test('Acasă arată și firmele', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'aceleași date pe telefon')
   await mockAdmin(page)
   await page.goto('/admin?tab=overview')
 
-  await expect(page.getByText('SRL-uri active')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'SRL-uri' })).toBeVisible()
-  await expect(page.getByText('Anunțuri extra plătite (active)')).toBeVisible()
-  await expect(page.getByText('Șterse (conturi închise)').first()).toBeVisible()
+  await expect(page.getByText('SRL activi', { exact: true })).toBeVisible()
+  await expect(page.getByText('SRL în onboarding', { exact: true })).toBeVisible()
   await page.screenshot({ path: `test-results/admin-overview-srl-${info.project.name}.png`, fullPage: true })
 })

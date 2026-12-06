@@ -7,7 +7,7 @@ import { formatAmount, formatDate } from '../../../../shared/accounting/format'
 import { REF_STATUS, REGISTER_EXCEPTION_LABEL } from '../../../../shared/accounting/statusLabels'
 import { downloadBlob, useApi } from '../../../../shared/accounting/ui/useApi'
 import { getErrorMessage } from '../../../../utils/errorHandler'
-import { Badge, Button, Card, Empty, IconButton, Input, Note, Segmented, Skeleton } from '../../pfa-ui'
+import { Badge, Button, Card, DateInput, Empty, IconButton, Input, Note, Segmented, Skeleton } from '../../pfa-ui'
 
 type Draft = { date: string; documentLabel: string; description: string; direction: 'INCOME' | 'EXPENSE'; channel: 'BANK' | 'CASH'; amount: string }
 
@@ -62,7 +62,7 @@ function EntryForm({ onSaved }: { onSaved: () => void }) {
       }}
     >
       <div className="p-entry__row">
-        <Input type="date" aria-label="Data" value={draft.date} onChange={(e) => set({ date: e.target.value })} />
+        <DateInput aria-label="Data" value={draft.date} onChange={(date) => set({ date })} />
         <Input aria-label="Document" placeholder="Document" value={draft.documentLabel} onChange={(e) => set({ documentLabel: e.target.value })} />
         <Input aria-label="Explicație" placeholder="Explicație" value={draft.description} onChange={(e) => set({ description: e.target.value })} />
         <Segmented

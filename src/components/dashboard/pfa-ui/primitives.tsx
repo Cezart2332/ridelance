@@ -5,7 +5,6 @@ import {
   type CSSProperties,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
 import { Link } from 'react-router-dom'
@@ -313,14 +312,6 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
   return <textarea ref={ref} className={cx('p-textarea', className)} {...rest} />
 })
-
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select className={cx('p-select', className)} {...rest}>
-      {children}
-    </select>
-  )
-}
 
 export function Search({ value, onChange, placeholder, style }: { value: string; onChange: (value: string) => void; placeholder?: string; style?: CSSProperties }) {
   return (

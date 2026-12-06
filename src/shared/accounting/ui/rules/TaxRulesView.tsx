@@ -20,6 +20,7 @@ import { StatusBadge } from '../../../../components/admin'
 import { useAccountingNav } from '../navigation'
 import { errorMessage } from '../useApi'
 import { RuleTable, type RuleField } from './RuleTable'
+import { DateField } from '../../../../components/common/DateField'
 
 const SECTIONS = ['furnizori', 'tva', 'd100', 'anaf', 'categorii', 'curs'] as const
 type Section = (typeof SECTIONS)[number]
@@ -84,7 +85,7 @@ function ExchangeRateLookup() {
         <Typography variant="h2">Curs valutar</Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
           <TextField label="Monedă" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
-          <TextField type="date" label="Data" value={date} onChange={(event) => setDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateField label="Data" value={date} onChange={(value) => setDate(value)} />
           <Button variant="outlined" onClick={lookup}>
             Caută
           </Button>

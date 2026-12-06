@@ -24,6 +24,7 @@ import { useApi } from '../useApi'
 import { CashSection } from './CashSection'
 import { AddressSection } from './AddressSection'
 import { CategoryDeductibilitySection } from './CategoryDeductibilitySection'
+import { DateField } from '../../../../components/common/DateField'
 
 const SETTING_LABEL: Record<SettingKey, string> = {
   art317: 'Cod TVA art. 317',
@@ -255,12 +256,11 @@ export function SettingsTab({ summary, onSummaryChanged }: DossierTabProps) {
             <MenuItem value="100_PERCENT">100%</MenuItem>
           </TextField>
         )}
-        <TextField
-          type="date"
+        <DateField
+         
           label="Valabil de la"
           value={validFrom}
-          onChange={(event) => setValidFrom(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(value) => setValidFrom(value)}
         />
       </ReasonDialog>
     </Stack>

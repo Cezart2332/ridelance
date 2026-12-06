@@ -22,8 +22,23 @@ async function mock(page: Page, role: 'Admin' | 'Contabil') {
   await page.route('**/accounting/fiscal-overview?*', (route) => route.fulfill({ json: fiscal }))
 }
 
-for (const role of ['Admin', 'Contabil'] as const) {
-  const url = role === 'Admin' ? '/admin?tab=contab_pfa' : '/contabil?tab=clienti'
+test('Admin: tema se schimbă din antet și rămâne la reîncărcare', async ({ page }, info) => {
+  await mock(page, 'Admin')
+  await page.goto('/admin?tab=clienti')
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  if (info.project.name === 'mobile') await page.getByRole('link', { name: 'Meniu' }).click()
+  await page.getByRole('button', { name: 'Temă deschisă' }).filter({ visible: true }).first().click()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('rl-panel-theme'))).toBe('light')
+  await page.goto('/admin?tab=clienti')
+  await expect(page.locator('.p-root')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/panel-admin-light-${info.project.name}.png`, fullPage: true })
+})
+
+// Lista de clienți a modulului de contabilitate a rămas doar la contabil; adminul are „Clienți”.
+for (const role of ['Contabil'] as const) {
+  const url = '/contabil?tab=clienti'
 
   test(`${role}: tema și meniul rămân utilizabile la reîncărcare`, async ({ page }, info) => {
     await mock(page, role)

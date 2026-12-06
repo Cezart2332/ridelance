@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Stack, TextField, Typography } from '@mui/material'
+import { Stack, Typography } from '@mui/material'
 
 import type { ActionMenuItem } from '../../../../components/admin'
 import { accountingApi } from '../../api/accountingApi'
@@ -7,6 +7,7 @@ import type { PfaAccountingSummary } from '../../api/types'
 import { ReasonDialog } from '../components'
 import { useNotify } from '../notify'
 import { HandoverDialog } from './HandoverDialog'
+import { DateField } from '../../../../components/common/DateField'
 
 /** Acțiunile din meniul „⋯” al dosarului și dialogurile lor (F7: inactivare, dosar de predare). */
 export function useDossierMenu(summary: PfaAccountingSummary | null, onChanged: () => void): { items: ActionMenuItem[]; dialogs: ReactNode } {
@@ -48,12 +49,11 @@ export function useDossierMenu(summary: PfaAccountingSummary | null, onChanged: 
           onChanged()
         }}
       >
-        <TextField
-          type="date"
+        <DateField
+         
           label="Sfârșitul perioadei contabile"
           value={endDate}
-          onChange={(event) => setEndDate(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(value) => setEndDate(value)}
         />
       </ReasonDialog>
     </>

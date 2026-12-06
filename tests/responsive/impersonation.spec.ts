@@ -59,8 +59,8 @@ async function mockApi(page: Page) {
 }
 
 async function enterClientAccount(page: Page) {
-  await page.getByRole('button', { name: 'Acțiuni pentru Client activ' }).click()
-  await page.getByRole('menuitem', { name: 'Intră în contul clientului' }).click()
+  // Butonul de pe rândul clientului, fără meniu intermediar.
+  await page.getByRole('button', { name: 'Intră în contul Client activ' }).click()
 }
 
 const banner = (page: Page) => page.getByText('vizualizezi contul „Client activ”')

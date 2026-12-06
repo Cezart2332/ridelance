@@ -6,6 +6,7 @@ import type { CategoryDeductibility, DeductibilityChoice, OwnDeductibility } fro
 import { formatDate } from '../../format'
 import { ReasonDialog } from '../components'
 import { useNotify } from '../notify'
+import { DateField } from '../../../../components/common/DateField'
 
 const LABEL: Record<DeductibilityChoice, string> = {
   '100_PERCENT': '100%',
@@ -123,12 +124,11 @@ export function CategoryDeductibilitySection({
             <MenuItem value="NON_DEDUCTIBLE">Nedeductibil</MenuItem>
           </TextField>
         )}
-        <TextField
-          type="date"
+        <DateField
+         
           label="Valabil de la"
           value={validFrom}
-          onChange={(event) => setValidFrom(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(value) => setValidFrom(value)}
         />
       </ReasonDialog>
     </Paper>

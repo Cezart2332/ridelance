@@ -362,7 +362,8 @@ test.describe('navigație PFA', () => {
     await expect(continua).toBeDisabled()
 
     await main.getByLabel('Utilizatorul tău la bancă').fill('13333330')
-    await main.getByLabel('Tipul contului').selectOption({ label: 'Persoană fizică' })
+    await main.getByLabel('Tipul contului').click()
+    await page.getByRole('option', { name: 'Persoană fizică' }).click()
     await main.getByRole('checkbox').check()
 
     await expect(continua).toBeEnabled()

@@ -18,6 +18,7 @@ import {
   CHART,
   Card,
   ChartTip,
+  DateInput,
   Delta,
   Dialog,
   Money,
@@ -300,9 +301,9 @@ export function FilterRow({
   )
   const range = filters.period === 'custom' && (
     <div className="p-row" style={{ gap: 6 }}>
-      <input className="p-input" type="date" aria-label="De la" value={filters.from} onChange={(e) => e.target.value && onCustomRangeChange(e.target.value, filters.to)} style={{ height: 34, width: 150 }} />
+      <DateInput aria-label="De la" value={filters.from} max={filters.to} onChange={(value) => value && onCustomRangeChange(value, filters.to)} style={{ height: 34, width: 150 }} />
       <span className="p-subtle">–</span>
-      <input className="p-input" type="date" aria-label="Până la" value={filters.to} onChange={(e) => e.target.value && onCustomRangeChange(filters.from, e.target.value)} style={{ height: 34, width: 150 }} />
+      <DateInput aria-label="Până la" value={filters.to} min={filters.from} onChange={(value) => value && onCustomRangeChange(filters.from, value)} style={{ height: 34, width: 150 }} />
     </div>
   )
 

@@ -14,8 +14,8 @@ import { Dialog, Empty, FilePick, IconButton, Loading, Note, Spinner, Textarea, 
 interface Props {
   getRoom: () => Promise<{ roomId: string; supportUserName?: string | null }>
   title: string
-  /** Programul echipei, în ora României: [deschide, închide]. */
-  hours: [number, number]
+  /** Programul echipei, în ora României: [deschide, închide]. Lipsește la conversațiile echipei. */
+  hours?: [number, number]
   noAgentText: string
   /** Primește referința câmpului, ca pagina să poată muta cursorul acolo. */
   inputRef?: React.RefObject<HTMLTextAreaElement | null>
@@ -32,7 +32,7 @@ export function ChatThread({ getRoom, title, hours, noAgentText, inputRef, onRea
   const ownInput = useRef<HTMLTextAreaElement>(null)
   const input = inputRef ?? ownInput
   const me = (useAppSelector((s) => s.auth.userId) || '').toLowerCase()
-  const status = getBucharestBusinessHoursStatus(hours[0], hours[1])
+  const status = hours ? getBucharestBusinessHoursStatus(hours[0], hours[1]) : null
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
@@ -57,9 +57,11 @@ export function ChatThread({ getRoom, title, hours, noAgentText, inputRef, onRea
       <header className="p-chat__head">
         <div style={{ minWidth: 0 }}>
           <h2 className="p-card__title">{room.agentName ? room.agentName : title}</h2>
-          <div className="p-card__meta">
-            <span className={cx('p-dot', status.isOpen ? 'p-dot--pos' : 'p-dot--idle')} /> {status.isOpen ? 'Online acum' : 'Răspundem în program'} · {status.label}
-          </div>
+          {status && (
+            <div className="p-card__meta">
+              <span className={cx('p-dot', status.isOpen ? 'p-dot--pos' : 'p-dot--idle')} /> {status.isOpen ? 'Online acum' : 'Răspundem în program'} · {status.label}
+            </div>
+          )}
         </div>
       </header>
 

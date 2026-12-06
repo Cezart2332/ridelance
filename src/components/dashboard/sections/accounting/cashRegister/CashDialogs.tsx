@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { cashRegisterService, type CashRegister, type ZReport } from '../../../../../services/cashRegister.service'
 import { getErrorMessage } from '../../../../../utils/errorHandler'
-import { Button, Check, Dialog, Field, Input, Money, Note } from '../../../pfa-ui'
+import { Button, Check, DateInput, Dialog, Field, Input, Money, MonthInput, Note } from '../../../pfa-ui'
 import { CashFilePicker } from './CashFilePicker'
 import { cashOf, monthOf, parseCash, reportsOf } from './cashRegisterUtils'
 
@@ -65,7 +65,7 @@ export function ZReportDialog({
       <div className="p-stack">
         <div className="p-fields">
           <Field label="Data raportului Z" htmlFor="z-date">
-            <Input id="z-date" type="date" value={date} max={today} disabled={saving} onChange={(event) => setDate(event.target.value)} />
+            <DateInput id="z-date" value={date} max={today} disabled={saving} onChange={setDate} />
           </Field>
           <Field label="Număr raport Z" htmlFor="z-number">
             <Input id="z-number" value={number} maxLength={30} inputMode="numeric" placeholder="0024" disabled={saving} onChange={(event) => setNumber(event.target.value)} />
@@ -145,15 +145,15 @@ export function CloseMonthDialog({
     >
       <div className="p-stack">
         <Field label="Luna" htmlFor="mf-month">
-          <Input
+          <MonthInput
             id="mf-month"
-            type="month"
             value={month}
             max={current}
             disabled={saving}
-            onChange={(event) => {
-              setMonth(event.target.value)
-              setCash(savedCash(event.target.value))
+            required
+            onChange={(value) => {
+              setMonth(value)
+              setCash(savedCash(value))
               setError('')
             }}
           />

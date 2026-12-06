@@ -4,6 +4,7 @@ import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui
 import { ANNUAL_TAX_TYPES, estimatedTaxesService, type TaxPayment } from '../../services/estimatedTaxes.service'
 import { getErrorMessage } from '../../utils/errorHandler'
 import { formatLei } from './texts'
+import { DateField } from '../../components/common/DateField'
 
 const TYPE_LABEL: Record<(typeof ANNUAL_TAX_TYPES)[number], string> = {
   Cas: 'CAS (pensie)',
@@ -89,13 +90,12 @@ export function TaxPaymentsPanel({ pfaId, taxYear, onChanged }: { pfaId: string;
           onChange={(e) => setAmount(e.target.value)}
           slotProps={{ htmlInput: { min: 0, step: 1 } }}
         />
-        <TextField
+        <DateField
           size="small"
-          type="date"
+         
           label="Data plății"
           value={paidOn}
-          onChange={(e) => setPaidOn(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(value) => setPaidOn(value)}
         />
         <Button variant="outlined" onClick={() => void add()} disabled={busy}>
           Adaugă plata

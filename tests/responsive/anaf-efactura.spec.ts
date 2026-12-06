@@ -34,6 +34,13 @@ async function mock(page: Page, role: 'Admin' | 'Contabil', state: object) {
   await page.route(`**/accounting/pfas/${PFA_ID}/efactura`, (route) => route.fulfill({ json: state }))
   await page.route(`**/accounting/pfas/${PFA_ID}/spv`, (route) => route.fulfill({ json: spv }))
   await page.route('**/anaf/spv', (route) => route.fulfill({ json: { keys: [], lastSuccessAtUtc: null, lastError: null, needsAttention: 0, queuedRequests: 0 } }))
+  // Adminul deschide fișa unică a clientului: o găsește în lista lui de clienți după id-ul înrolării.
+  await page.route(/\/pfa-registrations(\?.*)?$/, (route) => route.fulfill({ json: { items: [{
+    id: PFA_ID, userId: CLIENT_USER_ID, userName: 'POPESCU ION PFA', userEmail: 'ion@example.test', fullName: 'Popescu Ion', phone: null,
+    registrationType: 'ExistingPfa', status: 'Approved', accountStatus: 'Activ', documentCount: 0, awaitingAdminAction: false,
+    onboardingCompletedAtUtc: '2026-08-01T10:00:00Z', createdAtUtc: '2026-07-01T10:00:00Z', lastActivityAtUtc: '2026-09-28T09:00:00Z',
+    subscriptionStatus: 'Active', subscriptionPlan: 'Start', deletedAtUtc: null, hasRegistration: true,
+  }] } }))
 }
 
 const spv = {

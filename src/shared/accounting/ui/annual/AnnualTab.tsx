@@ -36,6 +36,7 @@ import { useAction } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { YearSelect } from '../registers/registerParts'
 import { useApi } from '../useApi'
+import { DateField } from '../../../../components/common/DateField'
 
 const C801_LABEL: Record<C801Status, string> = {
   NOT_STARTED: 'Nedepusă',
@@ -215,7 +216,7 @@ function D205Section({ row, contracts, onChanged }: { row: NonNullable<AnnualDec
         }}
       >
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField type="date" label="Data plății" value={date} onChange={(event) => setDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateField label="Data plății" value={date} onChange={(value) => setDate(value)} />
           <TextField type="number" label="Suma brută (lei)" value={amount} onChange={(event) => setAmount(event.target.value)} />
         </Stack>
       </ReasonDialog>
@@ -442,7 +443,7 @@ function RentalContractDialog({ pfaId, open, onClose, onCreated }: { pfaId: stri
         <TextField label="Proprietar" value={form.ownerName} onChange={set('ownerName')} />
         <TextField label="CNP proprietar" value={form.ownerCnp} onChange={set('ownerCnp')} />
         <TextField label="Nr. contract" value={form.contractNumber} onChange={set('contractNumber')} />
-        <TextField type="date" label="Data contractului" value={form.contractDate} onChange={set('contractDate')} slotProps={{ inputLabel: { shrink: true } }} />
+        <DateField label="Data contractului" value={form.contractDate} onChange={(value) => set('contractDate')({ target: { value } })} />
         <TextField type="number" label="Chirie brută (lei)" value={form.grossRent} onChange={set('grossRent')} />
         <TextField select label="Plată" value={form.paymentFrequency} onChange={set('paymentFrequency')}>
           <MenuItem value="MONTHLY">Lunar</MenuItem>

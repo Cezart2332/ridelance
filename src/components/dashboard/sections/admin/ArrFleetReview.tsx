@@ -25,6 +25,7 @@ import {
 } from '../../../../services/onboarding.service'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import { PANEL_COMPAT_TOKENS as TOKENS, fade } from '../../../panel/tokens'
+import { DateField } from '../../../common/DateField'
 
 /** Statusurile procedurii, în ordine. „În completare” nu se setează de aici: e redeschiderea. */
 const STATUSES: { value: ArrFleetStatus; label: string }[] = [
@@ -281,22 +282,20 @@ export function ArrFleetReview({
             ))}
           </TextField>
           <TextField size="small" label="Număr (opțional)" value={docNumber} onChange={(e) => setDocNumber(e.target.value)} />
-          <TextField
+          <DateField
             size="small"
-            type="date"
+           
             label="Emis la (opțional)"
             value={issuedAt}
-            onChange={(e) => setIssuedAt(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(value) => setIssuedAt(value)}
           />
-          <TextField
+          <DateField
             size="small"
-            type="date"
+           
             label="Expiră la (opțional)"
             value={expiresAt}
-            onChange={(e) => setExpiresAt(e.target.value)}
+            onChange={(value) => setExpiresAt(value)}
             helperText={docType === 'TransportAuthorization' ? 'Implicit: 3 ani' : docType === 'CertifiedCopy' ? 'Implicit: 1 an' : undefined}
-            slotProps={{ inputLabel: { shrink: true } }}
           />
           <Button
             component="label"

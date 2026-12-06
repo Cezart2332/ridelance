@@ -27,6 +27,7 @@ import { formatValidity, parseAmount } from '../../format'
 import { ConfirmDialog, EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useNotify } from '../notify'
 import { errorMessage, useApi } from '../useApi'
+import { DateField } from '../../../../components/common/DateField'
 
 type FormValue = string | boolean
 
@@ -302,7 +303,7 @@ export function RuleTable<T extends Validity & { id: string }>({
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 0.5 }}>
             <Typography variant="body2">Regula rămâne în istoric și se aplică până la data aleasă, inclusiv.</Typography>
-            <TextField type="date" label="Valabil până la" value={closeDate} onChange={(event) => setCloseDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            <DateField label="Valabil până la" value={closeDate} onChange={(value) => setCloseDate(value)} />
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         </DialogContent>

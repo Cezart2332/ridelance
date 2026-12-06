@@ -2,7 +2,7 @@ import { LuExternalLink, LuRefreshCw, LuUpload } from 'react-icons/lu'
 
 import type { DeductibleExpense } from '../../../../services/expense.service'
 import { openDocument } from '../../../common/documentViewerBus'
-import { Button, Dialog, Field, FilePick, Input, Note, Segmented, Select, Spinner } from '../../pfa-ui'
+import { Button, DateInput, Dialog, Field, FilePick, Input, Note, Segmented, Select, Spinner } from '../../pfa-ui'
 import { useExpenseForm, type ExpensePayment } from './useExpenseForm'
 
 const PAYMENTS: ReadonlyArray<{ value: Exclude<ExpensePayment, ''>; label: string }> = [
@@ -92,7 +92,7 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
             </Field>
             <div className="p-fields">
               <Field label="Data documentului">
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                <DateInput aria-label="Data documentului" value={date} onChange={setDate} />
               </Field>
               <Field label="Număr">
                 <Input value={number} onChange={(e) => setNumber(e.target.value)} />
@@ -153,7 +153,7 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
             )}
             {payment && payment !== 'Unpaid' && (
               <Field label="Data plății">
-                <Input type="date" value={paidOn} disabled={payment === 'Bank'} onChange={(e) => setPaidOn(e.target.value)} />
+                <DateInput aria-label="Data plății" value={paidOn} disabled={payment === 'Bank'} onChange={setPaidOn} />
               </Field>
             )}
             {payment === 'Unpaid' && <Note tone="neutral">Intră în registre după ce o plătești.</Note>}

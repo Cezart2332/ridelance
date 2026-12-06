@@ -25,6 +25,7 @@ import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { downloadBlob, useApi } from '../useApi'
 import { exportName } from './exportName'
 import { ExportButtons } from './registerParts'
+import { DateField } from '../../../../components/common/DateField'
 
 type ItemAction = 'ADJUST' | 'REMOVE' | 'NOTE'
 
@@ -174,12 +175,11 @@ export function InventoryCard({ summary, year, onChanged }: DossierTabProps & { 
       >
         {starting && (
           <>
-            <TextField
-              type="date"
+            <DateField
+             
               label="Data inventarului"
               value={starting.date}
-              onChange={(event) => setStarting({ ...starting, date: event.target.value })}
-              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={(value) => setStarting({ ...starting, date: value })}
             />
             <TextField select label="Motiv" value={starting.reason} onChange={(event) => setStarting({ ...starting, reason: event.target.value as InventoryReason })}>
               {INVENTORY_REASONS.map((reason) => (

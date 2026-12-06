@@ -8,6 +8,7 @@ import { ReasonDialog } from '../components'
 import { downloadBlob, errorMessage, openBlob, useApi } from '../useApi'
 import { StatusPill } from './parts'
 import { HAIRLINE, INK, MUTED, VAT_STATUS_CELL } from './status'
+import { DateField } from '../../../../components/common/DateField'
 
 const DARK = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
 
@@ -185,12 +186,11 @@ function VatCodeDialog({ request, onClose, onSaved }: { request: VatRegistration
       }
     >
       <TextField label="Cod TVA" value={vatCode} onChange={(event) => setVatCode(event.target.value)} fullWidth />
-      <TextField
+      <DateField
         label="Valabil de la"
-        type="date"
+       
         value={validFrom}
-        onChange={(event) => setValidFrom(event.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={(value) => setValidFrom(value)}
         fullWidth
       />
       <Button variant="outlined" component="label">

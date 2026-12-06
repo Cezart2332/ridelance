@@ -33,7 +33,8 @@ test('PFAlone fără Open Banking vede opțiunea de cumpărat pe pagina băncii'
   await client(page, { status: 'Active', dashboardAccessGranted: true, plan: 'PfaAlone', canManageRegisters: true, includesOpenBanking: false, includesCashRegister: false })
   await page.goto('/app/dashboard/contabilitate/cont-bancar')
   await expect(page.getByText(/Opțiune PFAlone · \+49 lei/)).toBeVisible({ timeout: 45_000 })
-  await expect(page.getByRole('button', { name: 'Adaugă opțiunea' })).toBeVisible()
+  // Butonul duce la pagina abonamentelor: e un link.
+  await expect(page.getByRole('link', { name: 'Adaugă opțiunea' })).toBeVisible()
 })
 
 test('după luna gratuită, PFAlone alege: renunță și banca se deconectează', async ({ page }, info) => {
@@ -67,7 +68,8 @@ test('clientul își vede emailul operațional în profil, fără parolă', asyn
   await page.route(`${API}/pfa/mailbox`, route => route.fulfill({ json: { address: 'ana.ionescu@pfa.ridelance.ro' } }))
   await page.goto('/app/dashboard/profil')
   await expect(page.getByText('ana.ionescu@pfa.ridelance.ro')).toBeVisible({ timeout: 45_000 })
-  await expect(page.getByText('Accesul complet îți este predat la încheierea colaborării.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Email operațional', { exact: true })).toBeVisible()
+  await expect(page.getByText(/parol/i)).toHaveCount(0)
 })
 
 test('reînnoirea refuzată: clientul vede motivul, când reîncercăm și își păstrează accesul', async ({ page }, info) => {

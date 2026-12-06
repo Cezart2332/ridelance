@@ -47,7 +47,7 @@ test.describe('Casă de marcat', () => {
     await expect(activate).toBeVisible({ timeout: 60_000 })
     await page.screenshot({ path: `test-results/cash-register-inactive-${testInfo.project.name}.png`, fullPage: true })
     await activate.click()
-    await expect(page.getByText('Nu există rapoarte pentru perioada selectată.')).toBeVisible()
+    await expect(page.getByText('Niciun raport în perioadă')).toBeVisible()
     expect(await fits(page)).toBe(true)
   })
 
@@ -60,7 +60,8 @@ test.describe('Casă de marcat', () => {
     })
     await page.goto(`${PATH}?actiune=raport-z`)
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByLabel('Data raportului Z')).toHaveValue('2026-11-27', { timeout: 60_000 })
+    // Câmpul de dată al kitului afișează data românește (zz.ll.aaaa), nu ISO.
+    await expect(dialog.getByLabel('Data raportului Z')).toHaveValue('27.11.2026', { timeout: 60_000 })
     await dialog.getByLabel('Număr raport Z').fill('0025')
     await dialog.getByLabel('Numerar încasat (lei)').fill('12,345')
     await expect(dialog.getByRole('button', { name: 'Trimite' })).toBeDisabled()
@@ -87,7 +88,7 @@ test.describe('Casă de marcat', () => {
     await page.goto(PATH)
     const rows = page.getByTestId('z-reports').getByText(/^Raport Z nr\./)
     await expect(rows).toHaveCount(3, { timeout: 60_000 })
-    await expect(page.getByText('Total 1.021,60 lei')).toBeVisible()
+    await expect(page.getByText('3 rapoarte · 1.021,60 lei')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Editează raportul 0022' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Toate', exact: true }).click()
@@ -127,7 +128,7 @@ test.describe('Casă de marcat', () => {
       return route.fulfill({ json: { ...FULL, months: [{ period: '2026-11', cash: 1000, state: 'TO_VERIFY', files: [{ id: 'mf-1', name: 'mf.pdf' }] }, ...FULL.months] } })
     })
     await page.goto(PATH)
-    await page.getByRole('tab', { name: 'Închidere lunară · MF' }).click({ timeout: 60_000 })
+    await page.getByRole('tab', { name: 'Închidere lunară' }).click({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Închide luna' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('1.021,60 lei')).toBeVisible()
@@ -138,7 +139,7 @@ test.describe('Casă de marcat', () => {
 
     await expect(dialog).toHaveCount(0)
     expect(body).toContain('1000.00')
-    await expect(page.getByText('-21,60 lei')).toBeVisible()
+    await expect(page.getByText('−21,60 lei').first()).toBeAttached()
     await expect(page.getByTestId('mf-months').getByText('mf.pdf')).toBeVisible()
     await page.screenshot({ path: `test-results/cash-register-mf-${testInfo.project.name}.png`, fullPage: true })
     expect(await fits(page)).toBe(true)

@@ -10,6 +10,7 @@ import {
 import { parseAmount } from '../../format'
 import { LEDGER_TRANSACTION_TYPE_LABEL, PAYMENT_METHOD_LABEL } from '../../statusLabels'
 import type { LedgerFormValues } from './ledgerForm'
+import { DateField } from '../../../../components/common/DateField'
 
 /** Câmpurile unei tranzacții, pentru modificare, adăugare manuală și corecție controlată. */
 export function LedgerEntryForm({
@@ -27,7 +28,7 @@ export function LedgerEntryForm({
   return (
     <Stack spacing={2}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
-        <TextField type="date" label="Data" value={values.date} onChange={(event) => set('date', event.target.value)} slotProps={{ inputLabel: { shrink: true } }} fullWidth />
+        <DateField label="Data" value={values.date} onChange={(value) => set('date', value)} fullWidth />
         <TextField label="Document justificativ" value={values.documentLabel} onChange={(event) => set('documentLabel', event.target.value)} fullWidth />
       </Stack>
       <TextField label="Contrapartidă" value={values.counterparty} onChange={(event) => set('counterparty', event.target.value)} />

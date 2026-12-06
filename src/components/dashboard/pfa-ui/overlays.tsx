@@ -184,7 +184,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const seq = useRef(0)
   const push = useCallback((message: string, tone: ToastTone = 'info') => {
     const id = ++seq.current
-    setItems((current) => [...current.slice(-2), { id, message, tone }])
+    // Același mesaj, încă pe ecran, nu se dublează (de ex. un efect rulat de două ori).
+    setItems((current) => (current.some((item) => item.message === message && item.tone === tone) ? current : [...current.slice(-2), { id, message, tone }]))
     window.setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), 4200)
   }, [])
   return (
