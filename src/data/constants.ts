@@ -1,10 +1,7 @@
-import mol from '../assets/partners/mol.png'
 import asigurari from '../assets/partners/asigurari.png'
 import benefitEdenred from '../assets/partners/benefit_edenred.svg'
-import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
-import simplifi from '../assets/partners/simplifi.png'
-import smartfintech from '../assets/partners/smartfintech.png'
+import zeusService from '../assets/partners/zeus-service.png'
 import { sortByPartnerOrder } from './benefits'
 import checkSvg from '../assets/SVG/2- Regular/check-circle.svg'
 import starSvg from '../assets/SVG/2- Regular/star.svg'
@@ -29,14 +26,11 @@ export const navItems = [
  */
 export const partnerLogos: { slug: string; name: string; image: string; href?: string }[] =
   sortByPartnerOrder([
-    { slug: 'mol', name: 'MOL', image: mol },
     { slug: 'asigurari-ro', name: 'asigurari.ro', image: asigurari },
     { slug: 'bcr', name: 'BCR', image: '/logobcr.jpeg' },
     { slug: 'eldrive', name: 'eldrive', image: eldrive },
-    { slug: 'consulto', name: 'Consulto', image: consulto },
-    { slug: 'simplifi', name: 'Simplifi', image: simplifi },
     { slug: 'benefit-edenred', name: 'Benefit Edenred', image: benefitEdenred },
-    { slug: 'smart-fintech', name: 'Smart Fintech', image: smartfintech },
+    { slug: 'zeus-service', name: 'Zeus Service', image: zeusService },
   ])
 
 export const homeSec2 = [

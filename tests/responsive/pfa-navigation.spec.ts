@@ -586,30 +586,21 @@ test.describe('navigație PFA', () => {
     await expect(main.getByRole('button', { name: 'Șterge contul' })).toBeVisible()
   })
 
-  /** Partenerii cu material propriu au în Beneficii aceeași pagină ca pe site, nu doar logoul. */
-  test('beneficiile Consulto arată oferta completă', async ({ page }, testInfo) => {
+  /** Rămân doar partenerii care oferă ceva; Zeus Service e cel nou. */
+  test('Beneficiile arată doar partenerii activi, cu Zeus Service', async ({ page }, testInfo) => {
     await page.goto(`${ROOT}/beneficii`, { waitUntil: 'networkidle' })
     const main = page.getByRole('main')
 
-    await main.getByRole('tab', { name: 'Consulto' }).click()
-    await expect(main.getByRole('heading', { name: 'Mai simplu să îți deschizi și administrezi forma juridică.' })).toBeVisible()
-    await expect(main.getByText('Deschidere PFA gratuită', { exact: true })).toBeVisible()
-    await expect(main.getByText('Cluj-Napoca')).toBeVisible()
-    // Prețurile vechi, contrazise de materialul nou, nu mai apar.
-    await expect(main.getByText('−100 lei')).toHaveCount(0)
-    await page.screenshot({ path: `test-results/beneficii-consulto-${testInfo.project.name}.png`, fullPage: true })
-    await expect(main.getByRole('tab', { name: 'Constalaris' })).toHaveCount(0)
+    for (const gone of ['MOL', 'Consulto', 'Simplifi', 'Smart Fintech']) await expect(main.getByRole('tab', { name: gone })).toHaveCount(0)
+    await main.getByRole('tab', { name: 'Zeus Service' }).click()
+    await expect(main.getByText('Ce primești de la Zeus Service')).toBeVisible()
+    await expect(main.getByText('Case de marcat Daisy și Beko avizate ANAF')).toBeVisible()
+    await page.screenshot({ path: `test-results/beneficii-zeus-${testInfo.project.name}.png`, fullPage: true })
   })
 
-  test('MOL arată oferta RIDElance, eldrive are contact pe WhatsApp', async ({ page }, testInfo) => {
+  test('eldrive are contact pe WhatsApp', async ({ page }, testInfo) => {
     await page.goto(`${ROOT}/beneficii`, { waitUntil: 'networkidle' })
     const main = page.getByRole('main')
-
-    await main.getByRole('tab', { name: 'MOL' }).click()
-    await expect(main.getByText('Ce primești prin RIDElance')).toBeVisible()
-    await expect(main.getByText('Cashback între 11 și 20 bani/litru')).toBeVisible()
-    await expect(main.getByText('Gabriel Prunaru')).toBeVisible()
-    await page.screenshot({ path: `test-results/beneficii-mol-${testInfo.project.name}.png`, fullPage: true })
 
     await main.getByRole('tab', { name: 'eldrive' }).click()
     await expect(main.getByRole('link', { name: /Scrie pe WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/40785093336\?text=/)

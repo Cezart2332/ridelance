@@ -1,10 +1,7 @@
 import asigurari from '../assets/partners/asigurari.png'
 import benefitEdenred from '../assets/partners/benefit_edenred.svg'
-import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
-import mol from '../assets/partners/mol.png'
-import simplifi from '../assets/partners/simplifi.png'
-import smartfintech from '../assets/partners/smartfintech.png'
+import zeusService from '../assets/partners/zeus-service.png'
 
 /**
  * Beneficiile de partener, așa cum le vede un client în dashboard.
@@ -96,37 +93,6 @@ export const partnerBenefits: PartnerBenefit[] = [
     blocks: [],
   },
   {
-    slug: 'mol',
-    name: 'MOL',
-    image: mol,
-    tagline: 'Beneficiu partener · MOL România',
-    website: 'https://molromania.ro',
-    // Oferta se arată doar în dashboarduri — blocurile nu apar pe pagina publică de parteneri.
-    blocks: [
-      {
-        badge: 'Oferta MOL × RIDElance',
-        title: 'Ce primești prin RIDElance',
-        rows: [
-          { label: 'Carburant', value: 'Cashback între 11 și 20 bani/litru' },
-          { label: 'Combustibili eligibili', value: 'Benzină, motorină și GPL' },
-          { label: 'Spălătorii MOL', value: '20% cashback' },
-          { label: 'Card MOL', value: 'Card de flotă pentru PFA/SRL, comandat online și gratuit' },
-          { label: 'Administrare', value: 'Acces la platforma online MOL pentru solduri și cashback' },
-        ],
-      },
-      {
-        badge: 'Contact dedicat',
-        title: 'Oferta de partener RIDElance',
-        text: 'Discuți direct cu persoana din MOL care se ocupă de oferta pentru partenerii RIDElance.',
-        contact: {
-          name: 'Gabriel Prunaru',
-          email: 'gprunaru@molromania.ro',
-          phone: '+40 728 182 983',
-        },
-      },
-    ],
-  },
-  {
     slug: 'asigurari-ro',
     name: 'asigurari.ro',
     image: asigurari,
@@ -151,23 +117,6 @@ export const partnerBenefits: PartnerBenefit[] = [
         link: { label: 'Scrie-ne în Chat & Suport', href: 'section:support' },
       },
     ],
-  },
-  {
-    slug: 'consulto',
-    name: 'Consulto',
-    image: consulto,
-    tagline: 'Partener servicii juridice & ONRC · Consulto',
-    website: 'https://consulto.ro',
-    blocks: [],
-  },
-  {
-    slug: 'simplifi',
-    name: 'Simplifi',
-    image: simplifi,
-    tagline: 'Semnătură electronică calificată · Simplifi',
-    website: 'https://www.simplifi.ro',
-    // Conținutul vine din `data/partnerShowcases.ts`, ca pe pagina publică.
-    blocks: [],
   },
   {
     slug: 'eldrive',
@@ -204,12 +153,25 @@ export const partnerBenefits: PartnerBenefit[] = [
     blocks: [],
   },
   {
-    slug: 'smart-fintech',
-    name: 'Smart Fintech',
-    image: smartfintech,
-    tagline: 'Integrare Open Banking · Smart Accounts',
-    website: 'https://www.smartfintech.eu/smartaccounts',
-    blocks: [],
+    slug: 'zeus-service',
+    name: 'Zeus Service',
+    image: zeusService,
+    tagline: 'Case de marcat fiscale avizate ANAF, cu instalare, service și suport tehnic.',
+    website: 'https://www.zeusservice.ro',
+    intro:
+      'Zeus Service este importator și distribuitor de case de marcat fiscale. Dacă încasezi numerar de la pasageri, de la ei îți iei casa de marcat, gata configurată, cu service și suport tehnic.',
+    blocks: [
+      {
+        badge: 'Case de marcat',
+        title: 'Ce primești de la Zeus Service',
+        checks: [
+          'Case de marcat Daisy și Beko avizate ANAF',
+          'Aplicație Android gratuită pentru ridesharing, compatibilă cu toate casele Daisy',
+          'Echipamente livrate preconfigurate, cu instalare și instruire',
+          'Service și suport tehnic după punerea în funcțiune',
+        ],
+      },
+    ],
   },
 ]
 

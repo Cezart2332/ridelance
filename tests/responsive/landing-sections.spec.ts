@@ -36,19 +36,10 @@ test.describe('landing', () => {
 
   test('partenerii apar în ordinea din Beneficii', async ({ page }) => {
     const logos = page.getByText('Partenerii RIDElance', { exact: true }).first().locator('..').locator('img')
-    await expect(logos).toHaveCount(8)
+    await expect(logos).toHaveCount(5)
 
     const order = await logos.evaluateAll((els) => els.map((el) => el.getAttribute('alt')))
-    // Ordinea din Beneficii. ACE și Constalaris nu mai sunt parteneri; Smart Fintech și Benefit Edenred sunt noi.
-    expect(order).toEqual([
-      'BCR',
-      'MOL',
-      'asigurari.ro',
-      'Consulto',
-      'Simplifi',
-      'eldrive',
-      'Benefit Edenred',
-      'Smart Fintech',
-    ])
+    // Ordinea din Beneficii. Rămân doar partenerii care oferă ceva concret șoferilor sau firmei.
+    expect(order).toEqual(['BCR', 'asigurari.ro', 'eldrive', 'Benefit Edenred', 'Zeus Service'])
   })
 })

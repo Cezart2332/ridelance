@@ -21,7 +21,7 @@ const PAGES = [
   { path: '/fiscal', title: 'Calculator Fiscal • RIDElance', canonical: 'https://ridelance.ro/fiscal' },
   { path: '/contact', title: 'Contact • RIDElance', canonical: 'https://ridelance.ro/contact' },
   { path: '/parteneri', title: 'Parteneri • RIDElance', canonical: 'https://ridelance.ro/parteneri' },
-  { path: '/parteneri/mol', title: 'MOL — Parteneri • RIDElance', canonical: 'https://ridelance.ro/parteneri/mol' },
+  { path: '/parteneri/eldrive', title: 'eldrive — Parteneri • RIDElance', canonical: 'https://ridelance.ro/parteneri/eldrive' },
   { path: '/despre-ridelance', title: 'Despre Ridelance • RIDElance', canonical: 'https://ridelance.ro/despre-ridelance' },
   {
     path: '/termeni-si-conditii',

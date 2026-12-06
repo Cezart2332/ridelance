@@ -2,11 +2,8 @@
 // și nu pot rămâne în cache-ul browserului cu o versiune veche după o înlocuire.
 import asigurari from '../assets/partners/asigurari.png'
 import benefitEdenred from '../assets/partners/benefit_edenred.svg'
-import consulto from '../assets/partners/consulto.png'
 import eldrive from '../assets/partners/eldrive.png'
-import mol from '../assets/partners/mol.png'
-import simplifi from '../assets/partners/simplifi.png'
-import smartfintech from '../assets/partners/smartfintech.png'
+import zeusService from '../assets/partners/zeus-service.png'
 import { sortByPartnerOrder } from './benefits'
 
 export interface Partner {
@@ -69,29 +66,6 @@ const partnersUnordered: Partner[] = [
     website: 'https://www.asigurari.ro',
   },
   {
-    slug: 'mol',
-    name: 'MOL',
-    image: mol,
-    tagline: 'Beneficiu partener · MOL România',
-    description:
-      'MOL România este partener RIDElance și oferă beneficii dedicate comunității noastre. Prin acest parteneriat, șoferii și antreprenorii care fac parte din ecosistemul RIDElance pot beneficia de condiții avantajoase pentru alimentarea cu carburanți (benzină, motorină și GPL), precum și pentru utilizarea serviciilor de spălătorie auto din rețeaua MOL, la nivel național. Scopul acestui parteneriat este de a contribui la reducerea costurilor de operare și de a oferi avantaje reale celor care își desfășoară activitatea în domeniul transportului alternativ.',
-    website: 'https://molromania.ro',
-  },
-  {
-    slug: 'consulto',
-    name: 'Consulto',
-    image: consulto,
-    tagline: 'Partener servicii juridice & ONRC · Consulto',
-    website: 'https://consulto.ro',
-  },
-  {
-    slug: 'simplifi',
-    name: 'Simplifi',
-    image: simplifi,
-    tagline: 'Semnătură electronică calificată · Simplifi',
-    website: 'https://www.simplifi.ro',
-  },
-  {
     slug: 'benefit-edenred',
     name: 'Benefit Edenred',
     image: benefitEdenred,
@@ -108,11 +82,13 @@ const partnersUnordered: Partner[] = [
     website: 'https://eldrive.eu',
   },
   {
-    slug: 'smart-fintech',
-    name: 'Smart Fintech',
-    image: smartfintech,
-    tagline: 'Integrare Open Banking · Smart Accounts',
-    website: 'https://www.smartfintech.eu/smartaccounts',
+    slug: 'zeus-service',
+    name: 'Zeus Service',
+    image: zeusService,
+    tagline: 'Case de marcat fiscale avizate ANAF, cu instalare, service și suport tehnic.',
+    description:
+      'Zeus Service este importator și distribuitor de case de marcat fiscale și soluții fiscale complete în România. Pentru șoferii care încasează numerar, are case de marcat Daisy și Beko avizate ANAF, plus o aplicație Android gratuită pentru ridesharing care funcționează cu toate casele Daisy. Echipamentele vin configurate, iar tehnicienii Zeus se ocupă de instalare, instruire, service și suport tehnic.',
+    website: 'https://www.zeusservice.ro',
   },
 ]
 
