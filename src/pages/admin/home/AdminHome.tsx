@@ -208,7 +208,7 @@ export function AdminHome({ onOpenClient, onOpenTab }: { onOpenClient: (client: 
                 <Badge tone={openTasks ? 'warn' : undefined}>{openTasks}</Badge>
               </li>
               <li>
-                <button type="button" className="a-link" onClick={() => onOpenTab('masini', 'section=validare')}>
+                <button type="button" className="a-textlink" onClick={() => onOpenTab('masini', 'section=validare')}>
                   Anunțuri auto de validat
                 </button>
                 <Badge tone={data?.carStats.pendingReview ? 'warn' : undefined}>{data?.carStats.pendingReview ?? '—'}</Badge>

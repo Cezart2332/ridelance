@@ -93,7 +93,7 @@ export function TasksCard({ onOpenClient, onCount }: { onOpenClient: (userId: st
             return (
               <li key={task.id} data-testid="admin-task" className="a-task">
                 <div className="a-task__main">
-                  <button type="button" className="a-link" onClick={() => onOpenClient(task.pfaUserId)}>
+                  <button type="button" className="a-textlink" onClick={() => onOpenClient(task.pfaUserId)}>
                     {task.pfaName}
                   </button>
                   <div className="p-subtle p-small p-ellipsis">{[task.phone, task.email].filter(Boolean).join(' · ')}</div>

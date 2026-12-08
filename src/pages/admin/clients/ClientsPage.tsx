@@ -207,7 +207,7 @@ export function ClientsPage({ onOpen, onImpersonate, onNotify }: { onOpen: (clie
                       return (
                         <tr
                           key={client.id}
-                          className="a-row"
+                          className="a-tr"
                           tabIndex={0}
                           role="link"
                           aria-label={`Deschide fișa ${name}`}

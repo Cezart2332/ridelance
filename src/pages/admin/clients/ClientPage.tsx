@@ -106,7 +106,7 @@ function StepsCard({ steps, onOpen }: { steps: OnboardingStep[]; onOpen: () => v
       <div className="a-progress" aria-hidden>
         <span style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%` }} />
       </div>
-      <ol className="a-steps">
+      <ol className="a-steplist">
         {steps.map((step) => {
           const waiting = step.status === 'AwaitingValidation'
           const meta = STEP_ICON[step.status === 'Completed' ? 'completed' : waiting ? 'pending_admin' : step.status === 'Locked' ? 'locked' : 'x'] ?? { icon: LuCircleDashed, tone: 'accent' as Tone }
@@ -313,7 +313,7 @@ export function ClientPage({ client, onBack, onImpersonate }: { client: ClientSu
   return (
     <Page className="a-client">
       <header className="a-client__head">
-        <button type="button" className="a-back p-desktop-only" onClick={onBack} aria-label="Înapoi la clienți">
+        <button type="button" className="a-backbtn p-desktop-only" onClick={onBack} aria-label="Înapoi la clienți">
           <LuArrowLeft aria-hidden />
         </button>
         <span className="a-client__avatar" aria-hidden>

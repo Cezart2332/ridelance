@@ -146,7 +146,7 @@ export function SrlClientsView({ onNotify }: { onNotify: (message: string, tone?
                   const open = expanded === account.userId
                   return (
                     <Fragment key={account.userId}>
-                      <tr className="a-row" onClick={() => setExpanded(open ? null : account.userId)}>
+                      <tr className="a-tr" onClick={() => setExpanded(open ? null : account.userId)}>
                         <td>
                           <div className="a-person">
                             <span className="a-person__avatar a-person__avatar--square" aria-hidden>
