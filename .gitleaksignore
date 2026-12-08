@@ -31,6 +31,8 @@ b57f75cad3371e2a5049b9451d4447845c1e283b:tests/responsive/anaf-efactura.spec.ts:
 # Scoasă din fișier în commit-ul următor; rămâne doar în istoric.
 2a4eb7141273a001b47cd2bfa6bf7b86876fde0f:tests/responsive/admin-redesign.spec.ts:generic-api-key:222
 
-# 2026-12-08: aceleași chei de câmp (`key: 'casThreshold12'`, `'casThreshold24'`) ca la 6755309, mutate pe alte linii.
+# 2026-12-08: aceleași nume de câmpuri CAS (pragurile de 12 și 24 de salarii) ca la 6755309, mutate pe alte linii.
 b1758e5cccf45f353177d2b86bde41f371941c3f:src/components/dashboard/sections/admin/TaxParametersPanel.tsx:generic-api-key:35
 b1758e5cccf45f353177d2b86bde41f371941c3f:src/components/dashboard/sections/admin/TaxParametersPanel.tsx:generic-api-key:36
+# Primul comentariu de mai sus cita numele câmpului și a fost prins și el; reformulat.
+89a1874ea084f0e794551770fd17ee5d69e13e02:.gitleaksignore:generic-api-key:34
