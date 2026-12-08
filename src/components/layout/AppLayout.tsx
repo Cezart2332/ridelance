@@ -1,13 +1,9 @@
 import { Suspense, useState, useEffect } from 'react'
-import { AppBar, Box, Button, Container, Drawer, IconButton, Stack, Toolbar, useMediaQuery, Avatar } from '@mui/material'
-import { alpha, useTheme } from '@mui/material/styles'
-import { Link as RouterLink, useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom'
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import PersonRoundedIcon from '@mui/icons-material/PersonRounded'
-import { TOKENS } from '../../constants/tokens'
+import { Link, useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom'
+import { LuArrowRight, LuMenu, LuUser, LuX } from 'react-icons/lu'
+import { Button, IconButton, Sheet } from '../dashboard/pfa-ui'
 import { navItems } from '../../data/constants'
+import '../site/site.css'
 import logo from '../../assets/logo.svg'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeaderContext } from './siteHeader'
@@ -47,386 +43,125 @@ const CompanyPublicPage = lazyWithRetry(() => import('../../pages/CompanyPublicP
 export function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
-  const theme = useTheme()
-  const [isNavPinned, setIsNavPinned] = useState(false)
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   // Mini-site-ul unei firme își are bara lui (vezi `siteHeader`).
   const [headerHidden, setHeaderHidden] = useState(false)
-  const isMdUp = useMediaQuery(theme.breakpoints.up('md'))
   const { accessToken } = useAppSelector((s) => s.auth)
 
   useEffect(() => {
-    const onScroll = () => setIsNavPinned(window.scrollY > 10)
+    const onScroll = () => setPinned(window.scrollY > 10)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // Meniul de pe telefon se închide la orice schimbare de pagină.
+  const [menuPath, setMenuPath] = useState(location.pathname)
+  if (menuPath !== location.pathname) {
+    setMenuPath(location.pathname)
+    setMenuOpen(false)
+  }
+
   const goTo = (path: string) => {
-    setIsMobileMenuOpen(false)
+    setMenuOpen(false)
     navigate(path)
   }
 
+  const current = (path: string) => (location.pathname === path ? 'page' : undefined)
+
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        color: TOKENS.ink,
-        backgroundColor: TOKENS.surface,
-      }}
-    >
-      {/* ── Navigation ── */}
+    <div className="p-root s-site" data-theme="light">
       {!headerHidden && (
-      <AppBar
-        position="sticky"
-        elevation={0}
-        sx={{
-          top: 0,
-          backgroundColor: isNavPinned
-            ? 'rgba(255, 255, 255, 0.85)'
-            : 'rgba(255, 255, 255, 0.4)',
-          backdropFilter: 'blur(20px)',
-          borderBottom: `1px solid ${alpha(TOKENS.ink, 0.04)}`,
-          boxShadow: isNavPinned ? '0 8px 30px rgba(0,0,0,0.02)' : 'none',
-          transition: `all 0.3s ${TOKENS.easing}`,
-          zIndex: (t) => t.zIndex.appBar,
-        }}
-      >
-        <Container
-          maxWidth="xl"
-          disableGutters={!isMdUp}
-          sx={{ px: { xs: 2, md: 3 } }}
-        >
-          <Toolbar
-            disableGutters
-            sx={{ minHeight: { xs: 64, md: 72 }, gap: 2 }}
-          >
-            {/* Logo */}
-            <Box
-              component={RouterLink}
-              to="/"
-              aria-label="RIDElance — pagina principală"
-              onClick={() => setIsMobileMenuOpen(false)}
-              sx={{
-                border: 'none',
-                backgroundColor: 'transparent',
-                p: 0,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-              }}
-            >
-              <Box
-                component="img"
-                src={logo}
-                alt="Ridelance Logo"
-                sx={{ height: { xs: 34, md: 50 }, width: 'auto', display: 'block' }}
-              />
-            </Box>
+        <header className={pinned ? 's-header s-header--pinned' : 's-header'}>
+          <div className="s-container s-container--wide s-header__bar">
+            <Link to="/" className="s-header__logo" aria-label="RIDElance — pagina principală">
+              <img src={logo} alt="Ridelance Logo" width={150} height={38} />
+            </Link>
 
-            {/* Desktop Nav — linkuri reale (`<a href>`), ca un crawler să aibă ce urmări. */}
-            <Stack
-              component="nav"
-              aria-label="Meniul principal"
-              direction="row"
-              spacing={0.5}
-              sx={{
-                display: { xs: 'none', md: 'flex' },
-                flex: 1,
-                justifyContent: 'center',
-                flexWrap: 'wrap',
-                rowGap: 0.5,
-              }}
-            >
-              {navItems.map((item) => {
-                const isActive = location.pathname === item.path
-                return (
-                  <Button
-                    key={item.path}
-                    component={RouterLink}
-                    to={item.path}
-                    aria-current={isActive ? 'page' : undefined}
-                    sx={{
-                      color: isActive
-                        ? TOKENS.ink
-                        : alpha(TOKENS.ink, 0.65),
-                      minWidth: 'auto',
-                      px: 2,
-                      py: 1,
-                      position: 'relative',
-                      borderRadius: `${TOKENS.radius.sm}px`,
-                      fontSize: '0.85rem',
-                      fontWeight: isActive ? 700 : 500,
-                      letterSpacing: '0.01em',
-                      backgroundColor: 'transparent',
-                      transition: `all 0.2s ease`,
-                      '&::after': {
-                        content: '""',
-                        position: 'absolute',
-                        bottom: 6,
-                        left: '20%',
-                        right: '20%',
-                        height: 2,
-                        borderRadius: 1,
-                        backgroundColor: TOKENS.primaryStrong,
-                        transform: isActive ? 'scaleX(1)' : 'scaleX(0)',
-                        transition: 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
-                      },
-                      '&:hover': {
-                        color: TOKENS.ink,
-                        backgroundColor: alpha(TOKENS.ink, 0.03),
-                        '&::after': {
-                          transform: 'scaleX(1)',
-                        }
-                      },
-                    }}
-                  >
-                    {item.label}
+            {/* Linkuri reale (`<a href>`), ca un crawler să aibă ce urmări. */}
+            <nav className="s-nav" aria-label="Meniul principal">
+              {navItems.map((item) => (
+                <Link key={item.path} to={item.path} aria-current={current(item.path)}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="s-header__end s-header__desktop">
+              {accessToken ? (
+                <button type="button" className="s-avatar-btn" aria-label="Profilul meu" onClick={() => goTo('/app')}>
+                  <LuUser aria-hidden />
+                </button>
+              ) : (
+                <>
+                  <Button variant="ghost" onClick={() => goTo('/autentificare')}>
+                    Autentificare
                   </Button>
-                )
-              })}
-            </Stack>
+                  <Button variant="primary" size="lg" iconRight={LuArrowRight} onClick={() => goTo('/app')}>
+                    Începe acum
+                  </Button>
+                </>
+              )}
+            </div>
 
-            {/* Desktop CTA */}
-            {!accessToken ? (
-              <Button
-                variant="contained"
-                endIcon={<ArrowForwardRoundedIcon />}
-                onClick={() => goTo('/app')}
-                sx={{
-                  display: { xs: 'none', md: 'inline-flex' },
-                  px: 3,
-                  py: 1,
-                  color: '#fff',
-                  backgroundColor: TOKENS.primary,
-                  borderRadius: `${TOKENS.radius.md}px`,
-                  fontWeight: 700,
-                  boxShadow: 'none',
-                  '&:hover': {
-                    backgroundColor: TOKENS.primaryStrong,
-                    transform: 'translateY(-1px)',
-                  },
-                }}
-              >
-                Începe acum
-              </Button>
-            ) : (
-              <IconButton
-                onClick={() => goTo('/app')}
-                sx={{
-                  display: { xs: 'none', md: 'inline-flex' },
-                  p: 0,
-                  border: `2px solid ${alpha(TOKENS.primary, 0.25)}`,
-                  '&:hover': {
-                    borderColor: TOKENS.primary,
-                    transform: 'scale(1.05)',
-                  },
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <Avatar
-                  sx={{
-                    bgcolor: TOKENS.primary,
-                    color: '#fff',
-                    width: 40,
-                    height: 40,
-                  }}
-                >
-                  <PersonRoundedIcon />
-                </Avatar>
-              </IconButton>
-            )}
-
-            {/* Mobile Controls */}
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{
-                ml: 'auto',
-                display: { xs: 'flex', md: 'none' },
-                alignItems: 'center',
-              }}
-            >
-              {!accessToken ? (
-                <Button
-                  variant="contained"
-                  size="small"
-                  onClick={() => goTo('/demo')}
-                  sx={{
-                    px: 2,
-                    py: 0.6,
-                    minWidth: 'unset',
-                    color: '#fff',
-                    backgroundColor: TOKENS.primary,
-                    borderRadius: `${TOKENS.radius.md}px`,
-                    fontWeight: 700,
-                    fontSize: '0.75rem',
-                  }}
-                >
+            <div className="s-header__end s-header__mobile">
+              {accessToken ? (
+                <button type="button" className="s-avatar-btn" aria-label="Profilul meu" onClick={() => goTo('/app')}>
+                  <LuUser aria-hidden />
+                </button>
+              ) : (
+                <Button variant="primary" size="sm" onClick={() => goTo('/demo')}>
                   Dashboard
                 </Button>
-              ) : (
-                <IconButton
-                  onClick={() => goTo('/app')}
-                  sx={{
-                    p: 0,
-                    border: `2px solid ${alpha(TOKENS.primary, 0.25)}`,
-                    '&:hover': {
-                      borderColor: TOKENS.primary,
-                    },
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Avatar
-                    sx={{
-                      bgcolor: TOKENS.primary,
-                      color: '#fff',
-                      width: 32,
-                      height: 32,
-                    }}
-                  >
-                    <PersonRoundedIcon sx={{ fontSize: 18 }} />
-                  </Avatar>
-                </IconButton>
               )}
-              <IconButton
-                size="small"
-                aria-label="Deschide meniul"
-                onClick={() => setIsMobileMenuOpen(true)}
-                sx={{
-                  border: `1px solid ${TOKENS.border}`,
-                  color: TOKENS.primaryStrong,
-                  backgroundColor: alpha(TOKENS.paper, 0.8),
-                }}
-              >
-                <MenuRoundedIcon fontSize="small" />
-              </IconButton>
-            </Stack>
-          </Toolbar>
-        </Container>
-      </AppBar>
+              <IconButton icon={LuMenu} outline label="Deschide meniul" onClick={() => setMenuOpen(true)} />
+            </div>
+          </div>
+        </header>
       )}
 
-      {/* ── Mobile Drawer ── */}
-      <Drawer
-        anchor="right"
-        open={isMobileMenuOpen}
-        onClose={() => setIsMobileMenuOpen(false)}
-        slotProps={{
-          paper: {
-            sx: {
-              width: { xs: '85vw', sm: 340 },
-              p: 3,
-              backgroundColor: TOKENS.paper,
-            },
-          },
-        }}
-      >
-        <Stack spacing={2} sx={{ height: '100%' }}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <Box
-              component="img"
-              src={logo}
-              alt="Ridelance Logo"
-              sx={{ height: 38, width: 'auto', display: 'block' }}
-            />
-            <IconButton
-              aria-label="Inchide meniul"
-              onClick={() => setIsMobileMenuOpen(false)}
-              sx={{ color: TOKENS.ink }}
-            >
-              <CloseRoundedIcon />
-            </IconButton>
-          </Stack>
-
-          <Stack component="nav" aria-label="Meniul principal" spacing={0.5} sx={{ mt: 1 }}>
-            {navItems.map((item) => (
-              <Button
-                key={`mobile-${item.path}`}
-                component={RouterLink}
-                to={item.path}
-                onClick={() => setIsMobileMenuOpen(false)}
-                sx={{
-                  justifyContent: 'flex-start',
-                  px: 1.5,
-                  py: 1,
-                  borderRadius: `${TOKENS.radius.md}px`,
-                  color:
-                    location.pathname === item.path
-                      ? TOKENS.primaryStrong
-                      : alpha(TOKENS.ink, 0.85),
-                  backgroundColor:
-                    location.pathname === item.path
-                      ? alpha(TOKENS.primary, 0.1)
-                      : 'transparent',
-                  fontWeight: 650,
-                  fontSize: '0.95rem',
-                  '&:hover': {
-                    backgroundColor: alpha(TOKENS.primary, 0.06),
-                    color: TOKENS.primaryStrong,
-                  },
-                }}
-              >
-                {item.label}
-              </Button>
-            ))}
-            {accessToken && (
-              <Button
-                onClick={() => goTo('/app')}
-                sx={{
-                  justifyContent: 'flex-start',
-                  px: 1.5,
-                  py: 1,
-                  borderRadius: `${TOKENS.radius.md}px`,
-                  color: TOKENS.primaryStrong,
-                  fontWeight: 750,
-                  fontSize: '0.95rem',
-                  backgroundColor: alpha(TOKENS.primary, 0.05),
-                  '&:hover': {
-                    backgroundColor: alpha(TOKENS.primary, 0.1),
-                  },
-                }}
-              >
-                Profilul meu
-              </Button>
-            )}
-          </Stack>
-
-          <Button
-            variant="contained"
-            endIcon={<ArrowForwardRoundedIcon />}
-            onClick={() => goTo('/app')}
-            sx={{
-              mt: 'auto',
-              color: '#fff',
-              backgroundColor: TOKENS.primary,
-              borderRadius: `${TOKENS.radius.md}px`,
-              py: 1.2,
-              fontWeight: 700,
-              boxShadow: 'none',
-            }}
-          >
+      <Sheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        label="Meniul principal"
+        width={360}
+        head={
+          <div className="p-sheet__head">
+            <img src={logo} alt="Ridelance Logo" style={{ height: 32, width: 'auto' }} />
+            <IconButton icon={LuX} label="Inchide meniul" onClick={() => setMenuOpen(false)} />
+          </div>
+        }
+        footer={
+          <Button variant="primary" size="lg" block iconRight={LuArrowRight} onClick={() => goTo('/app')}>
             {accessToken ? 'Profilul meu' : 'Începe acum'}
           </Button>
-        </Stack>
-      </Drawer>
+        }
+      >
+        <nav className="s-menu" aria-label="Meniul principal">
+          {navItems.map((item) => (
+            <Link key={`mobile-${item.path}`} to={item.path} aria-current={current(item.path)} onClick={() => setMenuOpen(false)}>
+              {item.label}
+            </Link>
+          ))}
+          {!accessToken && (
+            <Link to="/autentificare" onClick={() => setMenuOpen(false)}>
+              Autentificare
+            </Link>
+          )}
+        </nav>
+      </Sheet>
 
       <ServicePaymentSuccessDialog />
 
-      {/* ── Main Content ── */}
-      <Box component="main" sx={{ flex: 1, position: 'relative' }}>
+      <main>
         {/*
           Cât se încarcă pagina, zona ei ține un ecran întreg. Cu indicatorul de 50vh al
           `RouteFallback`, subsolul apărea la jumătatea ecranului și sărea în jos când sosea pagina
           (CLS 0,42 pe o conexiune lentă).
         */}
         <SiteHeaderContext.Provider value={setHeaderHidden}>
-        <Suspense fallback={<Box sx={{ minHeight: '100vh' }}><RouteFallback /></Box>}>
+          <Suspense fallback={<div style={{ minHeight: '100vh' }}><RouteFallback /></div>}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/masini" element={<CarsPage />} />
@@ -464,12 +199,12 @@ export function AppLayout() {
             <Route path="/:companySlug/:slug" element={<VehicleDetailPage />} />
             <Route path="*" element={<ErrorPage code={404} embedded />} />
           </Routes>
-          <PrerenderHandoff />
-        </Suspense>
+            <PrerenderHandoff />
+          </Suspense>
         </SiteHeaderContext.Provider>
-      </Box>
+      </main>
 
       <SiteFooter />
-    </Box>
+    </div>
   )
 }

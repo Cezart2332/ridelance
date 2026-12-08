@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { ROUTES } from '../../constants/routes'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded'
+import { LuShieldCheck } from 'react-icons/lu'
 
 import { useAppSelector } from '../../store/hooks'
 import { authService } from '../../services/auth.service'
+import './shell/auth.css'
 
 /**
  * Floating warning shown while an admin is viewing another user's account.
@@ -34,63 +33,17 @@ export function ImpersonationBanner() {
   }
 
   return (
-    <Paper
-      elevation={8}
-      role="alert"
-      sx={{
-        position: 'fixed',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        bottom: { xs: 'calc(76px + var(--sab))', md: 20 },
-        zIndex: 2000,
-        px: { xs: 2, sm: 2.5 },
-        py: 1.25,
-        maxWidth: 'min(640px, calc(100vw - 24px))',
-        borderRadius: 999,
-        border: `1px solid ${alpha('#b45309', 0.35)}`,
-        bgcolor: '#fffbeb',
-        boxShadow: '0 12px 32px rgba(120, 53, 15, 0.25)',
-      }}
-    >
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-        <Box
-          sx={{
-            width: 34,
-            height: 34,
-            flexShrink: 0,
-            borderRadius: '50%',
-            display: 'grid',
-            placeItems: 'center',
-            color: '#b45309',
-            bgcolor: alpha('#f59e0b', 0.18),
-          }}
-        >
-          <AdminPanelSettingsRoundedIcon sx={{ fontSize: 20 }} />
-        </Box>
-        <Typography sx={{ color: '#78350f', fontWeight: 700, fontSize: '0.85rem', lineHeight: 1.35, minWidth: 0 }}>
-          Ești conectat ca admin și vizualizezi contul „{impersonation.targetName}”.
-          Orice modificare se face în numele acestui utilizator.
-        </Typography>
-        <Button
-          onClick={handleReturn}
-          disabled={returning}
-          variant="contained"
-          size="small"
-          sx={{
-            flexShrink: 0,
-            borderRadius: 999,
-            px: 2,
-            fontWeight: 800,
-            textTransform: 'none',
-            whiteSpace: 'nowrap',
-            bgcolor: '#b45309',
-            boxShadow: 'none',
-            '&:hover': { bgcolor: '#92400e', boxShadow: 'none' },
-          }}
-        >
-          {returning ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : 'Revino la admin'}
-        </Button>
-      </Stack>
-    </Paper>
+    <div role="alert" className="a-imp">
+      <span className="a-imp__icon">
+        <LuShieldCheck aria-hidden />
+      </span>
+      <p className="a-imp__text">
+        Ești conectat ca admin și vizualizezi contul „{impersonation.targetName}”.
+        Orice modificare se face în numele acestui utilizator.
+      </p>
+      <button type="button" onClick={handleReturn} disabled={returning} className="a-imp__btn">
+        {returning ? <span className="a-spin" style={{ width: 16, height: 16 }} aria-label="Se revine" /> : 'Revino la admin'}
+      </button>
+    </div>
   )
 }

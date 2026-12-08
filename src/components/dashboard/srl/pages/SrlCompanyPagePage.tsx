@@ -1,20 +1,5 @@
 import { useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Skeleton,
-  Stack,
-  Tab,
-  Tabs,
-  TextField,
-  Typography,
-  useMediaQuery,
-} from '@mui/material'
-import { Link as RouterLink } from 'react-router-dom'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
+import { LuCopy, LuExternalLink, LuSparkles } from 'react-icons/lu'
 
 import { SRL_PATHS } from '../../../../config/srlNavigation'
 import {
@@ -35,7 +20,7 @@ import {
   THEME_PRESETS,
 } from '../../../company/companyTheme'
 import { BLOCKABLE_SECTIONS, withoutBlockedSections } from '../../../company/sections'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
+import { Button, Field, Input, Note, Skeleton, Tabs, Textarea, useMediaQuery } from '../../pfa-ui'
 import { PageHeader, Panel, StatusChip } from '../../ui'
 import { useCompanyProfile } from '../useCompanyProfile'
 import { AiDescriptionDialog } from './companyPage/AiDescriptionDialog'
@@ -88,44 +73,35 @@ export function SrlCompanyPagePage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Skeleton variant="rounded" height={420} />
-      </Stack>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} r={12} />
+        <Skeleton h={420} r={12} />
+      </div>
     )
   }
 
   if (error) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error}</Note>
+      </div>
     )
   }
 
   // Fără profil salvat nu există slug, deci nici pagină publică de personalizat.
   if (!profile) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <PageHeader title="Pagina firmei" subtitle="Mini-site-ul public al firmei tale." />
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <PageHeader title="Pagina firmei" />
         <Panel>
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, mb: 2 }}>
-            Pagina publică apare după ce completezi datele firmei. Adresa ei se generează atunci și
-            rămâne aceeași chiar dacă schimbi denumirea.
-          </Typography>
-          <Button
-            component={RouterLink}
-            to={SRL_PATHS.profile}
-            variant="contained"
-            disableElevation
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
+          <p className="p-muted" style={{ margin: '0 0 16px' }}>
+            Pagina publică apare după ce completezi datele firmei.
+          </p>
+          <Button variant="primary" to={SRL_PATHS.profile}>
             Completează profilul
           </Button>
         </Panel>
-      </Stack>
+      </div>
     )
   }
 
@@ -156,7 +132,7 @@ function CompanyPageEditor({
   const [copied, setCopied] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
 
-  const splitLayout = useMediaQuery(`(min-width:${SPLIT_ROW}px)`)
+  const splitLayout = useMediaQuery(`(min-width: ${SPLIT_ROW}px)`)
 
   // Adresa scurtă, cea care se dă mai departe. `/f/{slug}` rămâne valabilă pentru linkurile vechi.
   const path = `/${profile.slug}`
@@ -235,113 +211,62 @@ function CompanyPageEditor({
   const preview = withoutBlockedSections(draftPreview, blocked)
 
   const editor = (
-    <Stack spacing={2.5}>
+    <div className="p-stack" style={{ gap: 20 }}>
       <Panel
         title="Adresa publică"
-        subtitle="Rămâne aceeași chiar dacă schimbi denumirea firmei."
         action={
-          <Stack direction="row" spacing={1}>
-            <Button
-              variant="outlined"
-              startIcon={<ContentCopyRoundedIcon />}
-              onClick={() => void copyLink()}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
+          <div className="p-row" style={{ gap: 8 }}>
+            <Button icon={LuCopy} onClick={() => void copyLink()}>
               {copied ? 'Link copiat' : 'Copiază link'}
             </Button>
-            <Button
-              variant="outlined"
-              endIcon={<OpenInNewRoundedIcon />}
-              href={publicUrl}
-              target="_blank"
-              rel="noopener"
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
+            <Button iconRight={LuExternalLink} href={publicUrl}>
               Deschide
             </Button>
-          </Stack>
+          </div>
         }
       >
-        <Typography
-          sx={{
-            fontFamily: 'monospace',
-            fontSize: '0.95rem',
-            fontWeight: 700,
-            color: DASHBOARD_TOKENS.accent,
-            wordBreak: 'break-all',
-          }}
-        >
-          {publicUrl}
-        </Typography>
+        <div className="p-cpurl">{publicUrl}</div>
       </Panel>
 
       <Panel dense>
-        <Tabs
-          value={tab}
-          onChange={(_, next: TabId) => setTab(next)}
-          variant="scrollable"
-          scrollButtons="auto"
-          sx={{
-            borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-            mb: 2.5,
-            '& .MuiTab-root': {
-              textTransform: 'none',
-              fontWeight: 700,
-              color: DASHBOARD_TOKENS.textMuted,
-              '&.Mui-selected': { color: DASHBOARD_TOKENS.accent },
-            },
-          }}
-        >
-          {TABS.map((entry) => (
-            <Tab key={entry.id} value={entry.id} label={entry.label} />
-          ))}
-        </Tabs>
+        <div className="p-cptabs">
+          <Tabs<TabId>
+            value={tab}
+            onChange={setTab}
+            label="Secțiunile editorului"
+            items={TABS.map((entry) => ({ value: entry.id, label: entry.label }))}
+          />
+        </div>
 
         {tab === 'identitate' && (
-          <Stack spacing={2.5}>
-            <TextField
-              label="Slogan"
-              placeholder="Mașini pregătite pentru ridesharing, predate în aceeași zi."
-              value={draft.tagline}
-              onChange={(event) => update({ tagline: event.target.value.slice(0, 160) })}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              helperText={`${draft.tagline.length}/160 — apare sub denumire, în antet.`}
-            />
+          <div className="p-stack" style={{ gap: 20 }}>
+            <Field label="Slogan" hint={`${draft.tagline.length}/160`}>
+              <Input
+                placeholder="Mașini pregătite pentru ridesharing, predate în aceeași zi."
+                value={draft.tagline}
+                onChange={(event) => update({ tagline: event.target.value.slice(0, 160) })}
+              />
+            </Field>
 
-            <TextField
-              label="Descriere publică"
-              value={draft.publicDescription}
-              onChange={(event) => update({ publicDescription: event.target.value.slice(0, 2048) })}
-              fullWidth
-              multiline
-              minRows={7}
-              size="small"
-              sx={dashboardInputSx}
-              helperText={`${draft.publicDescription.length}/2048 — secțiunea „Despre noi”. Golește-o și secțiunea dispare.`}
-            />
+            <Field label="Descriere publică" hint={`${draft.publicDescription.length}/2048`}>
+              <Textarea
+                value={draft.publicDescription}
+                onChange={(event) => update({ publicDescription: event.target.value.slice(0, 2048) })}
+                rows={7}
+              />
+            </Field>
 
-            <Box>
-              <Button
-                variant="outlined"
-                startIcon={<AutoAwesomeRoundedIcon />}
-                onClick={() => setAiOpen(true)}
-                sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-              >
+            <div>
+              <Button icon={LuSparkles} onClick={() => setAiOpen(true)}>
                 Scrie cu AI
               </Button>
-              <Typography sx={{ mt: 1, fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-                Pornește de la datele flotei tale și de la ce îi spui tu. Alegi varianta, o
-                corectezi, apoi salvezi.
-              </Typography>
-            </Box>
-          </Stack>
+            </div>
+          </div>
         )}
 
         {tab === 'aspect' && (
-          <Stack spacing={3}>
-            <Box>
+          <div className="p-stack" style={{ gap: 24 }}>
+            <div>
               <SubTitle>Fotografia principală</SubTitle>
               <CompanyCoverPanel
                 coverUrl={profile.coverImageUrl}
@@ -358,76 +283,46 @@ function CompanyPageEditor({
                   setSaved(false)
                 }}
               />
-            </Box>
+            </div>
 
-            <Box>
+            <div>
               <SubTitle>Pornește de la</SubTitle>
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+              <div className="p-row p-row--wrap" style={{ gap: 8 }}>
                 {THEME_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.id}
-                    onClick={() => update({ theme: preset.theme })}
-                    sx={{
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                      border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                      color: DASHBOARD_TOKENS.ink,
-                      px: 1.4,
-                      gap: 0.8,
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        width: 16,
-                        height: 16,
-                        borderRadius: '50%',
-                        bgcolor: preset.theme.accent,
-                        border: `2px solid ${preset.theme.background}`,
-                        boxShadow: `0 0 0 1px ${DASHBOARD_TOKENS.border}`,
-                      }}
+                  <Button key={preset.id} onClick={() => update({ theme: preset.theme })}>
+                    <span
+                      className="p-cpswatch"
+                      style={{ background: preset.theme.accent, borderColor: preset.theme.background }}
+                      aria-hidden
                     />
                     {preset.label}
                   </Button>
                 ))}
-              </Stack>
-              <Typography sx={{ mt: 1, fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-                Sunt puncte de pornire. După ce alegi una, fiecare culoare rămâne editabilă.
-              </Typography>
-            </Box>
+              </div>
+            </div>
 
-            <Box>
+            <div>
               <SubTitle>Culorile</SubTitle>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
-                  gap: 2,
-                }}
-              >
+              <div className="p-fields">
                 <ColorField
                   label="Accent"
-                  hint="Butoane, linkuri, etichete."
                   value={draft.theme.accent}
                   onChange={(accent) => update({ theme: { ...draft.theme, accent } })}
                   warning={warnContrast(draft.theme.accent, draft.theme.background, 'Accentul')}
                 />
                 <ColorField
                   label="Fundal"
-                  hint="Fundalul paginii."
                   value={draft.theme.background}
                   onChange={(background) => update({ theme: { ...draft.theme, background } })}
                 />
                 <ColorField
                   label="Text"
-                  hint="Titluri și paragrafe."
                   value={draft.theme.text}
                   onChange={(text) => update({ theme: { ...draft.theme, text } })}
                   warning={warnContrast(draft.theme.text, draft.theme.background, 'Textul')}
                 />
                 <ColorField
                   label="Suprafață"
-                  hint="Cartonașele și benzile."
                   value={draft.theme.surface}
                   onChange={(surface) => update({ theme: { ...draft.theme, surface } })}
                 />
@@ -439,33 +334,28 @@ function CompanyPageEditor({
                 />
                 <ColorField
                   label="Văl peste fotografie"
-                  hint="Ce se pune peste cover, ca titlul să rămână lizibil."
                   value={draft.theme.heroOverlay}
                   onChange={(heroOverlay) => update({ theme: { ...draft.theme, heroOverlay } })}
                 />
-              </Box>
+              </div>
 
-              <Box sx={{ mt: 2.5, maxWidth: 360 }}>
-                <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: DASHBOARD_TOKENS.ink, mb: 0.5 }}>
-                  Intensitatea vălului: {draft.theme.heroOverlayOpacity}%
-                </Typography>
-                <Box
-                  component="input"
+              <div className="p-cprange">
+                <label htmlFor="cp-overlay">Intensitatea vălului: {draft.theme.heroOverlayOpacity}%</label>
+                <input
+                  id="cp-overlay"
                   type="range"
                   min={0}
                   max={90}
                   value={draft.theme.heroOverlayOpacity}
-                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  onChange={(event) =>
                     update({
                       theme: { ...draft.theme, heroOverlayOpacity: Number(event.target.value) },
                     })
                   }
-                  aria-label="Intensitatea vălului peste fotografie"
-                  sx={{ width: '100%', accentColor: DASHBOARD_TOKENS.accent }}
                 />
-              </Box>
-            </Box>
-          </Stack>
+              </div>
+            </div>
+          </div>
         )}
 
         {tab === 'sectiuni' && (
@@ -476,99 +366,69 @@ function CompanyPageEditor({
           <PageLocationPanel pickup={draft.pickup} onChange={(pickup) => update({ pickup })} />
         )}
 
-        <Stack
-          direction="row"
-          spacing={1.5}
-          sx={{ mt: 3, pt: 2.5, borderTop: `1px solid ${DASHBOARD_TOKENS.border}`, alignItems: 'center' }}
-        >
+        <div className="p-cpsave">
           <Button
-            variant="contained"
-            disableElevation
+            variant="primary"
             disabled={saving || !dirty || invalidColor}
+            loading={saving}
             onClick={() => void save()}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
           >
             {/* Nu „Publică": butonul ăsta trimite o ciornă. A-l numi altfel ar fi promis ceva ce
                 nu se întâmplă până când nu se uită cineva peste pagină. */}
             {saving ? 'Se salvează…' : 'Salvează și trimite la verificare'}
           </Button>
-          {invalidColor && (
-            <StatusChip label="O culoare nu e validă" tone="warning" size="sm" outlined />
-          )}
+          {invalidColor && <StatusChip label="O culoare nu e validă" tone="warning" size="sm" outlined />}
           {saved && !dirty && (
             <StatusChip
-              label={
-                profile.pageModeration.status === 'Pending' ? 'Trimis la verificare' : 'Salvat'
-              }
+              label={profile.pageModeration.status === 'Pending' ? 'Trimis la verificare' : 'Salvat'}
               tone="active"
               size="sm"
               outlined
             />
           )}
-        </Stack>
+        </div>
 
         {saveError && (
-          <Alert
-            severity="error"
-            sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}
-          >
-            {saveError}
-          </Alert>
+          <div style={{ marginTop: 16 }}>
+            <Note tone="neg">{saveError}</Note>
+          </div>
         )}
       </Panel>
-    </Stack>
+    </div>
   )
 
   const previewPanel = (
-    <Panel
-      title="Cum arată"
-      subtitle="Exact componenta pe care o vede vizitatorul, cu modificările nesalvate."
-    >
-      <Box
-        sx={{
-          borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          overflow: 'hidden',
-          // Previzualizarea are propriul scroll: pagina firmei e lungă, iar panoul n-are voie să
-          // împingă butonul de salvare în afara ecranului.
-          maxHeight: splitLayout ? 'calc(100vh - 220px)' : 620,
-          overflowY: 'auto',
-        }}
+    <Panel title="Cum arată">
+      <div
+        className="p-cppreview"
+        // Previzualizarea are propriul scroll: pagina firmei e lungă, iar panoul n-are voie să
+        // împingă butonul de salvare în afara ecranului.
+        style={{ maxHeight: splitLayout ? 'calc(100vh - 220px)' : 620 }}
       >
         <CompanySite company={preview} preview />
-      </Box>
-      <Typography sx={{ mt: 1.5, fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-        Mașinile lipsesc din previzualizare — pe pagina reală apar sub „Flota”.
+      </div>
+      <p className="p-xs p-muted" style={{ margin: '12px 0 0' }}>
+        Mașinile apar pe pagina reală, sub „Flota”.
         {blocked.length > 0 &&
-          ` Secțiunile oprite de RIDElance (${blocked
+          ` Oprite de RIDElance: ${blocked
             .map((id) => BLOCKABLE_SECTIONS.find((section) => section.id === id)?.label ?? id)
-            .join(', ')}) lipsesc și ele, ca aici.`}
-      </Typography>
+            .join(', ')}.`}
+      </p>
     </Panel>
   )
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1600, mx: 'auto' }}>
-      <PageHeader
-        title="Pagina firmei"
-        subtitle="Mini-site-ul public al flotei. Datele de identitate și ce contacte se văd rămân în Profil."
-      />
+    <div className="p-stack" style={{ gap: 20, width: '100%', maxWidth: 1600, margin: '0 auto' }}>
+      <PageHeader title="Pagina firmei" />
 
       {/* Deasupra tuturor taburilor, nu într-unul: e valabilă pentru tot ce se editează dedesubt,
           iar cine intră să schimbe o culoare trebuie să afle din prima că salvarea nu publică. */}
       <PageModerationBanner moderation={profile.pageModeration} dirty={dirty} />
 
-      {splitLayout ? (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 2.5, alignItems: 'start' }}>
-          {editor}
-          {previewPanel}
-        </Box>
-      ) : (
-        <Stack spacing={2.5}>
-          {editor}
-          {previewPanel}
-        </Stack>
-      )}
+      <div className={splitLayout ? 'p-cpsplit' : 'p-stack'} style={splitLayout ? undefined : { gap: 20 }}>
+        {editor}
+        {previewPanel}
+      </div>
 
       <AiDescriptionDialog
         open={aiOpen}
@@ -586,18 +446,13 @@ function CompanyPageEditor({
           })
         }
       />
-    </Stack>
+    </div>
   )
 }
 
 function SubTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', color: DASHBOARD_TOKENS.ink, mb: 1.4 }}>
-      {children}
-    </Typography>
-  )
+  return <h3 className="p-cpsub">{children}</h3>
 }
-
 /**
  * Avertisment, nu blocaj.
  *

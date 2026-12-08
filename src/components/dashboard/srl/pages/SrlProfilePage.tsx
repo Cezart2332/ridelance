@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { Alert, Box, Button, InputAdornment, Skeleton, Stack, Switch, TextField, Typography } from '@mui/material'
-import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded'
-import { Link as RouterLink } from 'react-router-dom'
+import { LuBadgeCheck } from 'react-icons/lu'
 
 import { DEFAULT_COMPANY_THEME, EMPTY_PAGE_CONTENT } from '../../../company/companyTheme'
 import { SRL_PATHS } from '../../../../config/srlNavigation'
@@ -10,7 +8,7 @@ import { NotificationPreferencesPanel } from '../../sections/profile/Notificatio
 import { PrivacyPanel } from '../../sections/profile/PrivacyPanel'
 import { SecurityPanel } from '../../sections/profile/SecurityPanel'
 import { PhoneVerificationPanel } from '../../sections/profile/PhoneVerificationPanel'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
+import { Button, Field, Input, Note, Skeleton, Switch } from '../../pfa-ui'
 import { PageHeader, Panel, StatusChip } from '../../ui'
 import {
   companyService,
@@ -59,11 +57,11 @@ const IDENTITY_FIELDS: { key: TextField_; label: string }[] = [
   { key: 'website', label: 'Website' },
 ]
 
-const VISIBILITY_ROWS: { key: keyof PublicVisibility; label: string; hint: string }[] = [
-  { key: 'phone', label: 'Afișează telefonul', hint: 'Apare pe mini-site și pe anunțurile mașinilor.' },
-  { key: 'email', label: 'Afișează emailul', hint: 'Pentru cererile scrise.' },
-  { key: 'whatsapp', label: 'Buton WhatsApp', hint: 'Deschide conversația direct pe numărul de mai sus.' },
-  { key: 'location', label: 'Afișează locația', hint: 'Pinul de preluare de pe hartă.' },
+const VISIBILITY_ROWS: { key: keyof PublicVisibility; label: string }[] = [
+  { key: 'phone', label: 'Afișează telefonul' },
+  { key: 'email', label: 'Afișează emailul' },
+  { key: 'whatsapp', label: 'Buton WhatsApp' },
+  { key: 'location', label: 'Afișează locația' },
 ]
 
 /** Profilul gol al unui cont care încă nu a salvat nimic. */
@@ -107,21 +105,19 @@ export function SrlProfilePage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Skeleton variant="rounded" height={280} />
-        <Skeleton variant="rounded" height={320} />
-      </Stack>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} />
+        <Skeleton h={280} />
+        <Skeleton h={320} />
+      </div>
     )
   }
 
   if (error && !profile) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error}</Note>
+      </div>
     )
   }
 
@@ -200,34 +196,20 @@ export function SrlProfilePage() {
   }
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
       <PageHeader
         title="Profil firmă"
-        subtitle="Datele de identitate ale societății și ce anume din ele e public."
         actions={
           profile.isVerified ? (
-            <StatusChip
-              label="Flotă verificată"
-              tone="active"
-              outlined
-              icon={<VerifiedRoundedIcon sx={{ fontSize: 16 }} />}
-            />
+            <StatusChip label="Flotă verificată" tone="active" outlined icon={<LuBadgeCheck aria-hidden style={{ width: 16, height: 16 }} />} />
           ) : (
             <StatusChip label="Neverificată" tone="neutral" outlined />
           )
         }
       />
 
-      {saveError && (
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {saveError}
-        </Alert>
-      )}
-      {saved && (
-        <Alert severity="success" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          Datele firmei au fost salvate.
-        </Alert>
-      )}
+      {saveError && <Note tone="neg">{saveError}</Note>}
+      {saved && <Note tone="pos">Datele firmei au fost salvate.</Note>}
 
       <CompanyLogoPanel
         companyName={profile.legalName || 'Firma ta'}
@@ -245,109 +227,60 @@ export function SrlProfilePage() {
 
       <Panel
         title="Date societate"
-        subtitle="Intră automat în contracte, procese verbale și facturi."
         action={
-          <Button
-            variant="contained"
-            disableElevation
-            disabled={saving || draft === null}
-            onClick={() => void save()}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
-            {saving ? 'Se salvează…' : 'Salvează'}
+          <Button variant="primary" loading={saving} disabled={saving || draft === null} onClick={() => void save()}>
+            Salvează
           </Button>
         }
       >
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-            gap: 2,
-          }}
-        >
-          {IDENTITY_FIELDS.map((field) => (
-            <TextField
-              key={field.key}
-              label={field.label}
-              value={profile[field.key] ?? ''}
-              // Câmpul golit se trimite ca `null`, nu ca șir gol: „necompletat" și „completat cu
-              // nimic" ar ajunge altfel două stări diferite în baza de date.
-              onChange={(event) => update(field.key, event.target.value || null)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              helperText={field.key === 'cui' ? lookupNote ?? ' ' : undefined}
-              slotProps={
-                field.key === 'cui'
-                  ? {
-                      input: {
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <Button
-                              size="small"
-                              onClick={() => void fillFromAnaf(profile)}
-                              disabled={lookingUp || !(profile.cui ?? '').trim()}
-                              sx={{
-                                textTransform: 'none',
-                                fontWeight: 700,
-                                fontSize: '0.78rem',
-                                minWidth: 0,
-                                px: 1,
-                              }}
-                            >
-                              {lookingUp ? 'Caut…' : 'Din ANAF'}
-                            </Button>
-                          </InputAdornment>
-                        ),
-                      },
-                    }
-                  : undefined
-              }
-            />
-          ))}
-        </Box>
+        <div className="p-fields">
+          {IDENTITY_FIELDS.map((field) =>
+            field.key === 'cui' ? (
+              <Field key={field.key} label={field.label} hint={lookupNote ?? undefined}>
+                <div className="p-inputbtn">
+                  <Input value={profile.cui ?? ''} onChange={(event) => update('cui', event.target.value || null)} />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={lookingUp}
+                    onClick={() => void fillFromAnaf(profile)}
+                    disabled={lookingUp || !(profile.cui ?? '').trim()}
+                  >
+                    Din ANAF
+                  </Button>
+                </div>
+              </Field>
+            ) : (
+              <Field key={field.key} label={field.label}>
+                {/* Câmpul golit se trimite ca `null`, nu ca șir gol: „necompletat" și „completat cu
+                    nimic" ar ajunge altfel două stări diferite în baza de date. */}
+                <Input value={profile[field.key] ?? ''} onChange={(event) => update(field.key, event.target.value || null)} />
+              </Field>
+            ),
+          )}
+        </div>
       </Panel>
 
       <Panel
         title="Vizibilitate publică"
-        subtitle="Controlezi exact ce date de contact apar pe mini-site și pe anunțuri."
         action={
-          <Button
-            component={RouterLink}
-            to={SRL_PATHS.companyPage}
-            variant="outlined"
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
+          <Button to={SRL_PATHS.companyPage} variant="secondary">
             Editează pagina publică
           </Button>
         }
       >
-        <Stack divider={<Box sx={{ height: '1px', bgcolor: DASHBOARD_TOKENS.border }} />}>
+        <ul className="p-prefs">
           {VISIBILITY_ROWS.map((row) => (
-            <Stack
-              key={row.key}
-              direction="row"
-              spacing={2}
-              sx={{ alignItems: 'center', justifyContent: 'space-between', py: 1.4 }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', color: DASHBOARD_TOKENS.ink }}>
-                  {row.label}
-                </Typography>
-                <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted, mt: 0.2 }}>
-                  {row.hint}
-                </Typography>
-              </Box>
+            <li key={row.key}>
+              <span>{row.label}</span>
               <Switch
                 checked={profile.visibility[row.key]}
-                onChange={(event) =>
-                  update('visibility', { ...profile.visibility, [row.key]: event.target.checked })
-                }
-                slotProps={{ input: { "aria-label": row.label } }}
+                onChange={(checked) => update('visibility', { ...profile.visibility, [row.key]: checked })}
+                label={row.label}
               />
-            </Stack>
+            </li>
           ))}
-        </Stack>
+        </ul>
       </Panel>
 
       <SecurityPanel />
@@ -355,6 +288,6 @@ export function SrlProfilePage() {
       <NotificationPreferencesPanel />
       {/* Confidențialitatea stă la final, ca în Profilul PFA. */}
       <PrivacyPanel />
-    </Stack>
+    </div>
   )
 }

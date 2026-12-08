@@ -1,16 +1,9 @@
-import { Box, CircularProgress } from '@mui/material'
+import { Spinner } from '../dashboard/pfa-ui'
 
 export function RouteFallback() {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '50vh',
-      }}
-    >
-      <CircularProgress />
-    </Box>
+    <div style={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}>
+      <Spinner size="lg" />
+    </div>
   )
 }

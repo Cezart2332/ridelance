@@ -96,7 +96,7 @@ test.describe('marketplace', () => {
   test('ordinea afișată e cea primită de la server, neatinsă', async ({ page }) => {
     await page.goto('/masini', { waitUntil: 'networkidle' })
 
-    const titles = page.locator('.car-card-title')
+    const titles = page.locator('.s-car__title')
     await expect(titles).toHaveCount(3)
     // Fixture-ul e deliberat în altă ordine decât cea de preț: dacă frontendul ar re-sorta
     // local, „Ieftina" ar urca prima.

@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, GlobalStyles } from '@mui/material'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { MAPBOX_AVAILABLE, MAPBOX_STYLE, MAPBOX_TOKEN } from '../../lib/mapbox'
-import { TOKENS } from '../../constants/tokens'
 import { MapUnavailable } from '../cars/map/MapUnavailable'
-import { applyBrandTint, attachMapDiagnostics, createMap, mapContainerSx } from '../cars/map/mapRuntime'
-import { MAP_FRAME_SX } from './mapFrame'
+import { applyBrandTint, attachMapDiagnostics, createMap, MAP_CANVAS_CLASS } from '../cars/map/mapRuntime'
+import { MAP_FRAME_STYLE } from './mapFrame'
 import {
   PLATFORMS,
   type PlatformId,
@@ -281,53 +279,10 @@ export function CoverageMap({
   if (failure) return <MapUnavailable hint={failure} />
 
   return (
-    <Box
-      sx={{
-        ...MAP_FRAME_SX,
-        position: 'relative',
-        borderRadius: `${TOKENS.radius.xl}px`,
-        overflow: 'hidden',
-        border: `1px solid ${TOKENS.border}`,
-      }}
-    >
-      {/* Marker-ele și popupul sunt noduri DOM făcute de Mapbox, nu componente React, deci au
-          nevoie de CSS real. Stă lângă componenta care le creează, nu într-un fișier global. */}
-      <GlobalStyles
-        styles={{
-          '.coverage-marker': {
-            display: 'block',
-            padding: 0,
-            border: '2px solid rgba(255,255,255,0.9)',
-            borderRadius: '50%',
-            background: TOKENS.primary,
-            cursor: 'pointer',
-            boxShadow: '0 2px 10px rgba(0,0,0,0.45)',
-            transition: 'transform 140ms ease, background 140ms ease, opacity 140ms ease',
-          },
-          '.coverage-marker[data-size="sm"]': { width: 11, height: 11 },
-          '.coverage-marker[data-size="md"]': { width: 15, height: 15 },
-          '.coverage-marker[data-size="lg"]': { width: 21, height: 21 },
-          '.coverage-marker:hover': { transform: 'scale(1.25)' },
-          '.coverage-marker.is-dimmed': {
-            background: 'rgba(255,255,255,0.22)',
-            borderColor: 'rgba(255,255,255,0.35)',
-            opacity: 0.75,
-          },
-          '.coverage-marker.is-active': {
-            background: '#FFFFFF',
-            transform: 'scale(1.4)',
-            boxShadow: `0 0 0 6px ${TOKENS.primary}55`,
-          },
-          '.coverage-popup .mapboxgl-popup-content': {
-            padding: '10px 13px',
-            borderRadius: `${TOKENS.radius.lg}px`,
-            boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
-          },
-          '.coverage-popup .mapboxgl-popup-tip': { borderTopColor: '#fff' },
-        }}
-      />
-      <Box ref={containerRef} sx={mapContainerSx} />
-    </Box>
+    <div style={{ ...MAP_FRAME_STYLE, position: 'relative', overflow: 'hidden', border: '1px solid var(--line)' }}>
+      {/* Marker-ele și popupul sunt noduri DOM făcute de Mapbox; stilul lor e în `pfa.css`, sub `.coverage-*`. */}
+      <div ref={containerRef} className={MAP_CANVAS_CLASS} />
+    </div>
   )
 }
 
@@ -342,7 +297,7 @@ function popupContent(location: RidesharingLocation): HTMLElement {
 
   const title = document.createElement('div')
   title.textContent = location.name
-  title.style.cssText = `font-weight:800;font-size:0.9rem;color:${TOKENS.ink};white-space:nowrap;margin-bottom:7px`
+  title.style.cssText = `font-weight:800;font-size:0.9rem;color:#0e1726;white-space:nowrap;margin-bottom:7px`
   root.appendChild(title)
 
   const row = document.createElement('div')

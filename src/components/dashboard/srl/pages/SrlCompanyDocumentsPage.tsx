@@ -1,25 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  MenuItem,
-  Skeleton,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import UploadRoundedIcon from '@mui/icons-material/UploadRounded'
+import { LuDownload, LuUpload } from 'react-icons/lu'
 
 import { documentService, type DocumentSummary } from '../../../../services/document.service'
-import { DASHBOARD_TOKENS, dashboardInputSx, responsiveTableContainerSx } from '../../dashboardTheme'
+import { Button, Dialog, Field, IconButton, Note, Select, Skeleton } from '../../pfa-ui'
 import { PageHeader, Panel, StatCard, StatGrid, StatusChip } from '../../ui'
 import { DateField } from '../../../common/DateField'
 import { useQuickActionIntent } from '../../layout/useQuickActionIntent'
@@ -121,20 +104,18 @@ export function SrlCompanyDocumentsPage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Skeleton variant="rounded" height={300} />
-      </Stack>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} r={12} />
+        <Skeleton h={300} r={12} />
+      </div>
     )
   }
 
   if (error && !documents) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error}</Note>
+      </div>
     )
   }
 
@@ -147,28 +128,17 @@ export function SrlCompanyDocumentsPage() {
   const totalSize = items.reduce((sum, d) => sum + d.fileSize, 0)
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
       <PageHeader
         title="Documente societate"
-        subtitle="Actele firmei, cu alerte înainte de expirare."
         actions={
-          <Button
-            variant="contained"
-            disableElevation
-            startIcon={<UploadRoundedIcon />}
-            onClick={() => setDialogOpen(true)}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
+          <Button variant="primary" icon={LuUpload} onClick={() => setDialogOpen(true)}>
             Încarcă document
           </Button>
         }
       />
 
-      {error && (
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      )}
+      {error && <Note tone="neg">{error}</Note>}
 
       <StatGrid columns={3} mobileColumns={3}>
         <StatCard label="Documente stocate" value={String(items.length)} />
@@ -176,60 +146,46 @@ export function SrlCompanyDocumentsPage() {
         <StatCard label="Spațiu folosit" value={formatSize(totalSize)} />
       </StatGrid>
 
-      <Panel title="Dosarul firmei" subtitle="Certificate, autorizații și polițe.">
+      <Panel title="Dosarul firmei">
         {items.length === 0 ? (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 2 }}>
+          <p className="p-muted" style={{ margin: 0, padding: '16px 0' }}>
             Niciun document încărcat. Începe cu certificatul de înregistrare.
-          </Typography>
+          </p>
         ) : (
-          <Box sx={responsiveTableContainerSx}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
-              <Box component="thead">
-                <Box component="tr">
+          <div className="p-table-wrap">
+            <table className="p-table" style={{ minWidth: 640 }}>
+              <thead>
+                <tr>
                   {['Document', 'Tip', 'Încărcat', 'Expirare', ''].map((h, i) => (
-                    <Box component="th" key={h || i} sx={headSx}>
-                      {h}
-                    </Box>
+                    <th key={h || i}>{h}</th>
                   ))}
-                </Box>
-              </Box>
-              <Box component="tbody">
+                </tr>
+              </thead>
+              <tbody>
                 {items.map((doc) => (
-                  <Box component="tr" key={doc.id}>
-                    <Box component="td" sx={cellSx}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.86rem', color: DASHBOARD_TOKENS.ink }}>
-                        {doc.originalFileName}
-                      </Typography>
-                      <Typography sx={{ fontSize: '0.76rem', color: DASHBOARD_TOKENS.textSubtle }}>
-                        {formatSize(doc.fileSize)}
-                      </Typography>
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-                      {CATEGORY_LABELS.get(doc.category) ?? doc.category}
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.82rem' }}>
-                      {formatDate(doc.uploadedAtUtc)}
-                    </Box>
-                    <Box component="td" sx={cellSx}>
+                  <tr key={doc.id} style={{ verticalAlign: 'top' }}>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>{doc.originalFileName}</div>
+                      <div className="p-xs p-subtle">{formatSize(doc.fileSize)}</div>
+                    </td>
+                    <td className="p-muted">{CATEGORY_LABELS.get(doc.category) ?? doc.category}</td>
+                    <td>{formatDate(doc.uploadedAtUtc)}</td>
+                    <td>
                       <ExpiryChip expiresAtUtc={doc.expiresAtUtc ?? null} nowMs={nowMs} />
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, textAlign: 'right' }}>
-                      <Tooltip title="Descarcă">
-                        <IconButton
-                          size="small"
-                          aria-label={`Descarcă ${doc.originalFileName}`}
-                          onClick={() => void download(doc)}
-                          sx={{ color: DASHBOARD_TOKENS.textMuted }}
-                        >
-                          <DownloadRoundedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </Box>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <IconButton
+                        icon={LuDownload}
+                        size="sm"
+                        label={`Descarcă ${doc.originalFileName}`}
+                        onClick={() => void download(doc)}
+                      />
+                    </td>
+                  </tr>
                 ))}
-              </Box>
-            </Box>
-          </Box>
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
 
@@ -245,7 +201,7 @@ export function SrlCompanyDocumentsPage() {
           reload()
         }}
       />
-    </Stack>
+    </div>
   )
 }
 
@@ -298,101 +254,54 @@ function UploadDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>Încarcă document</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-              {error}
-            </Alert>
-          )}
-
-          <TextField
-            select
-            label="Tip document"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          >
-            {COMPANY_CATEGORIES.map((c) => (
-              <MenuItem key={c.value} value={c.value}>
-                {c.label}
-              </MenuItem>
-            ))}
-          </TextField>
-
-          {/* Data de expirare se cere doar acolo unde documentul chiar expiră. */}
-          {selected?.expires && (
-            <DateField
-              label="Expiră la"
-              value={expiresAt}
-              onChange={setExpiresAt}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              helperText="Primești alertă cu 30 de zile înainte."
-            />
-          )}
-
-          <Button
-            variant="outlined"
-            onClick={() => inputRef.current?.click()}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
-            {file ? file.name : 'Alege fișier'}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Încarcă document"
+      width={440}
+      onSubmit={() => void upload()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Renunță
           </Button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.webp"
-            hidden
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null)
-              e.target.value = ''
-            }}
-          />
+          <Button variant="primary" type="submit" disabled={uploading || !file} loading={uploading}>
+            {uploading ? 'Se încarcă…' : 'Încarcă'}
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 14 }}>
+        {error && <Note tone="neg">{error}</Note>}
 
-          {uploading && progress > 0 && (
-            <Typography sx={{ fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-              Se încarcă… {progress}%
-            </Typography>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
-          Renunță
+        <Field label="Tip document">
+          <Select
+            value={category}
+            onValueChange={setCategory}
+            aria-label="Tip document"
+            options={COMPANY_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+          />
+        </Field>
+
+        {/* Data de expirare se cere doar acolo unde documentul chiar expiră. */}
+        {selected?.expires && <DateField label="Expiră la" value={expiresAt} onChange={setExpiresAt} />}
+
+        <Button block icon={LuUpload} onClick={() => inputRef.current?.click()}>
+          {file ? file.name : 'Alege fișier'}
         </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          disabled={uploading || !file}
-          onClick={() => void upload()}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
-          {uploading ? 'Se încarcă…' : 'Încarcă'}
-        </Button>
-      </DialogActions>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".pdf,.png,.jpg,.jpeg,.webp"
+          hidden
+          onChange={(e) => {
+            setFile(e.target.files?.[0] ?? null)
+            e.target.value = ''
+          }}
+        />
+
+        {uploading && progress > 0 && <span className="p-small p-muted">Se încarcă… {progress}%</span>}
+      </div>
     </Dialog>
   )
-}
-
-const headSx = {
-  textAlign: 'left' as const,
-  py: 1,
-  px: 1.2,
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  color: DASHBOARD_TOKENS.textMuted,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-}
-
-const cellSx = {
-  py: 1.3,
-  px: 1.2,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-  verticalAlign: 'top' as const,
 }

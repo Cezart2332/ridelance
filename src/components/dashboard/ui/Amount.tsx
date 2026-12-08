@@ -1,6 +1,4 @@
-import { Box } from '@mui/material'
-import type { SxProps, Theme } from '@mui/material/styles'
-import { visuallyHidden } from '@mui/utils'
+import type { CSSProperties } from 'react'
 
 import { NUMERIC_TEXT, tabularNums } from './numeric'
 
@@ -25,19 +23,15 @@ interface AmountProps {
   /** Culoarea părții întregi. Zecimalele și unitatea rămân mereu secundare. */
   color?: string
   weight?: number
-  sx?: SxProps<Theme>
+  style?: CSSProperties
 }
 
 /**
- * Orice sumă afișată pe dashboard trece pe aici (spec §4.3). Rezolvă simultan trei lucruri
- * pe care fiecare card le rezolva altfel: formatarea ro-RO, alinierea pe grilă și ierarhia.
+ * Orice sumă afișată pe dashboard trece pe aici (spec §4.3): formatare ro-RO, aliniere pe grilă
+ * și ierarhie. Zecimalele la 60% din partea întreagă, unitatea la 50%, ambele secundare.
  *
- * Zecimalele se randează la 60% din partea întreagă, unitatea la 50%, ambele în
- * `text.secondary`. Ochiul citește ordinul de mărime instant, iar cardul respiră — e
- * detaliul care apropie cel mai mult de referință.
- *
- * Cifrele fragmentate în trei `<span>`-uri ar fi citite bucată cu bucată de un screen
- * reader, așa că partea vizibilă e `aria-hidden` și textul complet stă alături, ascuns.
+ * Partea vizibilă e `aria-hidden`, iar textul complet stă alături, ascuns — altfel un screen
+ * reader ar citi cifrele bucată cu bucată.
  */
 export function Amount({
   value,
@@ -46,7 +40,7 @@ export function Amount({
   decimals = 2,
   color = NUMERIC_TEXT.primary,
   weight = 600,
-  sx,
+  style,
 }: AmountProps) {
   const px = SIZE_PX[size]
 
@@ -69,58 +63,47 @@ export function Amount({
   const integer = decimalIndex === -1 ? join(0) : join(0, decimalIndex)
   const fraction = decimalIndex === -1 ? '' : join(decimalIndex)
 
-  // Minusul tipografic (U+2212) are lățimea unei cifre, deci coloana rămâne aliniată;
-  // hyphen-minus e mai scurt și trage rândul din grilă.
+  // Minusul tipografic (U+2212) are lățimea unei cifre, deci coloana rămâne aliniată.
   const sign = negative ? '−' : ''
   const spoken = `${sign}${integer}${fraction}${unit ? ` ${unit}` : ''}`
 
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'baseline', ...sx }}>
-      <Box
-        component="span"
+    <span className="p-d-amount" style={style}>
+      <span
         aria-hidden
-        sx={{
+        style={{
           ...tabularNums,
           fontSize: px,
           fontWeight: weight,
           lineHeight: 1.15,
           color,
-          // Cifrele mari au nevoie de strângere ca să nu pară rărite; sub 24px, aceeași
-          // valoare le-ar face să se atingă.
+          // Cifrele mari au nevoie de strângere; sub 24px aceeași valoare le-ar lipi.
           letterSpacing: px >= 24 ? '-0.02em' : undefined,
         }}
       >
         {sign}
         {integer}
         {fraction && (
-          <Box
-            component="span"
-            sx={{ fontSize: '0.6em', fontWeight: 500, color: NUMERIC_TEXT.secondary }}
-          >
-            {fraction}
-          </Box>
+          <span style={{ fontSize: '0.6em', fontWeight: 500, color: NUMERIC_TEXT.secondary }}>{fraction}</span>
         )}
-      </Box>
+      </span>
 
       {unit && (
-        <Box
-          component="span"
+        <span
           aria-hidden
-          sx={{
+          style={{
             ...tabularNums,
-            ml: '4px',
+            marginLeft: 4,
             fontSize: px * 0.5,
             fontWeight: 500,
             color: NUMERIC_TEXT.secondary,
           }}
         >
           {unit}
-        </Box>
+        </span>
       )}
 
-      <Box component="span" sx={visuallyHidden}>
-        {spoken}
-      </Box>
-    </Box>
+      <span className="p-sr">{spoken}</span>
+    </span>
   )
 }

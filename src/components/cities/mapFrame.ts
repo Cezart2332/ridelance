@@ -15,10 +15,11 @@
  * Stă în fișier propriu, nu lângă componentă, fiindcă o folosesc și harta, și scheletul ei de
  * încărcare — iar un fișier care exportă și componente, și constante, rupe fast refresh.
  */
-export const MAP_FRAME_SX = {
+export const MAP_FRAME_STYLE = {
   width: '100%',
   maxWidth: 'calc(70vh * 1.41)',
   aspectRatio: '1.41 / 1',
   minHeight: 260,
-  mx: 'auto',
+  marginInline: 'auto',
+  borderRadius: 18,
 } as const

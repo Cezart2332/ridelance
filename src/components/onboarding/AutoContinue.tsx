@@ -1,4 +1,3 @@
-import { Stack } from '@mui/material'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { AutoAdvanceFooter } from './micro/AutoAdvanceFooter'
@@ -16,7 +15,7 @@ interface AutoContinueProps {
   /** Ce mai lipsește, cât ecranul nu e gata. */
   reasons?: string[]
   delayMs?: number
-  /** Spațiul dintre câmpuri și footer, ca în restul paginii. */
+  /** Spațiul dintre câmpuri și footer, în unități de 8px. */
   spacing?: number
   /**
    * Buton „Continuă” în loc de trecerea singură — implicit, pentru că aici sunt formulare. `false`
@@ -60,8 +59,9 @@ export function AutoContinue({
   const countdown = ready && !disabled ? { delayMs, restartKey: key, paused: false } : null
 
   return (
-    <Stack
-      spacing={spacing}
+    <div
+      className="o-stack"
+      style={{ gap: spacing * 8 }}
       onKeyDown={handleKeyDown}
       // Faza de bubble, nu capture: în capture, React re-randa câmpul cu valoarea veche înainte ca
       // `onChange`-ul lui să apuce să citească tasta — și litera dispărea. Aici update-ul e în
@@ -78,6 +78,6 @@ export function AutoContinue({
         onStay={() => setStayedAt(key)}
         manual={manual}
       />
-    </Stack>
+    </div>
   )
 }

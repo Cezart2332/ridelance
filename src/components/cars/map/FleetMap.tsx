@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Box, GlobalStyles } from '@mui/material'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAPBOX_AVAILABLE, MAPBOX_STYLE, MAPBOX_TOKEN } from '../../../lib/mapbox'
-import { alpha } from '@mui/material/styles'
 
-import { TOKENS } from '../../../constants/tokens'
 import { spreadOffsets } from './spreadOverlapping'
 import { MapUnavailable } from './MapUnavailable'
 import { CarMapCard } from './CarMapCard'
-import { applyBrandTint, attachMapDiagnostics, createMap, mapContainerSx } from './mapRuntime'
+import { applyBrandTint, attachMapDiagnostics, createMap, MAP_CANVAS_CLASS } from './mapRuntime'
 
 /**
  * Harta flotei, cu un pin per mașină.
@@ -260,90 +257,18 @@ export function FleetMap({ points, activeId, onSelect, onBoundsSearch, height = 
   }
 
   return (
-    <Box sx={{ position: 'relative', height, minHeight: 260, borderRadius: `${TOKENS.radius.lg}px`, overflow: 'hidden' }}>
-      {/* Marker-ele sunt noduri DOM create de Mapbox, nu componente React, deci au nevoie de CSS
-          real. Stă aici, lângă componenta care le creează, nu într-un fișier global orfan. */}
-      <GlobalStyles
-        styles={{
-          '.fleet-marker': {
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '6px 10px',
-            border: `1px solid ${TOKENS.border}`,
-            borderRadius: 999,
-            background: '#FFFFFF',
-            color: TOKENS.ink,
-            font: '700 0.78rem/1 inherit',
-            cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(0,0,0,0.35)',
-            transition: 'transform 140ms ease, box-shadow 140ms ease',
-            whiteSpace: 'nowrap',
-          },
-          '.fleet-marker:hover': { transform: 'translateY(-2px)', zIndex: 3 },
-          /*
-           * Pinurile desfăcute dintr-un loc comun.
-           *
-           * Inelul subțire spune că pastila a fost mutată din locul ei exact — altfel evantaiul
-           * s-ar citi ca mașini aflate în locuri diferite, adică fix minciuna pe care o repară.
-           */
-          '.fleet-marker[data-spread="true"]': {
-            boxShadow: `0 0 0 2px ${TOKENS.paper}, 0 0 0 3px ${alpha(TOKENS.primary, 0.55)}, 0 4px 14px rgba(0,0,0,0.35)`,
-          },
-          // Pe fondul întunecat, starea activă nu mai poate fi ink: ar fi însemnat să stingem
-          // pinul selectat în hartă. Trece pe albastrul brandului, singura culoare din paletă
-          // care iese și din negru, și din albul celorlalte pastile.
-          '.fleet-marker.is-active': {
-            background: TOKENS.primary,
-            color: TOKENS.ink,
-            borderColor: TOKENS.primaryStrong,
-            transform: 'translateY(-2px) scale(1.04)',
-            boxShadow: '0 8px 22px rgba(0,0,0,0.45)',
-          },
-          '.fleet-marker__dot': {
-            width: 7,
-            height: 7,
-            borderRadius: '50%',
-            background: TOKENS.textSubtle,
-            flexShrink: 0,
-          },
-          // Verdele apare o singură dată, ca semnal de disponibilitate — restul pastilei e neutru.
-          '.fleet-marker__dot.is-available': { background: '#16A34A' },
-          // Popup-ul devine ramă pentru card: Mapbox îi dă padding și colțuri proprii, care ar
-          // fi apărut ca un chenar alb în jurul pozei care merge până la margine.
-          '.fleet-popup .mapboxgl-popup-content': {
-            padding: 0,
-            borderRadius: `${TOKENS.radius.xl}px`,
-            overflow: 'hidden',
-            boxShadow: '0 12px 34px rgba(16,24,40,0.22)',
-            font: 'inherit',
-          },
-          '.fleet-popup .mapboxgl-popup-close-button': {
-            width: 26,
-            height: 26,
-            top: 6,
-            right: 6,
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.92)',
-            color: TOKENS.ink,
-            font: '700 1rem/1 inherit',
-            boxShadow: '0 2px 8px rgba(16,24,40,0.18)',
-          },
-          '.fleet-popup .mapboxgl-popup-close-button:hover': { background: '#FFFFFF' },
-          '.fleet-popup .mapboxgl-popup-tip': { borderTopColor: TOKENS.paper, borderBottomColor: TOKENS.paper },
-        }}
-      />
-
-      <Box ref={containerRef} sx={mapContainerSx} />
+    <div style={{ position: 'relative', height, minHeight: 260, borderRadius: 14, overflow: 'hidden' }}>
+      {/* Marker-ele sunt noduri DOM create de Mapbox; stilul lor e în `pfa.css`, sub `.fleet-*`. */}
+      <div ref={containerRef} className={MAP_CANVAS_CLASS} />
 
       {/* Cardul trăiește în arborele React, dar e randat în nodul pe care îl ține Mapbox. Un
           `createRoot` separat ar fi rupt contextul: cardul are nevoie de router pentru link. */}
       {openPoint && createPortal(<CarMapCard point={openPoint} />, popupHost)}
 
       {onBoundsSearch && (
-        <Box
-          component="button"
+        <button
           type="button"
+          className="fleet-search"
           ref={searchButtonRef}
           onClick={() => {
             const map = mapRef.current
@@ -358,32 +283,11 @@ export function FleetMap({ points, activeId, onSelect, onBoundsSearch, height = 
             })
             if (searchButtonRef.current) searchButtonRef.current.style.display = 'none'
           }}
-          sx={{
-            display: 'none',
-            position: 'absolute',
-            top: 12,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 2,
-            alignItems: 'center',
-            gap: 0.6,
-            px: 1.6,
-            py: 0.9,
-            border: 'none',
-            borderRadius: `${TOKENS.radius.full}px`,
-            // Alb pe hartă întunecată, nu ink pe ink.
-            bgcolor: TOKENS.paper,
-            color: TOKENS.ink,
-            fontSize: '0.82rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 6px 18px rgba(0,0,0,0.4)',
-          }}
         >
           Caută în această zonă
-        </Box>
+        </button>
       )}
-    </Box>
+    </div>
   )
 }
 

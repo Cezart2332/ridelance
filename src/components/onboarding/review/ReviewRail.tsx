@@ -1,9 +1,6 @@
-import { Box, Link, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
 import { SUPPORT_EMAIL } from '../dialogs/SupportEmailDialog'
-import { displaySx } from '../onboardingTheme'
-import { SHELL } from '../shellTokens'
 import { useOnboardingSupport } from '../supportContext'
 import { REVIEW_HOURS, type ReviewMode } from './reviewModel'
 
@@ -15,49 +12,30 @@ export function ReviewRail({ mode, eta }: { mode: ReviewMode; eta: string | null
   const support = useOnboardingSupport()
 
   return (
-    <Stack spacing={2}>
+    <div className="o-rrail">
       {mode === 'pending' && eta && (
         <Card label="Durata verificării">
-          <Typography sx={{ ...displaySx, fontSize: 26, fontWeight: 700, lineHeight: 1.2, color: SHELL.text.primary }}>
-            {eta}
-          </Typography>
+          <span className="o-review__eta">{eta}</span>
         </Card>
       )}
 
       <Card label="Program onboarding">
-        <Typography sx={{ fontSize: 14, fontWeight: 600, color: SHELL.text.primary }}>{REVIEW_HOURS.days}</Typography>
-        <Typography sx={{ ...SHELL.tabular, ...displaySx, fontSize: 20, fontWeight: 700, lineHeight: 1.3, color: SHELL.text.primary }}>
-          {REVIEW_HOURS.time}
-        </Typography>
-        {/* Dialogul de email pune pasul și numărul dosarului în mesaj. Pe telefon adresa e deja în
-            subsolul paginii, deci aici ar fi apărut a doua oară. */}
-        <Link
-          component="button"
-          type="button"
-          onClick={support.openEmail}
-          underline="hover"
-          sx={{ display: { xs: 'none', md: 'inline-block' }, mt: 1.5, fontSize: 13, fontWeight: 600, color: SHELL.brand }}
-        >
+        <span className="o-review__days">{REVIEW_HOURS.days}</span>
+        <span className="o-review__time">{REVIEW_HOURS.time}</span>
+        {/* Pe telefon adresa e deja în subsolul paginii, deci aici ar fi apărut a doua oară. */}
+        <button type="button" onClick={support.openEmail} className="o-review__mail">
           {SUPPORT_EMAIL}
-        </Link>
+        </button>
       </Card>
-    </Stack>
+    </div>
   )
 }
 
 function Card({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Box
-      sx={{
-        p: 2,
-        borderRadius: `${SHELL.radius.card}px`,
-        border: `1px solid ${SHELL.border.subtle}`,
-        backgroundColor: SHELL.bg.surface,
-        boxShadow: SHELL.shadow.card,
-      }}
-    >
-      <Typography sx={{ fontSize: 12, fontWeight: 600, color: SHELL.text.secondary, mb: 0.75 }}>{label}</Typography>
+    <div className="o-rcard">
+      <span className="o-review__label">{label}</span>
       {children}
-    </Box>
+    </div>
   )
 }

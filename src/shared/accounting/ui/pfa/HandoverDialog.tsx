@@ -1,14 +1,4 @@
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material'
-
+import { Button, Dialog } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { PfaAccountingSummary } from '../../api/types'
 import { JobProgress } from '../month/JobProgress'
@@ -56,34 +46,33 @@ export function HandoverDialog({ summary, onClose }: { summary: PfaAccountingSum
     })
 
   return (
-    <Dialog open onClose={jobs.running ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Dosar de predare · {summary.name}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          <Typography variant="body2">Arhiva conține registrele, ledger-ul, documentele originale și declarațiile cu recipise:</Typography>
-          <Box
-            component="pre"
-            sx={{ m: 0, p: 2, bgcolor: 'action.hover', border: 1, borderColor: 'divider', borderRadius: 1, overflowX: 'auto', typography: 'caption', fontFamily: 'ui-monospace, Consolas, monospace' }}
-          >
-            {handoverTree(summary.cui, year, true)}
-          </Box>
-          {job && <JobProgress job={job} onClose={() => undefined} />}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={jobs.running}>
-          Închide
-        </Button>
-        {done ? (
-          <Button variant="contained" onClick={download} disabled={busy !== null}>
-            Descarcă arhiva
+    <Dialog
+      open
+      onClose={jobs.running ? () => undefined : onClose}
+      title={`Dosar de predare · ${summary.name}`}
+      width={600}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={jobs.running}>
+            Închide
           </Button>
-        ) : (
-          <Button variant="contained" disabled={jobs.running} onClick={() => jobs.start(() => accountingApi.pfas.createHandoverPackage(summary.id))}>
-            {jobs.running ? 'Se generează…' : 'Generează dosarul'}
-          </Button>
-        )}
-      </DialogActions>
+          {done ? (
+            <Button variant="primary" onClick={download} disabled={busy !== null}>
+              Descarcă arhiva
+            </Button>
+          ) : (
+            <Button variant="primary" loading={jobs.running} onClick={() => jobs.start(() => accountingApi.pfas.createHandoverPackage(summary.id))}>
+              Generează dosarul
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="ac-stack">
+        <p className="ac-text">Arhiva conține registrele, ledger-ul, documentele originale și declarațiile cu recipise:</p>
+        <pre className="ac-pre">{handoverTree(summary.cui, year, true)}</pre>
+        {job && <JobProgress job={job} onClose={() => undefined} />}
+      </div>
     </Dialog>
   )
 }

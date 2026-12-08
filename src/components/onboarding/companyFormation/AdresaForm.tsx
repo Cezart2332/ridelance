@@ -1,9 +1,8 @@
-import { Box, MenuItem, TextField } from '@mui/material'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { COUNTIES, canonicalCounty } from '../../../data/counties'
 import { companyFormationService, type Adresa } from '../../../services/companyFormation.service'
-import { inputSx } from '../onboardingTheme'
+import { Field, Input, Select } from '../../dashboard/pfa-ui'
 
 interface AdresaFormProps {
   value: Adresa
@@ -96,78 +95,70 @@ export function AdresaForm({ value, onChange, onBlur, disabled }: AdresaFormProp
     onBlur()
   }, [value.codPostal, value.judet, onBlur])
 
-  const field = (
-    key: keyof Adresa,
-    label: string,
-    autoComplete?: string,
-  ) => (
-    <TextField
-      label={label}
-      value={value[key] ?? ''}
-      onChange={(e) => set(key)(e.target.value)}
-      onBlur={onBlur}
-      disabled={disabled}
-      autoComplete={autoComplete}
-      sx={inputSx}
-      fullWidth
-    />
+  const uid = useId()
+
+  const field = (key: keyof Adresa, label: string, autoComplete?: string) => (
+    <Field label={label} htmlFor={`${uid}-${key}`}>
+      <Input
+        id={`${uid}-${key}`}
+        value={value[key] ?? ''}
+        onChange={(e) => set(key)(e.target.value)}
+        onBlur={onBlur}
+        disabled={disabled}
+        autoComplete={autoComplete}
+      />
+    </Field>
   )
 
   const postalCode = value.codPostal ?? ''
   // Cât timp se tastează, un cod incomplet e normal. Se semnalează doar ce e clar greșit.
-  const postalCodeInvalid =
-    postalCode.length > 0 && postalCode.length < POSTAL_CODE_LENGTH && !disabled
+  const postalCodeInvalid = postalCode.length > 0 && postalCode.length < POSTAL_CODE_LENGTH && !disabled
 
   return (
-    <Box sx={{ display: 'grid', gap: 1.5 }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-        <TextField
-          select
-          label="Județ"
-          value={county ?? ''}
-          onChange={(e) => set('judet')(e.target.value)}
-          onBlur={onBlur}
-          disabled={disabled}
-          autoComplete="address-level1"
-          sx={inputSx}
-          fullWidth
-        >
-          {COUNTIES.map((c) => (
-            <MenuItem key={c} value={c}>
-              {c}
-            </MenuItem>
-          ))}
-        </TextField>
+    <div className="o-grid">
+      <div className="o-grid o-grid--2">
+        <Field label="Județ" htmlFor={`${uid}-judet`}>
+          <div onBlur={onBlur}>
+            <Select
+              id={`${uid}-judet`}
+              value={county ?? ''}
+              onValueChange={set('judet')}
+              disabled={disabled}
+              placeholder="Alege județul"
+              options={COUNTIES.map((c) => ({ value: c, label: c }))}
+            />
+          </div>
+        </Field>
         {field('localitate', 'Localitate', 'address-level2')}
-      </Box>
+      </div>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: 1.5 }}>
+      <div className="o-grid o-grid--21">
         {field('strada', 'Stradă', 'address-line1')}
         {field('numar', 'Număr', 'address-line2')}
-      </Box>
+      </div>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: 1.5 }}>
+      <div className="o-grid o-grid--4">
         {field('bloc', 'Bloc')}
         {field('scara', 'Scara')}
         {field('etaj', 'Etaj')}
         {field('apartament', 'Apartament')}
-      </Box>
+      </div>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-        <TextField
-          label="Cod poștal"
-          value={postalCode}
-          onChange={(e) => set('codPostal')(e.target.value.replace(/\D/g, '').slice(0, POSTAL_CODE_LENGTH))}
-          onBlur={onBlur}
-          disabled={disabled}
-          autoComplete="postal-code"
-          error={postalCodeInvalid}
-          helperText={postalCodeInvalid ? 'Codul poștal are exact șase cifre.' : undefined}
-          sx={inputSx}
-          fullWidth
-          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: POSTAL_CODE_LENGTH } }}
-        />
-      </Box>
-    </Box>
+      <div className="o-grid o-grid--2">
+        <Field label="Cod poștal" htmlFor={`${uid}-cod`} error={postalCodeInvalid ? 'Codul poștal are exact șase cifre.' : undefined}>
+          <Input
+            id={`${uid}-cod`}
+            value={postalCode}
+            onChange={(e) => set('codPostal')(e.target.value.replace(/\D/g, '').slice(0, POSTAL_CODE_LENGTH))}
+            onBlur={onBlur}
+            disabled={disabled}
+            autoComplete="postal-code"
+            inputMode="numeric"
+            maxLength={POSTAL_CODE_LENGTH}
+            aria-invalid={postalCodeInvalid || undefined}
+          />
+        </Field>
+      </div>
+    </div>
   )
 }

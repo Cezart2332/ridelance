@@ -1,11 +1,9 @@
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import { Alert, Box, LinearProgress, Paper, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
+import { LuCircleCheck } from 'react-icons/lu'
 
 import { documentService, isAiPending, type DocumentSummary } from '../../services/document.service'
 import { pfaService, type PfaCompanyInfo } from '../../services/pfa.service'
-import { TOKENS } from './onboardingTheme'
+import { Note } from '../dashboard/pfa-ui'
 
 const FIELD_LABELS: Record<string, string> = {
   cui: 'CUI',
@@ -75,19 +73,10 @@ export function CertificateReadout({
 
   if (pending) {
     return (
-      <Box>
-        <Typography sx={{ fontSize: '0.85rem', color: TOKENS.pending, fontWeight: 600, mb: 0.6 }}>
-          Se citește certificatul…
-        </Typography>
-        <LinearProgress
-          sx={{
-            height: 3,
-            borderRadius: `${TOKENS.radius.full}px`,
-            backgroundColor: alpha(TOKENS.pendingBase, 0.15),
-            '& .MuiLinearProgress-bar': { backgroundColor: TOKENS.pending },
-          }}
-        />
-      </Box>
+      <div role="status">
+        <p className="o-reading__label">Se citește certificatul…</p>
+        <div className="o-progress" aria-hidden />
+      </div>
     )
   }
 
@@ -96,42 +85,30 @@ export function CertificateReadout({
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 2,
-        borderRadius: `${TOKENS.radius.lg}px`,
-        border: `1px solid ${alpha(TOKENS.success, 0.3)}`,
-        backgroundColor: alpha(TOKENS.success, 0.05),
-      }}
-    >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.8 }}>
-        <CheckCircleOutlineRoundedIcon sx={{ fontSize: 18, color: TOKENS.success }} />
-        <Typography sx={{ fontWeight: 800, fontSize: '0.9rem', color: TOKENS.success }}>
-          {title}
-        </Typography>
-      </Stack>
+    <div className="o-readout">
+      <div className="o-readout__head">
+        <LuCircleCheck aria-hidden />
+        <p className="o-readout__title">{title}</p>
+      </div>
 
-      <Stack spacing={0.3}>
-        {fields.map((field) => (
-          <Typography key={field.key} sx={{ color: TOKENS.textMuted, fontSize: '0.82rem' }}>
-            {FIELD_LABELS[field.key]}: <strong>{field.value}</strong>
-          </Typography>
-        ))}
-      </Stack>
+      {fields.map((field) => (
+        <p key={field.key} className="o-readout__line">
+          {FIELD_LABELS[field.key]}: <strong>{field.value}</strong>
+        </p>
+      ))}
 
       {company && (
-        <Typography sx={{ mt: 0.8, color: TOKENS.textMuted, fontSize: '0.82rem' }}>
+        <p className="o-readout__anaf">
           Confirmat la ANAF: {company.name}
           {company.address ? ` · ${company.address}` : ''}
-        </Typography>
+        </p>
       )}
 
       {company && !company.isActive && (
-        <Alert severity="warning" sx={{ mt: 1, borderRadius: `${TOKENS.radius.md}px` }}>
-          Atenție: acest CUI figurează ca radiat sau inactiv la ANAF. Scrie-ne dacă e o greșeală.
-        </Alert>
+        <div style={{ marginTop: 8 }}>
+          <Note tone="warn">Atenție: acest CUI figurează ca radiat sau inactiv la ANAF. Scrie-ne dacă e o greșeală.</Note>
+        </div>
       )}
-    </Paper>
+    </div>
   )
 }

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+
 import { usePageSeo } from '../../seo/pageSeo'
-import { Alert, Box, Container, Paper, Skeleton, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { TOKENS } from '../../constants/tokens'
+import { Note, Skeleton } from '../dashboard/pfa-ui'
 
 interface LegalDocumentPageProps {
   title: string
@@ -21,13 +20,7 @@ function isLetteredItem(line: string) {
   return /^[a-z]\)\s/i.test(line)
 }
 
-export function LegalDocumentPage({
-  title,
-  updatedAt,
-  documentPath,
-  errorMessage,
-  action,
-}: LegalDocumentPageProps) {
+export function LegalDocumentPage({ title, updatedAt, documentPath, errorMessage, action }: LegalDocumentPageProps) {
   // Titlurile documentelor se termină deja cu numele site-ului; în `<title>` ar apărea de două ori.
   usePageSeo({ title: title.replace(/\s+RIDElance$/, '') })
   const [documentText, setDocumentText] = useState('')
@@ -35,7 +28,6 @@ export function LegalDocumentPage({
 
   useEffect(() => {
     let cancelled = false
-
     fetch(documentPath)
       .then((response) => {
         if (!response.ok) throw new Error('Legal document unavailable')
@@ -47,7 +39,6 @@ export function LegalDocumentPage({
       .catch(() => {
         if (!cancelled) setHasError(true)
       })
-
     return () => {
       cancelled = true
     }
@@ -63,112 +54,38 @@ export function LegalDocumentPage({
   )
 
   return (
-    <Box
-      sx={{
-        minHeight: { xs: 'calc(100vh - 84px)', md: 'calc(100vh - 100px)' },
-        py: { xs: 5, md: 8 },
-      }}
-    >
-      <Container maxWidth="lg">
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 3, md: 6 },
-            borderRadius: `${TOKENS.radius.xl}px`,
-            border: `1px solid ${TOKENS.border}`,
-            boxShadow: TOKENS.shadow.md,
-            backgroundColor: TOKENS.paper,
-          }}
-        >
-          <Box
-            sx={{
-              pb: { xs: 3, md: 4 },
-              mb: { xs: 3, md: 4 },
-              borderBottom: `1px solid ${TOKENS.border}`,
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                color: TOKENS.ink,
-                fontSize: { xs: '1.8rem', md: '2.5rem' },
-                fontWeight: 850,
-                lineHeight: 1.15,
-                mb: 1,
-              }}
-            >
-              {title}
-            </Typography>
-            <Typography sx={{ color: TOKENS.textMuted, fontSize: '1rem', fontWeight: 600 }}>
-              Ultima actualizare: {updatedAt}
-            </Typography>
-            {action && <Box sx={{ mt: 2 }}>{action}</Box>}
-          </Box>
+    <section className="s-section s-page-top">
+      <div className="s-container s-container--narrow">
+        <header className="s-legal__head">
+          <h1 className="s-h1">{title}</h1>
+          <p className="p-muted">Ultima actualizare: {updatedAt}</p>
+          {action && <div>{action}</div>}
+        </header>
 
-          {hasError && (
-            <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-              {errorMessage}
-            </Alert>
-          )}
+        {hasError && <Note tone="neg">{errorMessage}</Note>}
 
-          {!documentText && !hasError && (
-            <Stack spacing={1.5}>
-              {Array.from({ length: 10 }).map((_, index) => (
-                <Skeleton
-                  key={index}
-                  variant="text"
-                  height={index % 4 === 0 ? 34 : 22}
-                  width={index % 4 === 0 ? '55%' : '100%'}
-                />
-              ))}
-            </Stack>
-          )}
+        {!documentText && !hasError && (
+          <div className="p-stack p-stack--sm">
+            {Array.from({ length: 10 }).map((_, index) => (
+              <Skeleton key={index} h={index % 4 === 0 ? 28 : 16} w={index % 4 === 0 ? '55%' : '100%'} />
+            ))}
+          </div>
+        )}
 
-          {lines.length > 0 && (
-            <Box component="article" sx={{ maxWidth: 920, mx: 'auto' }}>
-              {lines.map((line, index) => {
-                if (index === 0 || /^Ultima actualizare:/i.test(line)) return null
-
-                if (isSectionTitle(line)) {
-                  return (
-                    <Typography
-                      key={index}
-                      component="h2"
-                      sx={{
-                        mt: { xs: 4, md: 5 },
-                        mb: 1.4,
-                        color: TOKENS.ink,
-                        fontSize: { xs: '1.15rem', md: '1.35rem' },
-                        fontWeight: 800,
-                        lineHeight: 1.35,
-                      }}
-                    >
-                      {line}
-                    </Typography>
-                  )
-                }
-
-                return (
-                  <Typography
-                    key={index}
-                    component="p"
-                    sx={{
-                      color: alpha(TOKENS.ink, 0.78),
-                      fontSize: { xs: '0.95rem', md: '1rem' },
-                      lineHeight: 1.8,
-                      mb: 1.1,
-                      ml: isLetteredItem(line) ? 2.5 : 0,
-                      pl: isLetteredItem(line) ? 0.5 : 0,
-                    }}
-                  >
-                    {line}
-                  </Typography>
-                )
-              })}
-            </Box>
-          )}
-        </Paper>
-      </Container>
-    </Box>
+        {lines.length > 0 && (
+          <article className="s-legal">
+            {lines.map((line, index) => {
+              if (index === 0 || /^Ultima actualizare:/i.test(line)) return null
+              if (isSectionTitle(line)) return <h2 key={index}>{line}</h2>
+              return (
+                <p key={index} className={isLetteredItem(line) ? 's-legal__item' : undefined}>
+                  {line}
+                </p>
+              )
+            })}
+          </article>
+        )}
+      </div>
+    </section>
   )
 }

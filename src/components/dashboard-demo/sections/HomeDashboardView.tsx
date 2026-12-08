@@ -1,9 +1,7 @@
-import { Box, Paper, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 
 import { HomeDashboardContent } from '../../dashboard/sections/HomeDashboardView'
 import { useDashboardFilters } from '../../dashboard/home/useDashboardFilters'
-import { DASHBOARD_TOKENS } from '../../dashboard/dashboardTheme'
+import { Card } from '../../dashboard/pfa-ui'
 import { DocumentStatusChip, PfaStatusChip } from '../../dashboard/ui'
 import type { PfaDashboardSummary, RidesPage } from '../../../services/pfaDashboard.service'
 
@@ -262,7 +260,7 @@ export function HomeDashboardView() {
   const { filters, setPeriod, setCustomRange, setPlatform, setPayment, reset } = useDashboardFilters()
 
   return (
-    <Stack spacing={2.5}>
+    <div className="p-stack" style={{ gap: 20 }}>
       <HomeDashboardContent
         data={mockSummary}
         isLoading={false}
@@ -278,105 +276,36 @@ export function HomeDashboardView() {
         ridesOverride={mockRides}
       />
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-          gap: 2,
-          maxWidth: 1440,
-          mx: 'auto',
-          width: '100%',
-        }}
-      >
-        <Paper
-          elevation={0}
-          sx={{
-            gridColumn: { xs: 'span 12', md: 'span 5' },
-            p: 2.5,
-            borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-            border: `1px solid ${alpha(DASHBOARD_TOKENS.ink, 0.08)}`,
-            boxShadow: DASHBOARD_TOKENS.shadow.sm,
-          }}
-        >
-          <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 0.5 }}>
-            Status inregistrare PFA
-          </Typography>
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem', mb: 2 }}>
-            Starea cererii tale de inregistrare PFA (Demo)
-          </Typography>
+      <div className="p-demo-home">
+        <Card title="Status înregistrare PFA">
+          <dl className="p-demo-kv">
+            <div>
+              <dt>Status</dt>
+              <dd>
+                <PfaStatusChip status="Approved" />
+              </dd>
+            </div>
+            <div>
+              <dt>Data cererii</dt>
+              <dd className="p-num">15.01.2026</dd>
+            </div>
+          </dl>
+        </Card>
 
-          <Stack spacing={1.5}>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography sx={{ fontWeight: 700, color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-                Status
-              </Typography>
-              <PfaStatusChip status="Approved" />
-            </Stack>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography sx={{ fontWeight: 700, color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-                Data cererii
-              </Typography>
-              <Typography sx={{ fontWeight: 700, color: DASHBOARD_TOKENS.ink, fontSize: '0.9rem' }}>
-                15.01.2026
-              </Typography>
-            </Stack>
-          </Stack>
-        </Paper>
-
-        <Paper
-          elevation={0}
-          sx={{
-            gridColumn: { xs: 'span 12', md: 'span 7' },
-            p: 2.5,
-            borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-            border: `1px solid ${alpha(DASHBOARD_TOKENS.ink, 0.08)}`,
-            boxShadow: DASHBOARD_TOKENS.shadow.sm,
-          }}
-        >
-          <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 0.5 }}>
-            Documente recente
-          </Typography>
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem', mb: 2 }}>
-            Ultimele documente incarcate (Demo)
-          </Typography>
-
-          <Stack spacing={1}>
+        <Card title="Documente recente">
+          <ul className="p-demo-docs">
             {demoDocuments.map((doc) => (
-              <Paper
-                key={doc.id}
-                elevation={0}
-                sx={{
-                  p: 1.4,
-                  borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                  border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                  backgroundColor: DASHBOARD_TOKENS.surface,
-                }}
-              >
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                  <Box sx={{ overflow: 'hidden', minWidth: 0 }}>
-                    <Typography
-                      sx={{
-                        color: DASHBOARD_TOKENS.ink,
-                        fontWeight: 700,
-                        fontSize: '0.88rem',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {doc.originalFileName}
-                    </Typography>
-                    <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.75rem' }}>
-                      {doc.category}
-                    </Typography>
-                  </Box>
-                  <DocumentStatusChip status={doc.status} size="sm" />
-                </Stack>
-              </Paper>
+              <li key={doc.id}>
+                <span className="p-demo-docs__text">
+                  <strong className="p-ellipsis">{doc.originalFileName}</strong>
+                  <small>{doc.category}</small>
+                </span>
+                <DocumentStatusChip status={doc.status} size="sm" />
+              </li>
             ))}
-          </Stack>
-        </Paper>
-      </Box>
-    </Stack>
+          </ul>
+        </Card>
+      </div>
+    </div>
   )
 }

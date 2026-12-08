@@ -1,4 +1,3 @@
-import type { SxProps, Theme } from '@mui/material/styles'
 import mapboxgl from 'mapbox-gl'
 import type { Map as MapboxMap, MapOptions } from 'mapbox-gl'
 
@@ -7,7 +6,7 @@ import type { Map as MapboxMap, MapOptions } from 'mapbox-gl'
  *
  * Selectorul dublat pe `.mapboxgl-map` nu e paranoia. `mapbox-gl.css` conține
  * `.mapboxgl-map { position: relative; overflow: hidden }`, iar Mapbox pune clasa aia chiar pe
- * containerul nostru. O clasă emotion are aceeași specificitate ca ea, deci cine câștigă depinde
+ * containerul nostru. O clasă simplă are aceeași specificitate ca ea, deci cine câștigă depinde
  * de ordinea în care ajung stilurile în `<head>` — și ordinea diferă între dev și build, fiindcă
  * CSS-ul hărții vine cu un chunk încărcat la cerere.
  *
@@ -15,22 +14,12 @@ import type { Map as MapboxMap, MapOptions } from 'mapbox-gl'
  * mai făcea nimic — iar `overflow: hidden` tăia tot ce era înăuntru. Harta se construia corect,
  * nu arunca nicio eroare și nu se vedea absolut nimic.
  *
- * `&.mapboxgl-map` produce `.css-xxx.mapboxgl-map`, cu o clasă în plus, deci câștigă indiferent
+ * `.p-map-canvas.mapboxgl-map` are o clasă în plus față de stilul Mapbox, deci câștigă indiferent
  * de ordine. Înălțimea explicită e plasa de siguranță: chiar dacă poziționarea ar pierde din nou,
  * containerul tot umple părintele.
  */
-export const mapContainerSx: SxProps<Theme> = {
-  position: 'absolute',
-  inset: 0,
-  width: '100%',
-  height: '100%',
-  '&.mapboxgl-map': {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-  },
-}
+/** Clasa containerului de hartă (stilul e în `pfa.css`, sub `.p-map-canvas`). */
+export const MAP_CANVAS_CLASS = 'p-map-canvas'
 
 /**
  * Cele trei moduri în care o hartă Mapbox rămâne goală fără să se plângă nimeni.

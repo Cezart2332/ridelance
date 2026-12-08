@@ -54,7 +54,8 @@ test.describe('navigație SRL', () => {
       await page.goto(section.path)
       await expect(page, `${section.path} rămâne pe adresa cerută`).toHaveURL(new RegExp(`${section.path}$`))
 
-      const current = page.locator('nav [aria-current="page"]')
+      // Bara de jos (`.p-tabbar`) e și ea o `nav`, ascunsă pe desktop; numărăm doar sidebar-ul.
+      const current = page.locator('.p-side [aria-current="page"]').filter({ visible: true })
       await expect(current, `${section.path} → un singur item activ`).toHaveCount(1)
       await expect(current, `${section.path} → ${section.label}`).toHaveText(new RegExp(section.label))
     }
@@ -77,7 +78,7 @@ test.describe('navigație SRL', () => {
     test.skip(testInfo.project.name !== 'mobile', 'bara de jos există doar pe mobil')
 
     await page.goto(ROOT)
-    await page.locator('.MuiBottomNavigation-root').getByRole('button', { name: 'Meniu' }).click()
+    await page.locator('.p-tabbar').getByRole('link', { name: 'Meniu' }).click()
 
     // Nu mai e sertarul cu lista din sidebar: categoriile apar în pagină, cu paginile ca iconițe.
     await expect(page).toHaveURL(new RegExp(`${ROOT}/meniu$`))

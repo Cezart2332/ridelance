@@ -1,43 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Paper,
-  Snackbar,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
-
-import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
-import LinkOffRoundedIcon from '@mui/icons-material/LinkOffRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import { LuCircleAlert, LuFileUp, LuLandmark, LuShieldCheck, LuUnlink } from 'react-icons/lu'
 
 import { BankActivityPanel } from '../../banking/BankActivityPanel'
 import { BankConnectPanel } from '../../banking/BankConnectPanel'
-import { DASHBOARD_TOKENS as T } from '../dashboardTheme'
+import { Badge, Button, Card, Dialog, IconButton, Loading, Note, useToast } from '../pfa-ui'
 import { PageHeader } from '../ui'
 import { bankService, type BankConnectionDto } from '../../../services/bank.service'
-
-const cardSx = {
-  p: { xs: 2.5, md: 3 },
-  borderRadius: `${T.radius.lg}px`,
-  border: `1px solid ${T.border}`,
-  boxShadow: T.shadow.sm,
-  backgroundColor: T.paper,
-}
 
 const formatDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
@@ -51,7 +20,7 @@ export function BankTab({ onNavigate }: BankTabProps) {
   const [loading, setLoading] = useState(true)
   const [connection, setConnection] = useState<BankConnectionDto | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [snackbar, setSnackbar] = useState<string | null>(null)
+  const toast = useToast()
 
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
 
@@ -97,198 +66,109 @@ export function BankTab({ onNavigate }: BankTabProps) {
     setConfirmDisconnect(false)
     try {
       await bankService.disconnect()
-      setSnackbar('Banca a fost deconectată.')
+      toast('Banca a fost deconectată.', 'success')
       await loadConnection()
     } catch {
-      setSnackbar('Deconectarea nu a reușit. Încearcă din nou.')
+      toast('Deconectarea nu a reușit. Încearcă din nou.', 'error')
     }
   }
 
   // ── Loading ──────────────────────────────────────────────────────────────
-  if (loading) {
-    return (
-      <Stack spacing={2} sx={{ alignItems: 'center', justifyContent: 'center', py: 10 }}>
-        <CircularProgress sx={{ color: T.primary }} />
-        <Typography sx={{ color: T.textMuted, fontSize: 14 }}>
-          Se încarcă…
-        </Typography>
-      </Stack>
-    )
-  }
+  if (loading) return <Loading label="Se încarcă…" />
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-      <PageHeader
-        title="Banca"
-        subtitle="Conectează-ți contul bancar prin open banking (PSD2) și tranzacțiile ajung automat în platformă — fără extrase de cont încărcate manual."
-      />
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+      <PageHeader title="Banca" />
 
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Note tone="neg">{error}</Note>}
 
       {/*
         Reconectarea, când acordul a expirat sau sincronizarea a eșuat. Băncile cer reautorizare
         la câteva luni, deci ăsta nu e un caz de excepție, ci ceva ce fiecare utilizator va vedea.
       */}
       {connection && (connection.status === 'Expired' || connection.status === 'Error') && (
-        <Alert severity="warning" icon={<ErrorOutlineRoundedIcon />}>
+        <Note tone="warn" icon={LuCircleAlert}>
           {connection.status === 'Expired'
-            ? `Acordul pentru ${connection.institutionName} a expirat. Din motive de securitate,
-               băncile cer reautorizarea la câteva luni — alege banca mai jos ca să reiei sincronizarea.`
+            ? `Acordul pentru ${connection.institutionName} a expirat. Alege banca mai jos ca să reiei sincronizarea.`
             : connection.errorMessage ?? 'Sincronizarea nu a mai reușit. Reconectează contul.'}
-        </Alert>
+        </Note>
       )}
 
       {!isLinked && (
         <>
-          <BankConnectPanel
-            connection={connection}
-            onRefresh={loadConnection}
-            onNotify={setSnackbar}
-          />
+          <BankConnectPanel connection={connection} onRefresh={loadConnection} onNotify={(message) => toast(message)} />
 
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 0.5 }}>
-            <UploadFileRoundedIcon sx={{ fontSize: 18, color: T.textSubtle }} />
-            <Typography sx={{ fontSize: 13, color: T.textMuted }}>
+          <div className="p-row p-small p-muted" style={{ gap: 8, padding: '0 4px' }}>
+            <LuFileUp aria-hidden style={{ width: 18, height: 18, color: 'var(--ink-3)' }} />
+            <span>
               Preferi varianta manuală?{' '}
-              <Box
-                component="span"
-                onClick={() => onNavigate?.('documents')}
-                sx={{
-                  color: T.primaryStrong,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  '&:hover': { textDecoration: 'underline' },
-                }}
-              >
+              <button type="button" className="p-btn p-btn--link" onClick={() => onNavigate?.('documents')}>
                 Încarcă extrasul de cont din Documente
-              </Box>
-            </Typography>
-          </Stack>
+              </button>
+            </span>
+          </div>
         </>
       )}
 
       {/* Conectat: card conexiune + tranzacții */}
       {isLinked && connection && (
         <>
-          <Paper elevation={0} sx={cardSx}>
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              spacing={2}
-              sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
-            >
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+          <Card>
+            <div className="p-bankconn">
+              <div className="p-row" style={{ gap: 12, minWidth: 0 }}>
                 {connection.institutionLogo ? (
-                  <Box
-                    component="img"
-                    src={connection.institutionLogo}
-                    alt=""
-                    sx={{ width: 44, height: 44, borderRadius: `${T.radius.md}px`, objectFit: 'contain' }}
-                  />
+                  <img src={connection.institutionLogo} alt="" className="p-bankconn__logo" />
                 ) : (
-                  <Box
-                    sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: `${T.radius.md}px`,
-                      display: 'grid',
-                      placeItems: 'center',
-                      backgroundColor: alpha(T.primary, 0.12),
-                      color: T.primaryStrong,
-                    }}
-                  >
-                    <AccountBalanceRoundedIcon />
-                  </Box>
+                  <span className="p-bankconn__logo p-bankconn__logo--icon">
+                    <LuLandmark aria-hidden />
+                  </span>
                 )}
-                <Box sx={{ minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Typography sx={{ fontWeight: 800, color: T.ink, fontSize: 16 }}>
-                      {connection.institutionName}
-                    </Typography>
-                    <Chip
-                      size="small"
-                      icon={<VerifiedUserRoundedIcon sx={{ fontSize: 14 }} />}
-                      label="Conectat"
-                      sx={{
-                        height: 22,
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        color: T.stateActive,
-                        backgroundColor: alpha(T.stateActive, 0.1),
-                        '& .MuiChip-icon': { color: T.stateActive },
-                      }}
-                    />
-                  </Stack>
-                  <Typography sx={{ fontSize: 12.5, color: T.textMuted }}>
-                    {connection.accounts
-                      .map((a) => a.iban ?? 'Cont bancar')
-                      .join(' · ') || 'Cont bancar'}
+                <div style={{ minWidth: 0 }}>
+                  <div className="p-row" style={{ gap: 8 }}>
+                    <strong style={{ fontSize: 16 }}>{connection.institutionName}</strong>
+                    <Badge tone="pos" icon={LuShieldCheck}>
+                      Conectat
+                    </Badge>
+                  </div>
+                  <div className="p-xs p-muted">
+                    {connection.accounts.map((a) => a.iban ?? 'Cont bancar').join(' · ') || 'Cont bancar'}
                     {' · '}Consimțământ valabil până la {formatDate(connection.consentExpiresAtUtc)}
-                  </Typography>
-                  <Typography sx={{ fontSize: 12, color: T.textSubtle }}>
-                    Ultima sincronizare: {connection.lastSyncedAtUtc
-                      ? new Date(connection.lastSyncedAtUtc).toLocaleString('ro-RO')
-                      : 'în curs…'}
-                    {' '}· Tranzacțiile se actualizează automat de ~2 ori pe zi.
-                  </Typography>
-                </Box>
-              </Stack>
-              <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-                <Tooltip title="Deconectează banca">
-                  <IconButton
-                    onClick={() => setConfirmDisconnect(true)}
-                    sx={{
-                      border: `1px solid ${T.border}`,
-                      borderRadius: `${T.radius.md}px`,
-                      color: T.textMuted,
-                      '&:hover': { color: T.stateError, borderColor: alpha(T.stateError, 0.3) },
-                    }}
-                  >
-                    <LinkOffRoundedIcon sx={{ fontSize: 20 }} />
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-            </Stack>
-          </Paper>
+                  </div>
+                  <div className="p-xs p-subtle">
+                    Ultima sincronizare:{' '}
+                    {connection.lastSyncedAtUtc ? new Date(connection.lastSyncedAtUtc).toLocaleString('ro-RO') : 'în curs…'}
+                  </div>
+                </div>
+              </div>
+              <IconButton outline icon={LuUnlink} label="Deconectează banca" onClick={() => setConfirmDisconnect(true)} />
+            </div>
+          </Card>
 
           <BankActivityPanel />
         </>
       )}
 
       {/* Dialog deconectare */}
-      <Dialog open={confirmDisconnect} onClose={() => setConfirmDisconnect(false)}>
-        <DialogTitle sx={{ fontWeight: 800 }}>Deconectezi banca?</DialogTitle>
-        <DialogContent>
-          <Typography sx={{ color: T.textMuted, fontSize: 14 }}>
-            Sincronizarea automată se oprește, iar contabilul nu mai vede mișcările noi din cont.
-            Tranzacțiile vechi rămân păstrate, dar nu vor mai apărea după deconectare sau la conectarea altui cont.
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button
-            onClick={() => setConfirmDisconnect(false)}
-            sx={{ textTransform: 'none', fontWeight: 600, color: T.textMuted }}
-          >
-            Anulează
-          </Button>
-          <Button
-            variant="contained"
-            disableElevation
-            color="error"
-            onClick={handleDisconnect}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${T.radius.full}px` }}
-          >
-            Deconectează
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={confirmDisconnect}
+        onClose={() => setConfirmDisconnect(false)}
+        width={440}
+        title="Deconectezi banca?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDisconnect(false)}>
+              Anulează
+            </Button>
+            <Button variant="danger" onClick={handleDisconnect}>
+              Deconectează
+            </Button>
+          </>
+        }
+      >
+        <p className="p-small p-muted" style={{ margin: 0 }}>
+          Sincronizarea automată se oprește, iar contabilul nu mai vede mișcările noi din cont. Tranzacțiile vechi rămân păstrate.
+        </p>
       </Dialog>
-
-      <Snackbar
-        open={snackbar !== null}
-        autoHideDuration={5000}
-        onClose={() => setSnackbar(null)}
-        message={snackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      />
-    </Stack>
+    </div>
   )
 }

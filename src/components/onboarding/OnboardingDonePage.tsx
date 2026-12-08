@@ -1,10 +1,8 @@
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded'
-import { Box, Button, Paper, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+import { LuHourglass } from 'react-icons/lu'
 import { Navigate, useNavigate } from 'react-router-dom'
 
+import { Button } from '../dashboard/pfa-ui'
 import { StepStatusIcon } from './rail/StepStatusIcon'
-import { TOKENS } from './onboardingTheme'
 import { stepStateLabel } from './stepModel'
 import { useOnboarding } from './useOnboarding'
 
@@ -34,102 +32,44 @@ export default function OnboardingDonePage() {
   const validated = steps.filter((s) => s.state === 'approved').length
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 720, mx: 'auto' }}>
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 3, sm: 5 },
-          borderRadius: `${TOKENS.radius.md}px`,
-          border: `1px solid ${TOKENS.border}`,
-          boxShadow: TOKENS.shadow.md,
-          backgroundColor: TOKENS.paper,
-          textAlign: 'center',
-        }}
-      >
-        <Box
-          sx={{
-            width: 64,
-            height: 64,
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: alpha(TOKENS.pendingBase, 0.1),
-            mx: 'auto',
-            mb: 2,
-          }}
-        >
-          <HourglassTopRoundedIcon sx={{ fontSize: 30, color: TOKENS.pending }} />
-        </Box>
-
-        <Typography component="h1" sx={{ fontWeight: 800, fontSize: '1.35rem', color: TOKENS.ink, mb: 1 }}>
-          Ai terminat onboardingul
-        </Typography>
-        <Typography sx={{ fontSize: '0.95rem', color: TOKENS.textMuted, maxWidth: 520, mx: 'auto' }}>
-          Un om din echipa RIDElance se uită acum peste tot ce ai completat. Dacă găsim ceva de
-          corectat, te anunțăm pe email și în aplicație, cu exact ce trebuie refăcut.
-        </Typography>
-        <Typography sx={{ fontSize: '0.95rem', color: TOKENS.textMuted, maxWidth: 520, mx: 'auto', mt: 1.5 }}>
-          Când totul e validat, te ducem direct la alegerea abonamentului. Nu trebuie să aștepți pe
-          această pagină.
-        </Typography>
-
-        <Typography sx={{ mt: 2.5, fontSize: '0.85rem', fontWeight: 700, color: TOKENS.ink }}>
+    <div className="o-done">
+      <section className="o-done__hero">
+        <div className="o-done__icon" aria-hidden>
+          <LuHourglass />
+        </div>
+        <h1 className="o-done__title">Ai terminat onboardingul</h1>
+        <p className="o-done__text">
+          Echipa RIDElance verifică ce ai completat. Când totul e validat, te ducem direct la alegerea abonamentului.
+        </p>
+        <p className="o-done__count">
           {validated} din {steps.length} pași validați
-        </Typography>
-      </Paper>
+        </p>
+      </section>
 
-      <Paper
-        elevation={0}
-        sx={{
-          borderRadius: `${TOKENS.radius.lg}px`,
-          border: `1px solid ${TOKENS.border}`,
-          backgroundColor: TOKENS.paper,
-          overflow: 'hidden',
-        }}
-      >
-        {steps.map((step, index) => (
-          <Stack
-            key={step.key}
-            direction="row"
-            spacing={1.5}
-            sx={{
-              alignItems: 'center',
-              px: 2.5,
-              py: 1.6,
-              borderTop: index === 0 ? 'none' : `1px solid ${TOKENS.border}`,
-            }}
-          >
+      <div className="o-done__list">
+        {steps.map((step) => (
+          <div key={step.key} className="o-done__row">
             <StepStatusIcon state={step.state} order={step.order} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.92rem', color: TOKENS.ink }}>
-                {step.label}
-              </Typography>
-              <Typography sx={{ fontSize: '0.8rem', color: TOKENS.textMuted }}>
-                {step.state === 'rejected' && step.reason ? step.reason : stepStateLabel(step.state)}
-              </Typography>
-            </Box>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p className="o-done__label">{step.label}</p>
+              <p className="o-done__state">{step.state === 'rejected' && step.reason ? step.reason : stepStateLabel(step.state)}</p>
+            </div>
             {(step.state === 'rejected' || step.state === 'pending_review') && (
-              <Button
-                size="small"
-                variant={step.state === 'rejected' ? 'contained' : 'text'}
-                onClick={() => navigate(step.path)}
-                sx={{ flexShrink: 0, fontWeight: 700 }}
-              >
+              <Button size="sm" variant={step.state === 'rejected' ? 'primary' : 'ghost'} onClick={() => navigate(step.path)}>
                 {step.state === 'rejected' ? 'Corectează' : 'Vezi pasul'}
               </Button>
             )}
-          </Stack>
+          </div>
         ))}
-      </Paper>
+      </div>
 
       {rejected.length > 0 && (
-        <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted, textAlign: 'center' }}>
+        <p className="o-done__note">
           {rejected.length === 1
             ? 'Un pas are observații de la echipă. După ce îl corectezi, intră din nou în verificare.'
             : `${rejected.length} pași au observații de la echipă. După ce îi corectezi, intră din nou în verificare.`}
-        </Typography>
+        </p>
       )}
-    </Stack>
+    </div>
   )
 }

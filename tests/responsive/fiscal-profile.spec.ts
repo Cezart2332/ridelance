@@ -228,7 +228,7 @@ test('formularul nu are scroll orizontal la 360px', async ({ page }) => {
   await expect(dialog).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
-  const inner = await dialog.locator('.MuiDialogContent-root').evaluate((el) => el.scrollWidth - el.clientWidth)
+  const inner = await dialog.locator('.p-dialog__body').evaluate((el) => el.scrollWidth - el.clientWidth)
   expect(inner).toBeLessThanOrEqual(0)
 })
 

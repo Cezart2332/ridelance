@@ -1,12 +1,11 @@
 import { Suspense, lazy, type ComponentProps } from 'react'
-import { Box, Skeleton } from '@mui/material'
 
 import { reloadOnceOnChunkError } from '../../utils/lazyWithRetry'
-import { TOKENS } from '../../constants/tokens'
 import { IS_PRERENDER } from '../../seo/prerenderMode'
 import type { CoverageMap as CoverageMapType } from './CoverageMap'
 import { MapConsent } from '../cookies/MapConsent'
-import { MAP_FRAME_SX } from './mapFrame'
+import { Skeleton } from '../dashboard/pfa-ui'
+import { MAP_FRAME_STYLE } from './mapFrame'
 
 /**
  * Harta acoperirii, încărcată abia când se randează.
@@ -21,23 +20,14 @@ const CoverageMapLazy = lazy(() =>
 
 export function CoverageMap(props: ComponentProps<typeof CoverageMapType>) {
   // În pagina salvată la build rămâne doar locul hărții; harta o desenează aplicația, în browser.
-  if (IS_PRERENDER) {
-    return <Box sx={{ ...MAP_FRAME_SX, borderRadius: `${TOKENS.radius.xl}px`, backgroundColor: TOKENS.surfaceAlt }} />
-  }
+  if (IS_PRERENDER) return <div style={{ ...MAP_FRAME_STYLE, background: 'var(--surface-2)' }} />
 
   return (
-    <MapConsent sx={{ ...MAP_FRAME_SX, borderRadius: `${TOKENS.radius.xl}px` }}>
-    <Suspense
-      fallback={
-        // Aceeași cutie ca harta, ca pagina să nu tresară când se termină încărcarea.
-        <Skeleton
-          variant="rectangular"
-          sx={{ ...MAP_FRAME_SX, borderRadius: `${TOKENS.radius.xl}px` }}
-        />
-      }
-    >
-      <CoverageMapLazy {...props} />
-    </Suspense>
+    <MapConsent style={MAP_FRAME_STYLE}>
+      {/* Aceeași cutie ca harta, ca pagina să nu tresară când se termină încărcarea. */}
+      <Suspense fallback={<Skeleton style={MAP_FRAME_STYLE} h="auto" />}>
+        <CoverageMapLazy {...props} />
+      </Suspense>
     </MapConsent>
   )
 }

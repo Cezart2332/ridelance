@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Alert, Box, Button, Stack, Tooltip, Typography } from '@mui/material'
+
+import { Button, Note } from '../../../../components/dashboard/pfa-ui'
 
 import { ClientNotificationDialog } from '../../../../components/contabil/ClientNotificationDialog'
 import { SideSheet } from '../../../../components/panel/ui'
@@ -24,7 +25,6 @@ interface NextStep {
   actions: ReactNode
 }
 
-const DARK = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
 const SIGNED_OR_LATER: DeclarationStatus[] = ['SIGNED', 'SUBMITTED', 'ACCEPTED']
 
 /** „Luna”: pasul următor și etapele pe un rând, apoi documentele, declarațiile și închiderea lunii alăturate. */
@@ -66,7 +66,7 @@ export function MonthTab({
     const reasonOf = (status: DeclarationStatus) => list.find((item) => item.status === status)?.blockingReasons[0]
     const busy = jobs.busy !== null
     const button = (label: string, onClick: () => void) => (
-      <Button size="small" variant="contained" disabled={busy} onClick={onClick} sx={DARK}>
+      <Button size="sm" variant="ink" disabled={busy} onClick={onClick}>
         {busy ? 'Se lucrează…' : label}
       </Button>
     )
@@ -79,12 +79,12 @@ export function MonthTab({
         text: missing,
         actions: (
           <>
-            <Button size="small" variant="outlined" onClick={() => setAsking(true)}>
+            <Button size="sm" onClick={() => setAsking(true)}>
               Cere clientului
             </Button>
-            <Button size="small" variant="contained" component="label" htmlFor={uploadInputId(pfa.id)} sx={DARK}>
+            <label className="p-btn p-btn--ink p-btn--sm" htmlFor={uploadInputId(pfa.id)}>
               Încarcă PDF
-            </Button>
+            </label>
           </>
         ),
       }
@@ -154,30 +154,36 @@ export function MonthTab({
   const header = inProgress ? { tone: 'blue' as Tone, text: 'Lună în curs · documente și cheltuieli', actions: null } : step ?? (summary.readOnly ? { tone: 'gray' as Tone, text: 'Dosar inactiv', actions: null } : { tone: done, text: 'Luna e încheiată', actions: null })
 
   return (
-    <Stack spacing={1.5}>
-      {inProgress && <Alert severity="info">Poți încărca, verifica și corecta documentele acestei luni. Procesarea declarațiilor și închiderea lunii devin disponibile după încheierea lunii calendaristice.</Alert>}
-      <Panel sx={{ px: 2, py: 1.25 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} sx={{ alignItems: { md: 'center' }, gap: 1.5 }}>
-          <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: TONES[header.tone].dot }} />
-            <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'var(--rl-fg)' }}>{header.text}</Typography>
-            {header.actions && <Stack direction="row" sx={{ gap: 1, ml: 1 }}>{header.actions}</Stack>}
-          </Stack>
-          <Stack component="ol" aria-label="Etapele lunii" direction="row" sx={{ m: 0, p: 0, listStyle: 'none', gap: 0.5 }}>
+    <div className="ac-stack" style={{ gap: 12 }}>
+      {inProgress && (
+        <Note tone="accent">
+          Poți încărca, verifica și corecta documentele acestei luni. Procesarea declarațiilor și închiderea lunii devin disponibile după încheierea lunii calendaristice.
+        </Note>
+      )}
+      <Panel style={{ padding: '10px 16px' }}>
+        <div className="ac-monthbar">
+          <div className="ac-monthbar__step">
+            <span className="ac-dot8" style={{ background: TONES[header.tone].dot }} />
+            <strong>{header.text}</strong>
+            {header.actions && (
+              <div className="ac-row" style={{ marginLeft: 8 }}>
+                {header.actions}
+              </div>
+            )}
+          </div>
+          <ol className="ac-stages" aria-label="Etapele lunii">
             {steps.map((item) => (
-              <Tooltip key={item.label} title={item.label}>
-                <Box component="li" aria-label={item.label} sx={{ width: { xs: 56, md: 44 }, height: 6, borderRadius: 999, bgcolor: item.tone === 'gray' ? 'var(--rl-muted)' : TONES[item.tone].dot }} />
-              </Tooltip>
+              <li key={item.label} aria-label={item.label} title={item.label} style={{ background: item.tone === 'gray' ? 'var(--surface-3)' : TONES[item.tone].dot }} />
             ))}
-          </Stack>
-        </Stack>
+          </ol>
+        </div>
       </Panel>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'start' }}>
+      <div className="ac-monthgrid">
         <MonthDocuments summary={summary} period={period} documents={docs} onChanged={reload} onClientFiles={() => setClientFiles(true)} />
         {!inProgress && <MonthDeclarations declarations={decls} readOnly={summary.readOnly} onChanged={reload} />}
         {!inProgress && <ReconciliationPanel summary={summary} period={period} onChanged={reload} />}
-      </Box>
+      </div>
 
       <SideSheet open={clientFiles} title="Încărcate de client" onClose={() => setClientFiles(false)} width={640}>
         <RecurringDocumentationPanel
@@ -200,7 +206,7 @@ export function MonthTab({
           }}
         />
       )}
-    </Stack>
+    </div>
   )
 }
 

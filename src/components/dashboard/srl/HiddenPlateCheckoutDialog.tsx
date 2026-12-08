@@ -1,11 +1,11 @@
-import { STRIPE_PUBLIC_KEY } from '../../../lib/runtimeConfig'
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material'
 import { loadStripe } from '@stripe/stripe-js'
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js'
 import { useEffect, useState } from 'react'
 
+import { STRIPE_PUBLIC_KEY } from '../../../lib/runtimeConfig'
 import { carsService } from '../../../services/cars.service'
 import { getErrorMessage } from '../../../utils/errorHandler'
+import { Button, Dialog, Note, Spinner } from '../pfa-ui'
 import { DiscountCodeField } from './DiscountCodeField'
 import { HIDDEN_PLATE_LEI } from './paidExtras'
 
@@ -13,10 +13,7 @@ const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
 
 /**
  * Plata opțiunii „număr de înmatriculare ascuns” pentru o mașină: o singură dată, în dialog
- * (checkout Stripe integrat). După plată, serverul blurează numărul în pozele mașinii — și în
- * cele urcate înainte, în câteva zeci de secunde.
- *
- * Se deschide din formularul mașinii (adăugare sau editare), nu la publicarea anunțului.
+ * (checkout Stripe integrat). După plată, serverul blurează numărul în pozele mașinii.
  */
 export function HiddenPlateCheckoutDialog({
   carId,
@@ -32,7 +29,6 @@ export function HiddenPlateCheckoutDialog({
   const [secret, setSecret] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [paid, setPaid] = useState(false)
-  /** Codul de reducere aflat pe plata deschisă. */
   const [code, setCode] = useState<string | null>(null)
   const [applying, setApplying] = useState(false)
 
@@ -64,32 +60,33 @@ export function HiddenPlateCheckoutDialog({
   }, [carId])
 
   if (!carId) return null
+  const close = paid ? onPaid : onClose
 
   return (
-    <Dialog open onClose={paid ? onPaid : onClose} fullWidth maxWidth="md">
-      <DialogTitle sx={{ fontWeight: 800 }}>Număr de înmatriculare ascuns — {HIDDEN_PLATE_LEI} lei</DialogTitle>
-      <DialogContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {paid && <Alert severity="success">Plata e confirmată. Numărul se blurează în poze în mai puțin de un minut.</Alert>}
+    <Dialog
+      open
+      onClose={close}
+      width={860}
+      title={`Număr de înmatriculare ascuns — ${HIDDEN_PLATE_LEI} lei`}
+      footer={<Button onClick={close}>{paid ? 'Închide' : 'Renunță'}</Button>}
+    >
+      <div className="p-stack" style={{ gap: 14 }}>
+        {error && <Note tone="neg">{error}</Note>}
+        {paid && <Note tone="pos">Plata e confirmată. Numărul se blurează în poze în mai puțin de un minut.</Note>}
         {!error && !paid && !secret && (
-          <Stack sx={{ alignItems: 'center', py: 6 }}>
-            <CircularProgress size={28} />
-          </Stack>
+          <div className="p-center" style={{ padding: '48px 0' }}>
+            <Spinner />
+          </div>
         )}
         {!paid && secret && (
-          <Box sx={{ minHeight: 420, mt: error ? 2 : 0 }}>
+          <div style={{ minHeight: 420 }}>
             <DiscountCodeField busy={applying} applied={code} onApply={(next) => void applyCode(next)} />
             <EmbeddedCheckoutProvider key={secret} stripe={stripePromise} options={{ clientSecret: secret, onComplete: () => setPaid(true) }}>
               <EmbeddedCheckout />
             </EmbeddedCheckoutProvider>
-          </Box>
+          </div>
         )}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 3 }}>
-        <Button onClick={paid ? onPaid : onClose} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          {paid ? 'Închide' : 'Renunță'}
-        </Button>
-      </DialogActions>
+      </div>
     </Dialog>
   )
 }

@@ -1,15 +1,10 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 
-import { TOKENS } from '../../../constants/tokens'
+import { cx } from '../../dashboard/pfa-ui'
 
 /**
- * Textul partenerului: patru rânduri, apoi „Citește mai mult" care expandează pe loc.
- *
- * Titlul secțiunii nu e aici — îl pune `VehicleSection`, ca toate secțiunile să aibă același ritm.
- *
- * Conținutul e text simplu — coloana din baza de date nu ține markup — deci se randează ca atare,
- * cu păstrarea rândurilor. Nu e nevoie de sanitizare pentru că nu se interpretează nimic.
+ * Textul partenerului: patru rânduri, apoi „Citește mai mult" care expandează pe loc. Text simplu,
+ * cu păstrarea rândurilor.
  */
 export function VehicleDescription({ text }: { text: string }) {
   const [expanded, setExpanded] = useState(false)
@@ -19,48 +14,17 @@ export function VehicleDescription({ text }: { text: string }) {
     return null
   }
 
-  // Prag, nu măsurătoare: un text scurt nu are ce expanda, iar un buton care nu face nimic e mai
-  // supărător decât un rând în plus de text.
+  // Prag, nu măsurătoare: un text scurt nu are ce expanda.
   const clampable = trimmed.length > 220 || trimmed.split('\n').length > 4
 
   return (
-    <Stack spacing={1.5}>
-      <Box sx={{ position: 'relative' }}>
-        <Typography
-          sx={{
-            color: TOKENS.textMuted,
-            lineHeight: 1.7,
-            whiteSpace: 'pre-line',
-            ...(expanded || !clampable
-              ? {}
-              : {
-                  display: '-webkit-box',
-                  WebkitLineClamp: 4,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                }),
-          }}
-        >
-          {trimmed}
-        </Typography>
-      </Box>
-
+    <div className="s-vdp-desc">
+      <p className={cx('s-vdp-desc__text', clampable && !expanded && 's-vdp-desc__text--clamp')}>{trimmed}</p>
       {clampable && (
-        <Button
-          onClick={() => setExpanded((value) => !value)}
-          sx={{
-            alignSelf: 'flex-start',
-            p: 0,
-            minWidth: 0,
-            fontWeight: 700,
-            textTransform: 'none',
-            color: TOKENS.primaryStrong,
-            '&:hover': { backgroundColor: 'transparent', textDecoration: 'underline' },
-          }}
-        >
+        <button type="button" className="s-vdp-more" onClick={() => setExpanded((value) => !value)}>
           {expanded ? 'Arată mai puțin' : 'Citește mai mult'}
-        </Button>
+        </button>
       )}
-    </Stack>
+    </div>
   )
 }

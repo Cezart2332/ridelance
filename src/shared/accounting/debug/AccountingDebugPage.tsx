@@ -1,22 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  LinearProgress,
-  MenuItem,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
-
+import { Badge as Pill, Button, Field, Note, Select, Spinner } from '../../../components/dashboard/pfa-ui'
 import { Section, StatusBadge } from '../../../components/admin'
 import { accountingApi, accountingApiMode } from '../api/accountingApi'
 import { resetMockAccountingDb } from '../api/mock/mockAccountingApi'
@@ -37,6 +20,7 @@ import type {
 } from '../api/types'
 import { DECLARATION_TYPES } from '../api/types'
 import { EMPTY, formatDate, formatLei, formatMoney, formatPeriod, formatRate, formatValidity } from '../format'
+import '../ui/accounting.css'
 import {
   ACCOUNTING_PERIOD_STATUS,
   CASH_REGISTER_STATUS,
@@ -64,7 +48,7 @@ import {
 const PERIOD = '2026-08'
 
 function Badge({ descriptor }: { descriptor: StatusDescriptor | null }) {
-  return descriptor ? <StatusBadge label={descriptor.label} tone={descriptor.tone} /> : <Typography variant="body2">{EMPTY}</Typography>
+  return descriptor ? <StatusBadge label={descriptor.label} tone={descriptor.tone} /> : <span>{EMPTY}</span>
 }
 
 function errorText(error: unknown): string {
@@ -116,12 +100,11 @@ function MonthSection({ version, onChanged }: { version: number; onChanged: () =
     <Section
       title={`Luna fiscală: ${formatPeriod(PERIOD)}`}
       action={
-        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-          <Button variant="contained" disabled={running} onClick={() => run(() => accountingApi.months.process(PERIOD))}>
+        <div className="ac-row">
+          <Button variant="primary" disabled={running} onClick={() => run(() => accountingApi.months.process(PERIOD))}>
             Procesează luna
           </Button>
           <Button
-            variant="outlined"
             disabled={running}
             onClick={async () => {
               setError(null)
@@ -135,106 +118,106 @@ function MonthSection({ version, onChanged }: { version: number; onChanged: () =
           >
             Confirmă documentele fără probleme
           </Button>
-          <Button variant="outlined" disabled={running || !canGenerate} onClick={() => run(() => accountingApi.months.generate(PERIOD))}>
+          <Button disabled={running || !canGenerate} onClick={() => run(() => accountingApi.months.generate(PERIOD))}>
             Generează declarațiile
           </Button>
-          <Button variant="outlined" disabled={running || !canValidate} onClick={() => run(() => accountingApi.months.validate(PERIOD))}>
+          <Button disabled={running || !canValidate} onClick={() => run(() => accountingApi.months.validate(PERIOD))}>
             Validează toate
           </Button>
-        </Stack>
+        </div>
       }
     >
-      <Stack spacing={2}>
-        {error && <Alert severity="error">{error}</Alert>}
+      <div className="ac-stack">
+        {error && <Note tone="neg">{error}</Note>}
         {overview && (
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-            <Chip label={`Total ${overview.stats.total}`} />
-            <Chip label={`Gata ${overview.stats.ready}`} />
-            <Chip label={`Necesită verificare ${overview.stats.needsReview}`} />
-            <Chip label={`Document lipsă ${overview.stats.missingDocuments}`} />
-            <Chip label={`Neprocesate ${overview.stats.notProcessed}`} />
-          </Stack>
+          <div className="ac-row">
+            <Pill>{`Total ${overview.stats.total}`}</Pill>
+            <Pill>{`Gata ${overview.stats.ready}`}</Pill>
+            <Pill>{`Necesită verificare ${overview.stats.needsReview}`}</Pill>
+            <Pill>{`Document lipsă ${overview.stats.missingDocuments}`}</Pill>
+            <Pill>{`Neprocesate ${overview.stats.notProcessed}`}</Pill>
+          </div>
         )}
         {job && (
-          <Stack spacing={1}>
-            <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-              <Typography variant="subtitle2">{JOB_TYPE_LABEL[job.type]}</Typography>
+          <div className="ac-stack ac-stack--sm">
+            <div className="ac-row">
+              <span className="ac-subtitle">{JOB_TYPE_LABEL[job.type]}</span>
               <Badge descriptor={JOB_STATUS[job.status]} />
-              <Typography variant="body2" color="text.secondary">
+              <span className="ac-muted">
                 {job.progress.done} / {job.progress.total}
-              </Typography>
-            </Stack>
-            <LinearProgress variant="determinate" value={job.progress.total ? (job.progress.done / job.progress.total) * 100 : 100} />
+              </span>
+            </div>
+            <div className="p-meter">
+              <span
+                style={{
+                  width: `${job.progress.total ? (job.progress.done / job.progress.total) * 100 : 100}%`,
+                }}
+              />
+            </div>
             {job.status === 'COMPLETED' && job.errors.length > 0 && (
-              <Alert severity="warning">
-                {job.errors.map((item) => `${item.pfaName}: ${item.message}`).join(' · ')}
-              </Alert>
+              <Note tone="warn">{job.errors.map((item) => `${item.pfaName}: ${item.message}`).join(' · ')}</Note>
             )}
-          </Stack>
+          </div>
         )}
-        {!overview && !error && <LinearProgress />}
+        {!overview && !error && (
+          <div className="ac-loading">
+            <Spinner />
+          </div>
+        )}
         {overview && (
-          <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>PFA</TableCell>
-                  <TableCell>Bolt</TableCell>
-                  <TableCell>Uber</TableCell>
+          <div className="ac-tablewrap">
+            <table className="p-table ac-table--dense">
+              <thead>
+                <tr>
+                  <th>PFA</th>
+                  <th>Bolt</th>
+                  <th>Uber</th>
                   {DECLARATION_TYPES.map((type) => (
-                    <TableCell key={type}>{type}</TableCell>
+                    <th key={type}>{type}</th>
                   ))}
-                  <TableCell>Status</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
                 {rows.map((row) => (
-                  <TableRow key={row.pfaId}>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {row.pfaName}
-                      </Typography>
-                      {row.blockingReasons[0] && (
-                        <Typography variant="caption" color="text.secondary">
-                          {row.blockingReasons[0]}
-                        </Typography>
-                      )}
-                    </TableCell>
+                  <tr key={row.pfaId}>
+                    <td>
+                      <span className="ac-subtitle">{row.pfaName}</span>
+                      {row.blockingReasons[0] && <span className="ac-caption">{row.blockingReasons[0]}</span>}
+                    </td>
                     {[row.bolt, row.uber].map((figures, index) => (
-                      <TableCell key={index}>
+                      <td key={index}>
                         {figures ? (
                           <>
-                            <Typography variant="body2">{formatLei(figures.income)}</Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              comision {formatLei(figures.commission)}
-                            </Typography>
+                            <span>{formatLei(figures.income)}</span>
+                            <span className="ac-caption">comision {formatLei(figures.commission)}</span>
                           </>
                         ) : (
                           EMPTY
                         )}
-                      </TableCell>
+                      </td>
                     ))}
                     {DECLARATION_TYPES.map((type) => {
                       const cell = row.declarations[type]
                       return (
-                        <TableCell key={type}>
-                          <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-                            <Typography variant="body2">{formatLei(cell.amount)}</Typography>
+                        <td key={type}>
+                          <div className="ac-stack ac-stack--sm" style={{ alignItems: 'flex-start' }}>
+                            <span>{formatLei(cell.amount)}</span>
                             <Badge descriptor={cell.status ? DECLARATION_STATUS[cell.status] : null} />
-                          </Stack>
-                        </TableCell>
+                          </div>
+                        </td>
                       )
                     })}
-                    <TableCell>
+                    <td>
                       <Badge descriptor={PFA_MONTH_STATUS[row.status]} />
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         )}
-      </Stack>
+      </div>
     </Section>
   )
 }
@@ -273,7 +256,15 @@ function PfaSection({ pfas, version }: { pfas: PfaListItem[]; version: number })
           accountingApi.periods.list(selectedId),
         ])
         if (!cancelled) {
-          setDetails({ summary, settings, documents, declarations, ledger: ledger.items, ledgerTotal: ledger.total, periods })
+          setDetails({
+            summary,
+            settings,
+            documents,
+            declarations,
+            ledger: ledger.items,
+            ledgerTotal: ledger.total,
+            periods,
+          })
           setError(null)
         }
       } catch (loadError) {
@@ -292,173 +283,165 @@ function PfaSection({ pfas, version }: { pfas: PfaListItem[]; version: number })
     <Section
       title="Dosar PFA"
       action={
-        <TextField select label="PFA" value={selectedId} onChange={(event) => setPfaId(event.target.value)} sx={{ minWidth: 260 }}>
-          {pfas.map((pfa) => (
-            <MenuItem key={pfa.id} value={pfa.id}>
-              {pfa.name} · {ENGAGEMENT_STATUS[pfa.engagementStatus].label}
-            </MenuItem>
-          ))}
-        </TextField>
+        <Field label="PFA">
+          <Select
+            aria-label="PFA"
+            value={selectedId}
+            onValueChange={setPfaId}
+            style={{ width: 'auto', minWidth: 260 }}
+            options={pfas.map((pfa) => ({
+              value: pfa.id,
+              label: `${pfa.name} · ${ENGAGEMENT_STATUS[pfa.engagementStatus].label}`,
+            }))}
+          />
+        </Field>
       }
     >
-      <Stack spacing={3}>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!details && !error && <LinearProgress />}
+      <div className="ac-stack ac-stack--lg">
+        {error && <Note tone="neg">{error}</Note>}
+        {!details && !error && (
+          <div className="ac-loading">
+            <Spinner />
+          </div>
+        )}
         {summary && details && (
           <>
-            {summary.readOnly && (
-              <Alert severity="info">
-                Dosar inactiv, doar consultare. Păstrare obligatorie până la {formatDate(summary.retentionUntil)}.
-              </Alert>
-            )}
-            <Stack direction="row" sx={{ gap: 3, flexWrap: 'wrap' }}>
-              <Typography variant="body2">CUI {summary.cui}</Typography>
-              <Typography variant="body2">
-                Art. 317: {summary.art317 ? `Da, din ${formatDate(summary.art317ActivationDate)}` : 'Nu'}
-              </Typography>
-              <Typography variant="body2">Platforme: {summary.platforms.map((platform) => PLATFORM_LABEL[platform]).join(', ') || EMPTY}</Typography>
-              <Typography variant="body2">
-                Colaborare: {formatValidity(summary.engagement.startDate, summary.engagement.endDate)}
-              </Typography>
-              <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-                <Typography variant="body2">Cash:</Typography>
+            {summary.readOnly && <Note tone="accent">Dosar inactiv, doar consultare. Păstrare obligatorie până la {formatDate(summary.retentionUntil)}.</Note>}
+            <div className="ac-row ac-row--lg">
+              <span>CUI {summary.cui}</span>
+              <span>Art. 317: {summary.art317 ? `Da, din ${formatDate(summary.art317ActivationDate)}` : 'Nu'}</span>
+              <span>Platforme: {summary.platforms.map((platform) => PLATFORM_LABEL[platform]).join(', ') || EMPTY}</span>
+              <span>Colaborare: {formatValidity(summary.engagement.startDate, summary.engagement.endDate)}</span>
+              <div className="ac-row">
+                <span>Cash:</span>
                 <Badge descriptor={CASH_REGISTER_STATUS[summary.cash.status]} />
-              </Stack>
-              <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-                <Typography variant="body2">{formatPeriod(summary.currentPeriod)}:</Typography>
+              </div>
+              <div className="ac-row">
+                <span>{formatPeriod(summary.currentPeriod)}:</span>
                 <Badge descriptor={PFA_MONTH_STATUS[summary.currentMonthStatus]} />
-              </Stack>
-            </Stack>
+              </div>
+            </div>
 
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            <div>
+              <span className="ac-subtitle ac-cardtitle--mb" style={{ display: 'block' }}>
                 Documente platformă ({formatPeriod(PERIOD)})
-              </Typography>
+              </span>
               {details.documents.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
-                  Niciun document.
-                </Typography>
+                <span className="ac-muted">Niciun document.</span>
               ) : (
-                <TableContainer sx={{ overflowX: 'auto' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Fișier</TableCell>
-                        <TableCell>Tip</TableCell>
-                        <TableCell>Sumă</TableCell>
-                        <TableCell>Verificări picate</TableCell>
-                        <TableCell>Status</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
+                <div className="ac-tablewrap">
+                  <table className="p-table ac-table--dense">
+                    <thead>
+                      <tr>
+                        <th>Fișier</th>
+                        <th>Tip</th>
+                        <th>Sumă</th>
+                        <th>Verificări picate</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {details.documents.map((document) => (
-                        <TableRow key={document.id}>
-                          <TableCell>{document.fileName}</TableCell>
-                          <TableCell>
+                        <tr key={document.id}>
+                          <td>{document.fileName}</td>
+                          <td>
                             {PLATFORM_DOCUMENT_TYPE_LABEL[document.documentType]}
                             {document.platform ? ` ${PLATFORM_LABEL[document.platform]}` : ''}
-                          </TableCell>
-                          <TableCell>{formatMoney(document.mainAmount, document.currency)}</TableCell>
-                          <TableCell>{document.failedChecks}</TableCell>
-                          <TableCell>
+                          </td>
+                          <td>{formatMoney(document.mainAmount, document.currency)}</td>
+                          <td>{document.failedChecks}</td>
+                          <td>
                             <Badge descriptor={PLATFORM_DOCUMENT_STATUS[document.status]} />
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                    </tbody>
+                  </table>
+                </div>
               )}
-            </Box>
+            </div>
 
-            <Stack direction="row" sx={{ gap: 3, flexWrap: 'wrap' }}>
+            <div className="ac-row ac-row--lg">
               {details.declarations.map((declaration) => (
-                <Stack key={declaration.type} spacing={0.5}>
-                  <Typography variant="subtitle2">{declaration.type}</Typography>
-                  <Typography variant="body2">
-                    {declaration.type === 'D390' && declaration.amount !== null ? '0 lei, doar raportare' : formatLei(declaration.amount)}
-                  </Typography>
+                <div key={declaration.type} className="ac-stack ac-stack--sm">
+                  <span className="ac-subtitle">{declaration.type}</span>
+                  <span>{declaration.type === 'D390' && declaration.amount !== null ? '0 lei, doar raportare' : formatLei(declaration.amount)}</span>
                   <Badge descriptor={declaration.status ? DECLARATION_STATUS[declaration.status] : null} />
-                </Stack>
+                </div>
               ))}
-            </Stack>
+            </div>
 
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            <div>
+              <span className="ac-subtitle ac-cardtitle--mb" style={{ display: 'block' }}>
                 Setări contabilitate (istoric)
-              </Typography>
-              <Stack spacing={0.5}>
+              </span>
+              <div className="ac-stack ac-stack--sm">
                 {details.settings.history.map((entry) => (
-                  <Typography key={entry.id} variant="body2">
+                  <span key={entry.id}>
                     {entry.key}: {JSON.stringify(entry.value)} · {formatValidity(entry.validFrom, entry.validTo)} · {entry.note}
-                  </Typography>
+                  </span>
                 ))}
-              </Stack>
-            </Box>
+              </div>
+            </div>
 
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            <div>
+              <span className="ac-subtitle ac-cardtitle--mb" style={{ display: 'block' }}>
                 Tranzacții ({details.ledgerTotal})
-              </Typography>
+              </span>
               {details.ledger.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
-                  Fără tranzacții în fixtures.
-                </Typography>
+                <span className="ac-muted">Fără tranzacții în fixtures.</span>
               ) : (
-                <TableContainer sx={{ overflowX: 'auto' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Data</TableCell>
-                        <TableCell>Document</TableCell>
-                        <TableCell>Sursă</TableCell>
-                        <TableCell>Contrapartidă</TableCell>
-                        <TableCell>Tip</TableCell>
-                        <TableCell>Metodă</TableCell>
-                        <TableCell align="right">Sumă</TableCell>
-                        <TableCell>Deductibil</TableCell>
-                        <TableCell>Status</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
+                <div className="ac-tablewrap">
+                  <table className="p-table ac-table--dense">
+                    <thead>
+                      <tr>
+                        <th>Data</th>
+                        <th>Document</th>
+                        <th>Sursă</th>
+                        <th>Contrapartidă</th>
+                        <th>Tip</th>
+                        <th>Metodă</th>
+                        <th className="p-r">Sumă</th>
+                        <th>Deductibil</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {details.ledger.map((entry) => (
-                        <TableRow key={entry.id}>
-                          <TableCell>{formatDate(entry.date)}</TableCell>
-                          <TableCell>{entry.documentLabel}</TableCell>
-                          <TableCell>{LEDGER_SOURCE_LABEL[entry.source]}</TableCell>
-                          <TableCell>{entry.counterparty ?? EMPTY}</TableCell>
-                          <TableCell>{LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType]}</TableCell>
-                          <TableCell>{PAYMENT_METHOD_LABEL[entry.paymentMethod]}</TableCell>
-                          <TableCell align="right">{formatLei(entry.amount)}</TableCell>
-                          <TableCell>
+                        <tr key={entry.id}>
+                          <td>{formatDate(entry.date)}</td>
+                          <td>{entry.documentLabel}</td>
+                          <td>{LEDGER_SOURCE_LABEL[entry.source]}</td>
+                          <td>{entry.counterparty ?? EMPTY}</td>
+                          <td>{LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType]}</td>
+                          <td>{PAYMENT_METHOD_LABEL[entry.paymentMethod]}</td>
+                          <td className="p-r ac-num">{formatLei(entry.amount)}</td>
+                          <td>
                             {entry.deductibilityType ? (
-                              <Typography variant="body2">
+                              <span>
                                 {formatLei(entry.deductibleAmount)}
-                                <Typography component="span" variant="caption" color="text.secondary">
-                                  {' '}
-                                  {DEDUCTIBILITY_TYPE_LABEL[entry.deductibilityType]}
-                                </Typography>
-                              </Typography>
+                                <span className="ac-muted"> {DEDUCTIBILITY_TYPE_LABEL[entry.deductibilityType]}</span>
+                              </span>
                             ) : (
                               EMPTY
                             )}
-                          </TableCell>
-                          <TableCell>
+                          </td>
+                          <td>
                             <Badge descriptor={LEDGER_ENTRY_STATUS[entry.status]} />
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                    </tbody>
+                  </table>
+                </div>
               )}
-            </Box>
+            </div>
 
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            <div>
+              <span className="ac-subtitle ac-cardtitle--mb" style={{ display: 'block' }}>
                 Perioade contabile
-              </Typography>
-              <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+              </span>
+              <div className="ac-row">
                 {details.periods.map((period) => (
                   <StatusBadge
                     key={period.period}
@@ -466,11 +449,11 @@ function PfaSection({ pfas, version }: { pfas: PfaListItem[]; version: number })
                     tone={ACCOUNTING_PERIOD_STATUS[period.status].tone}
                   />
                 ))}
-              </Stack>
-            </Box>
+              </div>
+            </div>
           </>
         )}
-      </Stack>
+      </div>
     </Section>
   )
 }
@@ -509,29 +492,32 @@ function RulesSection({ version }: { version: number }) {
   return (
     <Section title="Reguli fiscale">
       {!rules ? (
-        <LinearProgress />
+        <div className="ac-loading">
+          <Spinner />
+        </div>
       ) : (
-        <Stack spacing={2}>
+        <div className="ac-stack">
           {rules.suppliers.map((supplier) => (
-            <Typography key={supplier.id} variant="body2">
+            <span key={supplier.id}>
               {supplier.supplierName} · {supplier.country} · {supplier.vatId} · D100 {formatRate(supplier.d100Rate)}
               {supplier.d100RateConfirmed ? '' : ' (neconfirmată)'} · {formatValidity(supplier.validFrom, supplier.validTo)} · certificat{' '}
               {supplier.residenceCertValidTo ? formatValidity(supplier.residenceCertValidFrom ?? '', supplier.residenceCertValidTo) : EMPTY}
-            </Typography>
+            </span>
           ))}
-          <Typography variant="body2">
-            TVA: {rules.vatRates.map((rate) => `${formatRate(rate.rate)} ${formatValidity(rate.validFrom, rate.validTo)}`).join(' · ')}
-          </Typography>
+          <span>TVA: {rules.vatRates.map((rate) => `${formatRate(rate.rate)} ${formatValidity(rate.validFrom, rate.validTo)}`).join(' · ')}</span>
           {rules.d100.map((rule) => (
-            <Typography key={rule.id} variant="body2">
+            <span key={rule.id}>
               {rule.code} · {rule.enabled ? 'activă' : 'dezactivată'}
               {rule.pendingConfirmation ? ' · DE CONFIRMAT' : ''}
-            </Typography>
+            </span>
           ))}
-          <Typography variant="body2">
-            Categorii: {rules.categories.map((category) => `${category.label} (${DEDUCTIBILITY_TYPE_LABEL[category.defaultDeductibility]}${category.vehicleRelated ? ', auto' : ''})`).join(' · ')}
-          </Typography>
-        </Stack>
+          <span>
+            Categorii:{' '}
+            {rules.categories
+              .map((category) => `${category.label} (${DEDUCTIBILITY_TYPE_LABEL[category.defaultDeductibility]}${category.vehicleRelated ? ', auto' : ''})`)
+              .join(' · ')}
+          </span>
+        </div>
       )}
     </Section>
   )
@@ -559,25 +545,21 @@ export default function AccountingDebugPage() {
   }
 
   return (
-    <Box>
-        <Stack spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }}>
-          <Stack direction="row" sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-            <Box>
-              <Typography variant="h1">Contabilitate PFA: fixtures</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Pagină de debug, doar în dev. Datele vin prin accountingApi, implementarea „{accountingApiMode}”.
-              </Typography>
-            </Box>
-            {accountingApiMode === 'mock' && (
-              <Button variant="outlined" onClick={reset}>
-                Resetează fixtures
-              </Button>
-            )}
-          </Stack>
-          <MonthSection version={version} onChanged={() => setVersion((current) => current + 1)} />
-          <PfaSection pfas={pfas} version={version} />
-          <RulesSection version={version} />
-        </Stack>
-      </Box>
+    <div>
+      <div className="ac-stack ac-stack--lg" style={{ maxWidth: 1400, margin: '0 auto' }}>
+        <div className="ac-row ac-row--between">
+          <div>
+            <h1 className="ac-cardtitle" style={{ fontSize: 24 }}>
+              Contabilitate PFA: fixtures
+            </h1>
+            <span className="ac-muted">Pagină de debug, doar în dev. Datele vin prin accountingApi, implementarea „{accountingApiMode}”.</span>
+          </div>
+          {accountingApiMode === 'mock' && <Button onClick={reset}>Resetează fixtures</Button>}
+        </div>
+        <MonthSection version={version} onChanged={() => setVersion((current) => current + 1)} />
+        <PfaSection pfas={pfas} version={version} />
+        <RulesSection version={version} />
+      </div>
+    </div>
   )
 }

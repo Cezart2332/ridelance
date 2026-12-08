@@ -1,30 +1,9 @@
 import { StepAnswers } from './OnboardingAnswersPanel'
 import { ADMIN_STEPS, ELIGIBILITY_KEY, PFA_UPLOAD_CATEGORIES, type AdminStep } from '../../../../constants/adminSteps'
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Collapse,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  Paper,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { LuCircleCheck, LuChevronDown, LuCircleX, LuUpload } from 'react-icons/lu'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
-import { fade } from '../../../panel/tokens'
+import { Button, Dialog, Field, Note, Spinner, Status, Textarea, cx, type Tone as KitTone } from '../../pfa-ui'
 import AdminExtractedFields from './AdminExtractedFields'
 import { ArrFleetReview } from './ArrFleetReview'
 import { ClientMailboxCard } from './ClientMailboxCard'
@@ -77,16 +56,18 @@ interface OnboardingSectionsPanelProps {
   onStateChange?: (state: OnboardingState) => void
 }
 
+
 /* ── Starea pasului, cum o arată adminul ── */
 
 type Tone = 'success' | 'warning' | 'error' | 'info' | 'neutral'
 
-const TONE_COLOR: Record<Tone, string> = {
-  success: 'var(--rl-green-text)',
-  warning: 'var(--rl-yellow-text)',
-  error: 'var(--rl-red-text)',
-  info: TOKENS.primaryStrong,
-  neutral: 'var(--rl-text-subtle)',
+/** Tonurile panoului, pe tonurile kitului. */
+const KIT_TONE: Record<Tone, KitTone> = {
+  success: 'pos',
+  warning: 'warn',
+  error: 'neg',
+  info: 'accent',
+  neutral: 'neutral',
 }
 
 /**
@@ -106,61 +87,32 @@ function presentationOf(step: OnboardingStep | undefined) {
   return STATE_PRESENTATION[step?.state ?? 'locked'] ?? STATE_PRESENTATION.locked
 }
 
-function StatePill({ tone, label }: { tone: Tone; label: string }) {
-  const color = TONE_COLOR[tone]
+function StatePill({ tone, label, title }: { tone: Tone; label: string; title?: string }) {
   return (
-    <Box
-      component="span"
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.75,
-        px: 1.25,
-        py: 0.4,
-        borderRadius: `${TOKENS.radius.sm}px`,
-        bgcolor: fade(color, 0.1),
-        color,
-        fontSize: '0.75rem',
-        fontWeight: 700,
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-      }}
-    >
-      <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: color }} />
+    <span className={cx('p-obpill', `p-obpill--${KIT_TONE[tone]}`)} title={title}>
+      <span className="p-dot" aria-hidden />
       {label}
-    </Box>
+    </span>
   )
 }
 
 /** Titlul unei subsecțiuni din cardul pasului. */
 function Subheading({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5, gap: 2 }}>
-      <Typography
-        sx={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: TOKENS.textMuted }}
-      >
-        {children}
-      </Typography>
+    <div className="p-obsub">
+      <h3 className="p-section-label">{children}</h3>
       {action}
-    </Stack>
+    </div>
   )
 }
 
 /** Un rând etichetă–valoare, pentru datele completate de client. */
 function Fact({ label, value, emphasis }: { label: string; value: ReactNode; emphasis?: Tone }) {
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ py: 1, gap: { xs: 0.25, sm: 2 }, borderBottom: `1px solid ${fade(TOKENS.ink, 0.05)}`, '&:last-of-type': { borderBottom: 0 } }}>
-      <Typography variant="body2" sx={{ color: TOKENS.textMuted, width: { sm: 200 }, flexShrink: 0 }}>
-        {label}
-      </Typography>
-      <Typography
-        variant="body2"
-        component="div"
-        sx={{ fontWeight: 600, color: emphasis ? TONE_COLOR[emphasis] : TOKENS.ink, wordBreak: 'break-word', minWidth: 0 }}
-      >
-        {value}
-      </Typography>
-    </Stack>
+    <div className="p-obfact">
+      <span className="p-obfact__label">{label}</span>
+      <div className={cx('p-obfact__value', emphasis && `p-obfact__value--${KIT_TONE[emphasis]}`)}>{value}</div>
+    </div>
   )
 }
 
@@ -215,8 +167,7 @@ function AiReadChip({ doc }: { doc: DocumentSummary }) {
     .filter(Boolean)
     .join(' · ')
 
-  const chip = <StatePill tone={entry.tone} label={entry.label} />
-  return details ? <Tooltip title={details}>{chip}</Tooltip> : chip
+  return <StatePill tone={entry.tone} label={entry.label} title={details || undefined} />
 }
 
 /* ── Pasul 3: ce a completat clientul ── */
@@ -260,14 +211,14 @@ function FiscalReview({ pfaId, refreshKey }: { pfaId: string; refreshKey: number
     }
   }, [pfaId, refreshKey])
 
-  if (failed) return <Alert severity="warning">Nu am putut încărca datele pasului fiscal.</Alert>
-  if (!review) return <CircularProgress size={20} />
+  if (failed) return <Note tone="warn" title="Nu am putut încărca datele pasului fiscal." />
+  if (!review) return <Spinner />
 
   const { step2, bank, declaredIban } = review
   const bankStatus = bank ? (BANK_STATUS[bank.status] ?? { label: bank.status, tone: 'neutral' as Tone }) : null
 
   return (
-    <Box>
+    <div className="p-obfacts">
       <Fact
         label="TVA intracomunitar"
         value={step2.fiscal ? (VAT_LABELS[step2.fiscal.vatAnswer] ?? step2.fiscal.vatAnswer) : 'Fără răspuns'}
@@ -275,18 +226,18 @@ function FiscalReview({ pfaId, refreshKey }: { pfaId: string; refreshKey: number
       />
       {/* „Nu”: codul îl obținem noi, cu D700 generat automat și verificat de contabil. */}
       {step2.fiscal?.vatAnswer === 'No' && (
-        <Box sx={{ my: 1.5, p: 2, border: '1px solid var(--rl-border)', borderRadius: 2 }}>
+        <div className="p-obinset">
           <VatRegistrationBlock pfaId={pfaId} />
-        </Box>
+        </div>
       )}
       <Fact
         label="Bancă (open banking)"
         value={
           bank && bankStatus ? (
-            <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <span className="p-row p-row--wrap" style={{ gap: 8 }}>
               <span>{bank.institutionName ?? 'Bancă necunoscută'}</span>
               <StatePill tone={bankStatus.tone} label={bankStatus.label} />
-            </Stack>
+            </span>
           ) : (
             'Neconectată'
           )
@@ -301,7 +252,7 @@ function FiscalReview({ pfaId, refreshKey }: { pfaId: string; refreshKey: number
         />
       ))}
       {declaredIban && <Fact label="IBAN declarat" value={declaredIban} />}
-    </Box>
+    </div>
   )
 }
 
@@ -325,18 +276,18 @@ function PfaReview({ state }: { state: OnboardingState }) {
   const forming = state.companyFormationStatus !== null
 
   return (
-    <Box>
+    <div className="p-obfacts">
       <Fact label="Ramura aleasă" value={forming ? 'Nu are PFA — îl înființăm noi' : state.pfaRegistrationId ? 'Are deja PFA' : 'Fără răspuns'} />
       <Fact
         label="Avans Start"
         value={
-          <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <span className="p-row p-row--wrap" style={{ gap: 8 }}>
             <span>
               {lei(state.onboardingAdvanceBani)}
               {state.onboardingAdvanceIsRefundable ? ' · returnabil' : ''}
             </span>
             <StatePill tone={payment.tone} label={payment.label} />
-          </Stack>
+          </span>
         }
         emphasis={state.paymentStatus === 'FAILED' ? 'error' : undefined}
       />
@@ -344,7 +295,7 @@ function PfaReview({ state }: { state: OnboardingState }) {
         <Fact label="Poate plăti?" value={state.canPay ? 'Da — dosarul e semnat' : 'Nu încă — dosarul nu e semnat'} />
       )}
       {forming && <Fact label="Dosar înființare" value={[state.companyFormationStatus, state.companyFormationStage].filter(Boolean).join(' · ')} />}
-    </Box>
+    </div>
   )
 }
 
@@ -432,37 +383,42 @@ function SignaturePacketReview({
   return (
     <>
       <ValidateBar
-        hint="Pachetul se trimite și se primește semnat pe email. După ce l-ai primit, validează — asta deschide pasul următor."
         warning={mandate?.reviewNote ? `Împuternicire ANAF — ${mandate.reviewNote}` : null}
         busy={saving}
         label="Validează pasul"
         onValidate={() => void complete()}
         secondary={
           <>
-            <Button size="small" disabled={saving} onClick={() => void regenerate()}>
+            <Button size="sm" disabled={saving} onClick={() => void regenerate()}>
               {mandate ? 'Regenerează împuternicirea' : 'Generează împuternicirea'}
             </Button>
-            <Button size="small" color="error" disabled={saving} startIcon={<CancelRoundedIcon />} onClick={() => setRejectOpen(true)}>
+            <Button size="sm" variant="danger" disabled={saving} icon={LuCircleX} onClick={() => setRejectOpen(true)}>
               Întoarce pachetul
             </Button>
           </>
         }
       />
 
-      <Dialog open={rejectOpen} onClose={() => setRejectOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Întoarce pachetul de semnături</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" sx={{ color: TOKENS.textMuted, mb: 2 }}>
-            Motivul apare clientului pe pasul fiscal, deci scrie-l ca instrucțiune.
-          </Typography>
-          <TextField label="Motivul" value={reason} onChange={(e) => setReason(e.target.value)} fullWidth multiline minRows={3} autoFocus />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setRejectOpen(false)}>Anulează</Button>
-          <Button onClick={() => void reject()} disabled={!reason.trim() || saving} color="error" variant="contained">
-            Întoarce pachetul
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={rejectOpen}
+        onClose={() => setRejectOpen(false)}
+        title="Întoarce pachetul de semnături"
+        width={440}
+        onSubmit={() => void reject()}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRejectOpen(false)}>
+              Anulează
+            </Button>
+            <Button type="submit" variant="danger" disabled={!reason.trim() || saving} loading={saving}>
+              Întoarce pachetul
+            </Button>
+          </>
+        }
+      >
+        <Field label="Motivul" htmlFor="ob-packet-reason">
+          <Textarea id="ob-packet-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} autoFocus />
+        </Field>
       </Dialog>
     </>
   )
@@ -506,9 +462,9 @@ function PfaDocumentsUpload({
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
+    <div className="p-obupload">
       {PFA_UPLOAD_CATEGORIES.map((category) => (
-        <Box key={category}>
+        <div key={category}>
           <input
             ref={(el) => {
               inputs.current[category] = el
@@ -519,32 +475,30 @@ function PfaDocumentsUpload({
             onChange={(e) => void upload(category, e.target.files?.[0])}
           />
           <Button
-            fullWidth
-            variant="outlined"
+            block
             disabled={uploading !== null}
-            startIcon={uploading === category ? <CircularProgress size={16} /> : <UploadFileRoundedIcon />}
+            loading={uploading === category}
+            icon={LuUpload}
             onClick={() => inputs.current[category]?.click()}
-            sx={{ justifyContent: 'flex-start', py: 1.1, fontWeight: 600, textAlign: 'left' }}
+            className="p-obupload__btn"
           >
             {formatDocumentCategory(category)}
           </Button>
-        </Box>
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }
 
 /* ── Bara de validare, aceeași pe fiecare pas ── */
 
 function ValidateBar({
-  hint,
   warning,
   busy,
   label,
   onValidate,
   secondary,
 }: {
-  hint?: string
   warning?: string | null
   busy: boolean
   label: string
@@ -552,32 +506,15 @@ function ValidateBar({
   secondary?: ReactNode
 }) {
   return (
-    <Box sx={{ mt: 1, p: 2, borderRadius: `${TOKENS.radius.md}px`, bgcolor: fade(TOKENS.ink, 0.025) }}>
-      {warning && (
-        <Alert severity="warning" sx={{ mb: 1.5 }}>
-          {warning}
-        </Alert>
-      )}
-      <Stack direction={{ xs: 'column', md: 'row' }} sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between', gap: 2 }}>
-        {hint && (
-          <Typography variant="body2" sx={{ color: TOKENS.textMuted, maxWidth: 520 }}>
-            {hint}
-          </Typography>
-        )}
-        <Stack direction="row" sx={{ gap: 1, flexShrink: 0, justifyContent: 'flex-end' }}>
-          {secondary}
-          <Button
-            variant="contained"
-            disabled={busy}
-            startIcon={busy ? <CircularProgress size={16} color="inherit" /> : <CheckCircleRoundedIcon />}
-            onClick={onValidate}
-            sx={{ fontWeight: 700, boxShadow: 'none', bgcolor: TONE_COLOR.success, '&:hover': { bgcolor: 'var(--rl-green-text)', boxShadow: 'none' } }}
-          >
-            {label}
-          </Button>
-        </Stack>
-      </Stack>
-    </Box>
+    <div className="p-obvalidate">
+      {warning && <Note tone="warn" title={warning} />}
+      <div className="p-obvalidate__row">
+        {secondary}
+        <Button variant="primary" disabled={busy} loading={busy} icon={LuCircleCheck} onClick={onValidate} className="p-obvalidate__go">
+          {label}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -699,7 +636,7 @@ export function OnboardingSectionsPanel({
     const approved = docStatus === 'verified' || docStatus === 'approved'
     const rejected = docStatus === 'rejected'
     return (
-      <Box key={doc.id} sx={{ '& + &': { borderTop: `1px solid ${fade(TOKENS.ink, 0.06)}` } }}>
+      <li key={doc.id}>
         <DocumentRow
           title={formatDocumentCategory(doc.category)}
           meta={[
@@ -726,45 +663,45 @@ export function OnboardingSectionsPanel({
           extra={<AiReadChip doc={doc} />}
           details={doc.aiStatus === 'Read' ? <AdminExtractedFields documentId={doc.id} /> : undefined}
         />
-      </Box>
+      </li>
     )
   }
 
   if (loading) {
     return (
-      <Paper variant="outlined" sx={{ p: 3 }}>
+      <div className="p-card">
         <SectionSkeleton rows={4} />
-      </Paper>
+      </div>
     )
   }
 
   return (
-    <Stack spacing={2.5}>
+    <div className="p-obsteps">
       {/* Antet: unde e dosarul, dintr-o privire */}
-      <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1.5, mb: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 800 }}>
-            Verificarea dosarului
-          </Typography>
-          <Typography sx={{ fontWeight: 800, color: TOKENS.ink, whiteSpace: 'nowrap' }}>
+      <section className="p-card p-obhead">
+        <div className="p-row p-row--between p-row--wrap" style={{ gap: 12 }}>
+          <h2 className="p-card__title">Verificarea dosarului</h2>
+          <strong className="p-obhead__count">
             {validated} din {total} pași validați
-          </Typography>
-        </Stack>
+          </strong>
+        </div>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`, gap: 0.75 }}>
+        <div className="p-obbar" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
           {ADMIN_STEPS.map((group) => {
             const step = state?.steps.find((s) => s.key === group.key)
             const { tone, label } = presentationOf(step)
             return (
-              <Tooltip key={group.key} title={`${group.order + 1}. ${group.label} — ${label}`}>
-                <Box sx={{ height: 6, borderRadius: `${TOKENS.radius.xs}px`, bgcolor: tone === 'neutral' ? fade(TOKENS.ink, 0.08) : fade(TONE_COLOR[tone], tone === 'success' ? 1 : 0.55) }} />
-              </Tooltip>
+              <span
+                key={group.key}
+                title={`${group.order + 1}. ${group.label} — ${label}`}
+                className={cx('p-obbar__seg', `p-obbar__seg--${KIT_TONE[tone]}`)}
+              />
             )
           })}
-        </Box>
-      </Paper>
+        </div>
+      </section>
 
-      {error && <Alert severity="warning">{error}</Alert>}
+      {error && <Note tone="warn" title={error} />}
 
       {ADMIN_STEPS.map((group) => {
         const step = state?.steps.find((s) => s.key === group.key)
@@ -784,215 +721,153 @@ export function OnboardingSectionsPanel({
               : 'Niciun document încărcat'
 
         return (
-          <Paper
+          <section
             key={group.key}
-            variant="outlined"
-            sx={{
-              overflow: 'hidden',
-              borderColor: step?.state === 'pending_admin' ? fade(TONE_COLOR.warning, 0.45) : undefined,
-              opacity: isLocked ? 0.72 : 1,
-            }}
+            className={cx('p-card p-card--flush p-obstep', step?.state === 'pending_admin' && 'is-due', isLocked && 'is-locked')}
           >
-            <Stack
-              component="button"
+            <button
               type="button"
               aria-expanded={isOpen}
               aria-controls={`step-${group.key}`}
-              direction="row"
               onClick={() => setExpanded((prev) => ({ ...prev, [group.key]: !isOpen }))}
-              sx={{
-                alignItems: 'center',
-                gap: 2,
-                px: { xs: 2.5, md: 3 },
-                py: 2.25,
-                width: '100%',
-                textAlign: 'left',
-                border: 0,
-                background: 'transparent',
-                fontFamily: 'inherit',
-                cursor: 'pointer',
-                '&:hover': { bgcolor: fade(TOKENS.ink, 0.02) },
-                '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
-              }}
+              className="p-obstep__head"
             >
-              <Box
-                sx={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: `${TOKENS.radius.sm}px`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  bgcolor: fade(TONE_COLOR[tone], 0.1),
-                  color: TONE_COLOR[tone],
-                  fontWeight: 800,
-                  flexShrink: 0,
-                }}
-              >
-                {tone === 'success' ? <CheckCircleRoundedIcon sx={{ fontSize: 20 }} /> : group.order + 1}
-              </Box>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 800, color: TOKENS.ink, fontSize: '0.98rem' }}>{group.label}</Typography>
-                <Typography variant="body2" sx={{ color: TOKENS.textMuted, mt: 0.25 }} noWrap>
-                  {subtitle}
-                </Typography>
-              </Box>
+              <span className={cx('p-obstep__num', `p-obstep__num--${KIT_TONE[tone]}`)}>
+                {tone === 'success' ? <LuCircleCheck aria-hidden /> : group.order + 1}
+              </span>
+              <span className="p-obstep__title">
+                <strong>{group.label}</strong>
+                <span className="p-ellipsis">{subtitle}</span>
+              </span>
               <StatePill tone={tone} label={label} />
-              <ExpandMoreRoundedIcon
-                sx={{ color: TOKENS.textMuted, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }}
-              />
-            </Stack>
+              <LuChevronDown aria-hidden className={cx('p-obstep__chev', isOpen && 'is-open')} />
+            </button>
 
-            <Collapse in={isOpen} id={`step-${group.key}`}>
-              <Divider />
-              <Stack spacing={3} sx={{ px: { xs: 2.5, md: 3 }, py: 3 }}>
-                {step?.state === 'rejected' && step.checklist?.some((c) => c.state === 'rejected') && (
-                  <Alert severity="error">Clientul are documente respinse de refăcut la pasul ăsta.</Alert>
-                )}
+            <div id={`step-${group.key}`} className="p-obstep__body" hidden={!isOpen}>
+              {step?.state === 'rejected' && step.checklist?.some((c) => c.state === 'rejected') && (
+                <Note tone="neg" title="Clientul are documente respinse de refăcut la pasul ăsta." />
+              )}
 
-                {answers.some((a) => a.stepKey === group.key) && (
-                  <Box>
-                    <Subheading>Răspunsurile clientului</Subheading>
-                    <StepAnswers answers={answers.filter((a) => a.stepKey === group.key)} />
-                  </Box>
-                )}
+              {answers.some((a) => a.stepKey === group.key) && (
+                <div>
+                  <Subheading>Răspunsurile clientului</Subheading>
+                  <StepAnswers answers={answers.filter((a) => a.stepKey === group.key)} />
+                </div>
+              )}
 
-                {/* Ce a completat clientul — doar la pașii care au date, nu doar acte */}
-                {group.key === 'fiscal' && (
-                  <Box>
-                    <Subheading>Ce a completat clientul</Subheading>
-                    <FiscalReview pfaId={pfaId} refreshKey={reviewTick} />
-                  </Box>
-                )}
+              {/* Ce a completat clientul — doar la pașii care au date, nu doar acte */}
+              {group.key === 'fiscal' && (
+                <div>
+                  <Subheading>Ce a completat clientul</Subheading>
+                  <FiscalReview pfaId={pfaId} refreshKey={reviewTick} />
+                </div>
+              )}
 
-                {group.pfa && state && (
-                  <Box>
-                    <Subheading>Ce a ales clientul</Subheading>
-                    <PfaReview state={state} />
-                  </Box>
-                )}
+              {group.pfa && state && (
+                <div>
+                  <Subheading>Ce a ales clientul</Subheading>
+                  <PfaReview state={state} />
+                </div>
+              )}
 
-                {/* Agentul are nevoie de adresă când completează ARR și conturile de flotă. */}
-                {group.key === 'arr_fleet' && hasRegistration && <ClientMailboxCard key={pfaId} pfaId={pfaId} onSnackbar={onSnackbar} />}
+              {/* Agentul are nevoie de adresă când completează ARR și conturile de flotă. */}
+              {group.key === 'arr_fleet' && hasRegistration && <ClientMailboxCard key={pfaId} pfaId={pfaId} onSnackbar={onSnackbar} />}
 
-                {group.key === 'arr_fleet' && hasRegistration && (
-                  <ArrFleetReview
+              {group.key === 'arr_fleet' && hasRegistration && (
+                <ArrFleetReview
+                  pfaId={pfaId}
+                  refreshKey={reviewTick}
+                  onChanged={async () => {
+                    await onDocumentsChanged?.()
+                    await loadState()
+                  }}
+                  onSnackbar={onSnackbar}
+                />
+              )}
+
+              {/* Documente */}
+              {(group.categories.length > 0 || group.pfa) && (
+                <div>
+                  <Subheading>Documente</Subheading>
+                  {groupDocs.length === 0 ? (
+                    <p className="p-muted p-small">Niciun document încărcat încă.</p>
+                  ) : (
+                    <ul className="p-obdocs">{groupDocs.map(renderDocRow)}</ul>
+                  )}
+                </div>
+              )}
+
+              {/* Pasul PFA: actele puse de echipă în dosar */}
+              {group.pfa && hasRegistration && (
+                <div>
+                  <Subheading>Adaugă acte PFA în dosarul clientului</Subheading>
+                  <PfaDocumentsUpload
                     pfaId={pfaId}
-                    refreshKey={reviewTick}
-                    onChanged={async () => {
+                    clientUserId={clientUserId}
+                    onUploaded={async () => {
                       await onDocumentsChanged?.()
                       await loadState()
                     }}
                     onSnackbar={onSnackbar}
                   />
-                )}
+                </div>
+              )}
 
-                {/* Documente */}
-                {(group.categories.length > 0 || group.pfa) && (
-                  <Box>
-                    <Subheading>Documente</Subheading>
-                    {groupDocs.length === 0 ? (
-                      <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>
-                        Niciun document încărcat încă.
-                      </Typography>
-                    ) : (
-                      <Box sx={{ border: `1px solid ${fade(TOKENS.ink, 0.08)}`, borderRadius: `${TOKENS.radius.md}px`, overflow: 'hidden' }}>
-                        {groupDocs.map(renderDocRow)}
-                      </Box>
-                    )}
-                  </Box>
-                )}
+              {/* Validarea — acțiunea principală a fiecărui pas */}
+              {isLocked && (
+                <p className="p-muted p-small">{step?.blockReason ?? 'Pasul se poate valida după ce e validat pasul anterior.'}</p>
+              )}
 
-                {/* Pasul PFA: actele puse de echipă în dosar */}
-                {group.pfa && hasRegistration && (
-                  <Box>
-                    <Subheading>Adaugă acte PFA în dosarul clientului</Subheading>
-                    <Typography variant="body2" sx={{ color: TOKENS.textMuted, mb: 1.5 }}>
-                      Pentru PFA-urile înființate prin Consulto: încarci aici certificatele primite, iar ele intră în dosarul
-                      clientului ca și cum le-ar fi încărcat el.
-                    </Typography>
-                    <PfaDocumentsUpload
-                      pfaId={pfaId}
-                      clientUserId={clientUserId}
-                      onUploaded={async () => {
-                        await onDocumentsChanged?.()
-                        await loadState()
-                      }}
-                      onSnackbar={onSnackbar}
-                    />
-                  </Box>
-                )}
+              {group.pfa && canValidate && pfaStatus.toLowerCase() === 'pending' && (
+                <ValidateBar
+                  warning={pendingDocs > 0 ? pendingDocsText(pendingDocs) : null}
+                  busy={false}
+                  label="Validează PFA"
+                  onValidate={onOpenPfaApproveDialog}
+                />
+              )}
 
-                {/* Validarea — acțiunea principală a fiecărui pas */}
-                {isLocked && (
-                  <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>
-                    {step?.blockReason ?? 'Pasul se poate valida după ce e validat pasul anterior.'}
-                  </Typography>
-                )}
+              {group.key === 'fiscal' && (
+                <SignaturePacketReview
+                  pfaId={pfaId}
+                  stepState={step?.state}
+                  mandate={documents
+                    .filter((d) => d.category === 'ImputernicireAnaf')
+                    .sort((a, b) => b.uploadedAtUtc.localeCompare(a.uploadedAtUtc))[0]}
+                  onDone={loadState}
+                  onMandateRegenerated={async () => {
+                    await onDocumentsChanged?.()
+                    await loadState()
+                  }}
+                  onSnackbar={onSnackbar}
+                />
+              )}
 
-                {group.pfa && canValidate && pfaStatus.toLowerCase() === 'pending' && (
-                  <ValidateBar
-                    hint="Aprobarea dosarului PFA deschide clientului pasul fiscal."
-                    warning={pendingDocs > 0 ? pendingDocsText(pendingDocs) : null}
-                    busy={false}
-                    label="Validează PFA"
-                    onValidate={onOpenPfaApproveDialog}
-                  />
-                )}
+              {group.sections && canValidate && (
+                <ValidateBar
+                  warning={pendingDocs > 0 ? `${pendingDocsText(pendingDocs)} Poți valida oricum.` : null}
+                  busy={actionBusy === group.key}
+                  label="Validează pasul"
+                  onValidate={() => void validateSections(group)}
+                />
+              )}
 
-                {group.key === 'fiscal' && (
-                  <SignaturePacketReview
-                    pfaId={pfaId}
-                    stepState={step?.state}
-                    mandate={documents
-                      .filter((d) => d.category === 'ImputernicireAnaf')
-                      .sort((a, b) => b.uploadedAtUtc.localeCompare(a.uploadedAtUtc))[0]}
-                    onDone={loadState}
-                    onMandateRegenerated={async () => {
-                      await onDocumentsChanged?.()
-                      await loadState()
-                    }}
-                    onSnackbar={onSnackbar}
-                  />
-                )}
-
-                {group.sections && canValidate && (
-                  <ValidateBar
-                    hint={
-                      group.sections.length > 1
-                        ? 'Validarea bifează ambele secțiuni ale pasului și îl închide.'
-                        : 'Validarea bifează pasul la client și deschide pasul următor.'
-                    }
-                    warning={pendingDocs > 0 ? `${pendingDocsText(pendingDocs)} Poți valida oricum.` : null}
-                    busy={actionBusy === group.key}
-                    label="Validează pasul"
-                    onValidate={() => void validateSections(group)}
-                  />
-                )}
-
-                {step?.state === 'completed' && (
-                  <Typography variant="body2" sx={{ color: TONE_COLOR.success, fontWeight: 700 }}>
-                    Pas validat.
-                  </Typography>
-                )}
-              </Stack>
-            </Collapse>
-          </Paper>
+              {step?.state === 'completed' && (
+                <Status tone="pos">Pas validat</Status>
+              )}
+            </div>
+          </section>
         )
       })}
 
       {/* Documente din afara pașilor de onboarding */}
       {otherDocuments.length > 0 && (
-        <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-          <Box sx={{ px: { xs: 2.5, md: 3 }, py: 2.25 }}>
-            <Typography sx={{ fontWeight: 800, color: TOKENS.ink }}>Alte documente</Typography>
-            <Typography variant="body2" sx={{ color: TOKENS.textMuted, mt: 0.25 }}>
-              Din afara pașilor de onboarding — rapoarte lunare, facturi de comision.
-            </Typography>
-          </Box>
-          <Divider />
-          <Box>{otherDocuments.map(renderDocRow)}</Box>
-        </Paper>
+        <section className="p-card p-card--flush p-obstep">
+          <div className="p-obstep__plainhead">
+            <h2 className="p-card__title">Alte documente</h2>
+          </div>
+          <ul className="p-obdocs p-obdocs--flat">{otherDocuments.map(renderDocRow)}</ul>
+        </section>
       )}
 
       {/* Respingere document cu motiv — singura respingere din pașii cu acte */}
@@ -1002,6 +877,6 @@ export function OnboardingSectionsPanel({
         onClose={() => setDocRejectTarget(null)}
         onConfirm={(doc, note) => onUpdateDocStatus(doc.id, 'Rejected', note)}
       />
-    </Stack>
+    </div>
   )
 }

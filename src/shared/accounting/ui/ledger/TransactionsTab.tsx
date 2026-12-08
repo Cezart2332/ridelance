@@ -1,34 +1,7 @@
 import { Fragment, useRef, useState } from 'react'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
-import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Collapse,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  MenuItem,
-  Paper,
-  Stack,
-  Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TablePagination,
-  TableRow,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { LuChevronDown, LuLock, LuTriangleAlert } from 'react-icons/lu'
 
+import { Button, Dialog, IconButton, Note, Pagination, Switch } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import {
   LEDGER_SOURCES,
@@ -49,7 +22,7 @@ import {
   PAYMENT_METHOD_LABEL,
   REGISTER_EXCEPTION_LABEL,
 } from '../../statusLabels'
-import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, ReasonDialog } from '../components'
+import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, ReasonDialog, SelectField } from '../components'
 import { useAction, useNotify } from '../notify'
 import { actionLabel, auditValue, changedFields } from '../pfa/auditLabels'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
@@ -75,74 +48,66 @@ function EntryDetails({ entry, categoryLabel }: { entry: LedgerEntry; categoryLa
   const rule = entry.deductibilityRule
 
   return (
-    <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, py: 2 }}>
-      <Stack spacing={0.5}>
-        <Typography variant="subtitle2">Document justificativ</Typography>
-        <Typography variant="body2">{entry.documentLabel}</Typography>
-        <Typography variant="caption" color="text.secondary">
+    <div className="ac-entrydetails">
+      <div className="ac-stack ac-stack--sm">
+        <h4 className="ac-subtitle">Document justificativ</h4>
+        <span>{entry.documentLabel}</span>
+        <span className="ac-caption">
           {entry.sourceDocumentId ? `Document atașat (${entry.sourceDocumentId})` : 'Fără document atașat'}
           {entry.externalId ? ` · import ${entry.externalId}` : ''}
-        </Typography>
-      </Stack>
-      <Stack spacing={0.5}>
-        <Typography variant="subtitle2">Deductibilitate</Typography>
+        </span>
+      </div>
+      <div className="ac-stack ac-stack--sm">
+        <h4 className="ac-subtitle">Deductibilitate</h4>
         {entry.transactionType !== 'EXPENSE' ? (
-          <Typography variant="body2" color="text.secondary">
-            Nu e cheltuială.
-          </Typography>
+          <span className="ac-muted">Nu e cheltuială.</span>
         ) : entry.deductiblePercent !== null && entry.deductibleAmount !== null ? (
           <>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            <span className="ac-num">
               {formatAmount(Math.abs(entry.amount))} × {formatRate(entry.deductiblePercent)} = {formatAmount(entry.deductibleAmount)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+            </span>
+            <span className="ac-caption">
               {categoryLabel ?? entry.category}
               {rule?.settingKey === 'vehicle_deductibility'
                 ? ` · setarea „deductibilitate cheltuieli auto” valabilă de la ${formatDate(rule.validFrom)}`
                 : rule
                   ? ` · regula categoriei, valabilă de la ${formatDate(rule.validFrom)}`
                   : ''}
-            </Typography>
+            </span>
           </>
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <span className="ac-muted">
             {entry.deductibilityType === 'SPECIAL_RULE'
               ? 'Regim special (DE CONFIRMAT): nu se aplică procentul auto.'
               : entry.category
                 ? 'Lipsește setarea de deductibilitate valabilă la data cheltuielii.'
                 : 'Neclasificată: alege categoria.'}
-          </Typography>
+          </span>
         )}
-      </Stack>
-      <Stack spacing={0.5}>
-        <Typography variant="subtitle2">Audit</Typography>
+      </div>
+      <div className="ac-stack ac-stack--sm">
+        <h4 className="ac-subtitle">Audit</h4>
         {entries.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {audit.data ? 'Nicio modificare manuală.' : 'Se încarcă…'}
-          </Typography>
+          <span className="ac-muted">{audit.data ? 'Nicio modificare manuală.' : 'Se încarcă…'}</span>
         ) : (
           entries.map((item) => (
-            <Box key={item.id}>
-              <Typography variant="caption" component="div" sx={{ fontWeight: 600 }}>
+            <div key={item.id} className="ac-entrydetails__audit">
+              <strong>
                 {formatDateTime(item.at)} · {actionLabel(item.action)} · {item.user.name}
-              </Typography>
-              {item.reason && (
-                <Typography variant="caption" color="text.secondary" component="div">
-                  Motiv: {item.reason}
-                </Typography>
-              )}
+              </strong>
+              {item.reason && <span className="ac-muted">Motiv: {item.reason}</span>}
               {changedFields(item.before, item.after)
                 .filter((field) => !['rowVersion', 'deductibleAmount', 'deductibilityRule', 'accountingPeriod'].includes(field))
                 .map((field) => (
-                  <Typography key={field} variant="caption" color="text.secondary" component="div" sx={{ overflowWrap: 'anywhere' }}>
+                  <span key={field} className="ac-muted" style={{ overflowWrap: 'anywhere' }}>
                     {field}: {auditValue(item.before?.[field])} → {auditValue(item.after?.[field])}
-                  </Typography>
+                  </span>
                 ))}
-            </Box>
+            </div>
           ))
         )}
-      </Stack>
-    </Box>
+      </div>
+    </div>
   )
 }
 
@@ -236,53 +201,78 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
   const data = ledger.data
   const formValid = ledgerFormValues(form) !== null && form.description.trim() !== '' && form.date !== ''
 
+  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
+  const canPayD301 = (entry: LedgerEntry) =>
+    !entry.closedPeriodFlag &&
+    entry.source === 'BANK' &&
+    entry.amount < 0 &&
+    !entry.settlementGroupId &&
+    ['TAX', 'OTHER', 'EXPENSE'].includes(entry.transactionType) &&
+    (entry.transactionType === 'TAX' ||
+      entry.proposedClassification === 'TAX_PAYMENT' ||
+      entry.category === 'NON_RECOVERABLE_VAT' ||
+      /anaf|trezorer|d301/i.test(`${entry.counterparty ?? ''} ${entry.description}`))
+
   return (
-    <Stack spacing={3}>
-      <Alert severity="info">Încasări și plăți și RJIP folosesc aceleași tranzacții. „Modifică” editează datele; „Clarifică RJIP” stabilește încadrarea contabilă. În REF intră veniturile impozabile și cheltuielile deductibile justificate. Viramentele Uber/Bolt se reconciliază cu rapoartele și facturile de comision.</Alert>
-      <Paper sx={{ p: 2.5 }}>
-        <Stack spacing={2}>
-          <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, flexWrap: 'wrap' }}>
+    <div className="ac-stack ac-stack--lg">
+      <Note tone="accent">
+        Încasări și plăți și RJIP folosesc aceleași tranzacții. „Modifică” editează datele; „Clarifică RJIP” stabilește încadrarea contabilă. În REF intră veniturile
+        impozabile și cheltuielile deductibile justificate. Viramentele Uber/Bolt se reconciliază cu rapoartele și facturile de comision.
+      </Note>
+      <section className="ac-card">
+        <div className="ac-stack">
+          <div className="ac-row ac-row--lg" style={{ alignItems: 'flex-end' }}>
             <DateField label="De la" value={filters.from} onChange={(value) => setFilter({ from: value })} />
             <DateField label="Până la" value={filters.to} onChange={(value) => setFilter({ to: value })} />
-            <TextField select label="Sursă" value={filters.source} onChange={(event) => setFilter({ source: event.target.value as LedgerSource | '' })} sx={{ minWidth: 160 }}>
-              <MenuItem value="">Toate</MenuItem>
-              {LEDGER_SOURCES.map((source) => (
-                <MenuItem key={source} value={source}>
-                  {LEDGER_SOURCE_LABEL[source]}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField select label="Tip" value={filters.type} onChange={(event) => setFilter({ type: event.target.value as LedgerTransactionType | '' })} sx={{ minWidth: 160 }}>
-              <MenuItem value="">Toate</MenuItem>
-              {LEDGER_TRANSACTION_TYPES.map((type) => (
-                <MenuItem key={type} value={type}>
-                  {LEDGER_TRANSACTION_TYPE_LABEL[type]}
-                </MenuItem>
-              ))}
-            </TextField>
-            <FormControlLabel
-              control={<Switch checked={filters.onlyReview} onChange={(event) => setFilter({ onlyReview: event.target.checked })} />}
-              label="Doar de verificat"
-            />
-          </Stack>
+            <div style={{ minWidth: 160 }}>
+              <SelectField
+                label="Sursă"
+                value={filters.source}
+                onChange={(value: LedgerSource | '') => setFilter({ source: value })}
+                options={[{ value: '' as const, label: 'Toate' }, ...LEDGER_SOURCES.map((source) => ({ value: source, label: LEDGER_SOURCE_LABEL[source] }))]}
+              />
+            </div>
+            <div style={{ minWidth: 160 }}>
+              <SelectField
+                label="Tip"
+                value={filters.type}
+                onChange={(value: LedgerTransactionType | '') => setFilter({ type: value })}
+                options={[{ value: '' as const, label: 'Toate' }, ...LEDGER_TRANSACTION_TYPES.map((type) => ({ value: type, label: LEDGER_TRANSACTION_TYPE_LABEL[type] }))]}
+              />
+            </div>
+            <span className="ac-switchrow" style={{ paddingBottom: 8 }}>
+              <Switch checked={filters.onlyReview} onChange={(checked) => setFilter({ onlyReview: checked })} label="Doar de verificat" />
+              Doar de verificat
+            </span>
+          </div>
           {!readOnly && (
-            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-              <Button variant="contained" onClick={() => openDialog({ mode: 'manual' })}>
+            <div className="ac-row">
+              <Button variant="primary" onClick={() => openDialog({ mode: 'manual' })}>
                 Adaugă manual
               </Button>
-              <Button variant="outlined" disabled={busy !== null} onClick={() => run('import', async () => {
-                const results = await accountingApi.ledger.import(summary.id)
-                setImportNotes(results.flatMap((item) => item.notes))
-                changed()
-              }, 'Sursele au fost sincronizate; verifică rezultatul reconcilierii.')}>
-                {busy === 'import' ? 'Se sincronizează…' : 'Sincronizează și reconciliază'}
+              <Button
+                disabled={busy !== null}
+                loading={busy === 'import'}
+                onClick={() =>
+                  run(
+                    'import',
+                    async () => {
+                      const results = await accountingApi.ledger.import(summary.id)
+                      setImportNotes(results.flatMap((item) => item.notes))
+                      changed()
+                    },
+                    'Sursele au fost sincronizate; verifică rezultatul reconcilierii.',
+                  )
+                }
+              >
+                Sincronizează și reconciliază
               </Button>
-              <Button variant="outlined" disabled={busy !== null} onClick={() => expenseInput.current?.click()}>
-                {busy === 'expense' ? 'Se citește…' : 'Încarcă document cheltuială'}
+              <Button disabled={busy !== null} loading={busy === 'expense'} onClick={() => expenseInput.current?.click()}>
+                Încarcă document cheltuială
               </Button>
               {cashActive && (
-                <Button variant="outlined" disabled={busy !== null} onClick={() => zInput.current?.click()}>
-                  {busy === 'z' ? 'Se citește…' : 'Încarcă raport Z'}
+                <Button disabled={busy !== null} loading={busy === 'z'} onClick={() => zInput.current?.click()}>
+                  Încarcă raport Z
                 </Button>
               )}
               <input
@@ -307,156 +297,159 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                   if (file) void uploadZ(file)
                 }}
               />
-            </Stack>
+            </div>
           )}
-        </Stack>
-      </Paper>
+        </div>
+      </section>
 
-      {importNotes !== null && (importNotes.length === 0 ? <Alert severity="success">Sincronizarea s-a încheiat fără observații. Verifică tranzacțiile și registrele.</Alert> :
-        <Alert severity="warning"><Stack spacing={0.5}>
-          <Typography variant="subtitle2">Observații la reconciliere</Typography>
-          {importNotes.map((note, index) => <Typography key={index} variant="body2">{note}</Typography>)}
-        </Stack></Alert>)}
+      {importNotes !== null &&
+        (importNotes.length === 0 ? (
+          <Note tone="pos">Sincronizarea s-a încheiat fără observații. Verifică tranzacțiile și registrele.</Note>
+        ) : (
+          <Note tone="warn" title="Observații la reconciliere">
+            <div className="ac-stack ac-stack--sm">
+              {importNotes.map((note, index) => (
+                <span key={index}>{note}</span>
+              ))}
+            </div>
+          </Note>
+        ))}
 
-      <Paper>
+      <section className="ac-surface">
         {ledger.error && <ErrorBlock message={ledger.error} onRetry={ledger.reload} />}
         {!data && !ledger.error && <LoadingBlock />}
-        {data && data.items.length === 0 && (
-          <Stack sx={{ px: 2.5 }}>
-            <EmptyText>Nicio tranzacție pentru filtrele alese.</EmptyText>
-          </Stack>
-        )}
+        {data && data.items.length === 0 && <EmptyText>Nicio tranzacție pentru filtrele alese.</EmptyText>}
         {data && data.items.length > 0 && (
           <>
-            <TableContainer sx={{ overflowX: 'auto', opacity: ledger.loading ? 0.6 : 1 }}>
-              <Table size="small" sx={{ minWidth: 1100 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell padding="checkbox" />
-                    <TableCell>Dată</TableCell>
-                    <TableCell>Document</TableCell>
-                    <TableCell>Sursă</TableCell>
-                    <TableCell>Contrapartidă</TableCell>
-                    <TableCell>Descriere</TableCell>
-                    <TableCell>Tip</TableCell>
-                    <TableCell>Metodă</TableCell>
-                    <TableCell align="right">Sumă</TableCell>
-                    <TableCell align="right">Deductibil</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
+            <div className="ac-tablewrap ac-tablewrap--flat" style={{ opacity: ledger.loading ? 0.6 : 1 }}>
+              <table className="p-table ac-table--dense" style={{ minWidth: 1100 }}>
+                <thead>
+                  <tr>
+                    <th style={{ width: 40 }} />
+                    <th>Dată</th>
+                    <th>Document</th>
+                    <th>Sursă</th>
+                    <th>Contrapartidă</th>
+                    <th>Descriere</th>
+                    <th>Tip</th>
+                    <th>Metodă</th>
+                    <th className="p-r">Sumă</th>
+                    <th className="p-r">Deductibil</th>
+                    <th>Status</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
                   {data.items.map((entry) => {
                     const expanded = open === entry.id
                     const locked = entry.status === 'LOCKED'
                     return (
                       <Fragment key={entry.id}>
-                        <TableRow hover>
-                          <TableCell padding="checkbox">
-                            <IconButton size="small" aria-label={expanded ? 'Ascunde detaliile' : 'Arată detaliile'} onClick={() => setOpen(expanded ? null : entry.id)}>
-                              <ExpandMoreRoundedIcon sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
-                            </IconButton>
-                          </TableCell>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                            <Stack direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
+                        <tr>
+                          <td>
+                            <IconButton
+                              icon={LuChevronDown}
+                              size="sm"
+                              className="ac-expand"
+                              aria-expanded={expanded}
+                              label={expanded ? 'Ascunde detaliile' : 'Arată detaliile'}
+                              onClick={() => setOpen(expanded ? null : entry.id)}
+                            />
+                          </td>
+                          <td className="ac-nowrap">
+                            <span className="ac-row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                               {locked && (
-                                <Tooltip title="Lună închisă">
-                                  <LockRoundedIcon fontSize="inherit" color="action" aria-label="Lună închisă" />
-                                </Tooltip>
+                                <span title="Lună închisă" className="ac-muted" style={{ display: 'inline-flex' }}>
+                                  <LuLock aria-label="Lună închisă" />
+                                </span>
                               )}
                               {formatDate(entry.date)}
-                            </Stack>
-                          </TableCell>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>{entry.documentRef ?? entry.documentLabel}</TableCell>
-                          <TableCell>{LEDGER_SOURCE_LABEL[entry.source]}</TableCell>
-                          <TableCell>{entry.counterparty ?? EMPTY}</TableCell>
-                          <TableCell>
+                            </span>
+                          </td>
+                          <td className="ac-nowrap">{entry.documentRef ?? entry.documentLabel}</td>
+                          <td>{LEDGER_SOURCE_LABEL[entry.source]}</td>
+                          <td>{entry.counterparty ?? EMPTY}</td>
+                          <td>
                             {/* QA 1: aceeași explicație ca RJIP; textul băncii doar ca detaliu. */}
-                            <Tooltip title={entry.explanation && entry.explanation !== entry.description ? entry.description : ''} enterTouchDelay={0}>
-                              <Stack direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
-                                {entry.exception && <WarningAmberRounded fontSize="small" color="warning" aria-label={REGISTER_EXCEPTION_LABEL[entry.exception]} />}
-                                <span>{entry.explanation ?? entry.description}</span>
-                              </Stack>
-                            </Tooltip>
-                          </TableCell>
-                          <TableCell>{LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType]}</TableCell>
-                          <TableCell>{PAYMENT_METHOD_LABEL[entry.paymentMethod]}</TableCell>
-                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                            {formatLei(entry.amount)}
-                          </TableCell>
-                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                            <span
+                              className="ac-row"
+                              style={{ gap: 4, flexWrap: 'nowrap' }}
+                              title={entry.explanation && entry.explanation !== entry.description ? entry.description : undefined}
+                            >
+                              {entry.exception && <LuTriangleAlert style={{ color: 'var(--warn)', flexShrink: 0 }} aria-label={REGISTER_EXCEPTION_LABEL[entry.exception]} />}
+                              <span>{entry.explanation ?? entry.description}</span>
+                            </span>
+                          </td>
+                          <td>{LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType]}</td>
+                          <td>{PAYMENT_METHOD_LABEL[entry.paymentMethod]}</td>
+                          <td className="p-r ac-num ac-nowrap">{formatLei(entry.amount)}</td>
+                          <td className="p-r ac-num ac-nowrap">
                             {/* În REF intră doar cheltuiala justificată cu document (R01): aceeași cifră ca registrul. */}
-                            {entry.refDeductibleAmount != null
-                              ? formatLei(entry.refDeductibleAmount)
-                              : entry.deductibleAmount !== null ? formatLei(entry.deductibleAmount) : EMPTY}
-                            {entry.deductibilityType && (
-                              <Typography variant="caption" color="text.secondary" component="div">
-                                {DEDUCTIBILITY_TYPE_LABEL[entry.deductibilityType]}
-                              </Typography>
-                            )}
-                          </TableCell>
-                          <TableCell>
+                            {entry.refDeductibleAmount != null ? formatLei(entry.refDeductibleAmount) : entry.deductibleAmount !== null ? formatLei(entry.deductibleAmount) : EMPTY}
+                            {entry.deductibilityType && <span className="ac-caption">{DEDUCTIBILITY_TYPE_LABEL[entry.deductibilityType]}</span>}
+                          </td>
+                          <td>
                             <AccountingBadge descriptor={LEDGER_ENTRY_STATUS[entry.status]} />
-                          </TableCell>
-                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                          </td>
+                          <td className="ac-cellactions">
                             {!readOnly && !locked && entry.status !== 'VERIFIED' && !needsClassification(entry) && (
                               <Button
-                                size="small"
+                                size="sm"
+                                variant="ghost"
                                 disabled={busy !== null}
                                 onClick={() =>
-                                  run(`verify-${entry.id}`, async () => {
-                                    await accountingApi.ledger.verify(entry.id)
-                                    changed()
-                                  }, 'Tranzacție verificată.')
+                                  run(
+                                    `verify-${entry.id}`,
+                                    async () => {
+                                      await accountingApi.ledger.verify(entry.id)
+                                      changed()
+                                    },
+                                    'Tranzacție verificată.',
+                                  )
                                 }
                               >
                                 Verifică
                               </Button>
                             )}
                             {!readOnly && !locked && (
-                              <Button size="small" onClick={() => openDialog({ mode: 'edit', entry })}>
+                              <Button size="sm" variant="ghost" onClick={() => openDialog({ mode: 'edit', entry })}>
                                 Modifică
                               </Button>
                             )}
-                            {!readOnly && !locked && !entry.closedPeriodFlag && entry.source === 'BANK' && entry.amount < 0 &&
-                              !entry.settlementGroupId && ['TAX', 'OTHER', 'EXPENSE'].includes(entry.transactionType) &&
-                              (entry.transactionType === 'TAX' || entry.proposedClassification === 'TAX_PAYMENT' || entry.category === 'NON_RECOVERABLE_VAT' ||
-                                /anaf|trezorer|d301/i.test(`${entry.counterparty ?? ''} ${entry.description}`)) && (
-                                <Button size="small" disabled={busy !== null} onClick={() => setVatPayment(entry)}>Asociază D301</Button>
-                              )}
+                            {!readOnly && !locked && canPayD301(entry) && (
+                              <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => setVatPayment(entry)}>
+                                Asociază D301
+                              </Button>
+                            )}
                             {!readOnly && locked && (
-                              <Button size="small" onClick={() => openDialog({ mode: 'correction', entry })}>
+                              <Button size="sm" variant="ghost" onClick={() => openDialog({ mode: 'correction', entry })}>
                                 Corecție controlată
                               </Button>
                             )}
-                          </TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell colSpan={12} sx={{ py: 0, borderBottom: expanded ? undefined : 0 }}>
-                            <Collapse in={expanded} unmountOnExit>
+                          </td>
+                        </tr>
+                        {expanded && (
+                          <tr className="ac-detailrow">
+                            <td colSpan={12}>
                               <EntryDetails entry={entry} categoryLabel={categoryLabel(entry.category)} />
-                            </Collapse>
-                          </TableCell>
-                        </TableRow>
+                            </td>
+                          </tr>
+                        )}
                       </Fragment>
                     )
                   })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <TablePagination
-              component="div"
-              count={data.total}
-              page={page}
-              rowsPerPage={PAGE_SIZE}
-              rowsPerPageOptions={[PAGE_SIZE]}
-              onPageChange={(_, next) => setPage(next)}
-              labelDisplayedRows={({ from, to, count }) => `${from}–${to} din ${count}`}
-            />
+                </tbody>
+              </table>
+            </div>
+            <div className="ac-pagerbar">
+              <span className="ac-muted">
+                {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, data.total)} din {data.total}
+              </span>
+              <Pagination count={pages} page={page + 1} onChange={(next) => setPage(next - 1)} />
+            </div>
           </>
         )}
-      </Paper>
+      </section>
 
       <PeriodsPanel summary={summary} onChanged={changed} />
       {vatPayment && <D301PaymentDialog key={vatPayment.id} entry={vatPayment} onClose={() => setVatPayment(null)} onChanged={changed} />}
@@ -464,11 +457,7 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
       <ReasonDialog
         open={dialog !== null}
         title={dialog?.mode === 'manual' ? 'Adaugă tranzacție manuală' : dialog?.mode === 'correction' ? 'Corecție controlată' : 'Modifică tranzacția'}
-        description={
-          dialog?.mode === 'correction' ? (
-            <Alert severity="warning">Luna e închisă. Corecția rămâne în istoric, cu motivul ei, iar tranzacția rămâne blocată.</Alert>
-          ) : undefined
-        }
+        description={dialog?.mode === 'correction' ? <Note tone="warn">Luna e închisă. Corecția rămâne în istoric, cu motivul ei, iar tranzacția rămâne blocată.</Note> : undefined}
         reasonLabel={dialog?.mode === 'correction' ? 'Motivul corecției' : 'Motiv'}
         canSubmit={formValid}
         onClose={() => setDialog(null)}
@@ -477,81 +466,111 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
         <LedgerEntryForm values={form} categories={categories.data ?? []} onChange={setForm} />
       </ReasonDialog>
 
-      <Dialog open={expense !== null} onClose={() => setExpense(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Document de cheltuială</DialogTitle>
-        <DialogContent>
-          {expense && (
-            <Stack spacing={2}>
-              <Typography variant="body2">
-                RIDElance a citit: {expense.extracted.merchant ?? 'comerciant necunoscut'}
-                {expense.extracted.merchantCui ? ` (CUI ${expense.extracted.merchantCui})` : ''}, {formatDate(expense.extracted.date)},{' '}
-                {formatLei(expense.extracted.total)}
-                {expense.extracted.items.length > 0 ? ` · ${expense.extracted.items.join(', ')}` : ''}.
-              </Typography>
-              {expense.proposedMatch ? (
-                <Alert severity="info">
-                  Potrivire propusă: {formatDate(expense.proposedMatch.date)} · {expense.proposedMatch.counterparty ?? expense.proposedMatch.description} ·{' '}
-                  {formatLei(expense.proposedMatch.amount)}. Confirmă dacă documentul justifică această plată.
-                </Alert>
-              ) : (
-                <Alert severity="warning">Nicio tranzacție potrivită. Poți adăuga plata manual.</Alert>
-              )}
-              {(expense.suggestedPersonalAmount ?? 0) > 0 && <Alert severity="warning">Articole personale identificate: {formatLei(expense.suggestedPersonalAmount)}. Această parte rămâne nedeductibilă.</Alert>}
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setExpense(null)}>Închide</Button>
-          {expense?.proposedMatch && (
-            <Button
-              variant="contained"
-              disabled={busy !== null}
-              onClick={() =>
-                run('match', async () => {
-                  if (!expense.expenseDocumentId) throw new Error('Documentul nu are identificatorul necesar pentru confirmarea plății.')
-                  await accountingApi.ledger.confirmExpenseDocument(summary.id, expense.expenseDocumentId, {
-                    payment: 'BANK', ledgerEntryId: expense.proposedMatch!.id,
-                    personalAmount: expense.suggestedPersonalAmount ?? null, category: expense.proposedMatch!.category ?? null,
-                  })
-                  setExpense(null)
-                  changed()
-                }, 'Documentul a fost atașat tranzacției.')
-              }
-            >
-              Confirmă potrivirea
-            </Button>
-          )}
-        </DialogActions>
+      <Dialog
+        open={expense !== null}
+        onClose={() => setExpense(null)}
+        title="Document de cheltuială"
+        width={600}
+        footer={
+          <>
+            <Button onClick={() => setExpense(null)}>Închide</Button>
+            {expense?.proposedMatch && (
+              <Button
+                variant="primary"
+                disabled={busy !== null}
+                loading={busy === 'match'}
+                onClick={() =>
+                  run(
+                    'match',
+                    async () => {
+                      if (!expense.expenseDocumentId) throw new Error('Documentul nu are identificatorul necesar pentru confirmarea plății.')
+                      await accountingApi.ledger.confirmExpenseDocument(summary.id, expense.expenseDocumentId, {
+                        payment: 'BANK',
+                        ledgerEntryId: expense.proposedMatch!.id,
+                        personalAmount: expense.suggestedPersonalAmount ?? null,
+                        category: expense.proposedMatch!.category ?? null,
+                      })
+                      setExpense(null)
+                      changed()
+                    },
+                    'Documentul a fost atașat tranzacției.',
+                  )
+                }
+              >
+                Confirmă potrivirea
+              </Button>
+            )}
+          </>
+        }
+      >
+        {expense && (
+          <div className="ac-stack">
+            <p className="ac-text">
+              RIDElance a citit: {expense.extracted.merchant ?? 'comerciant necunoscut'}
+              {expense.extracted.merchantCui ? ` (CUI ${expense.extracted.merchantCui})` : ''}, {formatDate(expense.extracted.date)}, {formatLei(expense.extracted.total)}
+              {expense.extracted.items.length > 0 ? ` · ${expense.extracted.items.join(', ')}` : ''}.
+            </p>
+            {expense.proposedMatch ? (
+              <Note tone="accent">
+                Potrivire propusă: {formatDate(expense.proposedMatch.date)} · {expense.proposedMatch.counterparty ?? expense.proposedMatch.description} ·{' '}
+                {formatLei(expense.proposedMatch.amount)}. Confirmă dacă documentul justifică această plată.
+              </Note>
+            ) : (
+              <Note tone="warn">Nicio tranzacție potrivită. Poți adăuga plata manual.</Note>
+            )}
+            {(expense.suggestedPersonalAmount ?? 0) > 0 && (
+              <Note tone="warn">Articole personale identificate: {formatLei(expense.suggestedPersonalAmount)}. Această parte rămâne nedeductibilă.</Note>
+            )}
+          </div>
+        )}
       </Dialog>
 
-      <Dialog open={zReport !== null} onClose={() => setZReport(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Raport Z</DialogTitle>
-        <DialogContent>
-          {zReport && (
-            <Stack spacing={1}>
-              <Typography variant="body2">Data: {formatDate(zReport.extracted.date)}</Typography>
-              <Typography variant="body2">Nr. Z: {zReport.extracted.zNumber ?? EMPTY}</Typography>
-              <Typography variant="body2">Total: {formatLei(zReport.extracted.total)}</Typography>
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setZReport(null)}>Mai târziu</Button>
-          <Button
-            variant="contained"
-            disabled={busy !== null}
-            onClick={() =>
-              run('confirm-z', async () => {
-                await accountingApi.ledger.verify(zReport!.ledgerEntry.id)
-                setZReport(null)
-                changed()
-              }, 'Raportul Z a fost confirmat.')
-            }
-          >
-            Confirmă
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={zReport !== null}
+        onClose={() => setZReport(null)}
+        title="Raport Z"
+        width={420}
+        footer={
+          <>
+            <Button onClick={() => setZReport(null)}>Mai târziu</Button>
+            <Button
+              variant="primary"
+              disabled={busy !== null}
+              loading={busy === 'confirm-z'}
+              onClick={() =>
+                run(
+                  'confirm-z',
+                  async () => {
+                    await accountingApi.ledger.verify(zReport!.ledgerEntry.id)
+                    setZReport(null)
+                    changed()
+                  },
+                  'Raportul Z a fost confirmat.',
+                )
+              }
+            >
+              Confirmă
+            </Button>
+          </>
+        }
+      >
+        {zReport && (
+          <div>
+            <div className="ac-kv">
+              <span>Data</span>
+              <strong>{formatDate(zReport.extracted.date)}</strong>
+            </div>
+            <div className="ac-kv">
+              <span>Nr. Z</span>
+              <strong>{zReport.extracted.zNumber ?? EMPTY}</strong>
+            </div>
+            <div className="ac-kv">
+              <span>Total</span>
+              <strong>{formatLei(zReport.extracted.total)}</strong>
+            </div>
+          </div>
+        )}
       </Dialog>
-    </Stack>
+    </div>
   )
 }

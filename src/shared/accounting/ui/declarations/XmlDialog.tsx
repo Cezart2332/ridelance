@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
+import { Button, Dialog } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import { ErrorBlock, LoadingBlock } from '../components'
@@ -24,34 +24,10 @@ function prettyXml(xml: string): string {
 export function XmlDialog({ versionId, title, onClose }: { versionId: string; title: string; onClose: () => void }) {
   const xml = useApi(() => accountingApi.declarations.getXml(versionId), [versionId])
   return (
-    <Dialog open onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        {xml.error && <ErrorBlock message={xml.error} onRetry={xml.reload} />}
-        {!xml.data && !xml.error && <LoadingBlock />}
-        {xml.data && (
-          <Box
-            component="pre"
-            sx={{
-              m: 0,
-              p: 2,
-              bgcolor: 'action.hover',
-              border: 1,
-              borderColor: 'divider',
-              borderRadius: 1,
-              overflow: 'auto',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-              typography: 'caption',
-              whiteSpace: 'pre',
-            }}
-          >
-            {prettyXml(xml.data)}
-          </Box>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Închide</Button>
-      </DialogActions>
+    <Dialog open onClose={onClose} title={title} width={1100} footer={<Button onClick={onClose}>Închide</Button>}>
+      {xml.error && <ErrorBlock message={xml.error} onRetry={xml.reload} />}
+      {!xml.data && !xml.error && <LoadingBlock />}
+      {xml.data && <pre className="ac-pre">{prettyXml(xml.data)}</pre>}
     </Dialog>
   )
 }

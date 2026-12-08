@@ -1,43 +1,12 @@
 import { usePageTabs } from '../../../admin'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  MenuItem,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
-import LocalOfferRoundedIcon from '@mui/icons-material/LocalOfferRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
-import { fade } from '../../../panel/tokens'
+import { LuRefreshCw } from 'react-icons/lu'
+
+import { Badge, Button, Card, Empty, Field, Input, Loading, Note, Segmented, Select } from '../../pfa-ui'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import { discountsService, type DiscountCode } from '../../../../services/discounts.service'
 import { DateField } from '../../../common/DateField'
 import { FleetBcrRequests } from './FleetBcrRequests'
-
-const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    backgroundColor: fade(TOKENS.paper, 0.92),
-    borderRadius: `${TOKENS.radius.md}px`,
-    '& .MuiOutlinedInput-notchedOutline': { borderColor: fade(TOKENS.ink, 0.08) },
-    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: fade(TOKENS.ink, 0.16) },
-    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: fade(TOKENS.primary, 0.6), borderWidth: 2 },
-  },
-}
 
 type DiscountKind = 'percent' | 'amount'
 
@@ -65,33 +34,10 @@ function statusChip(code: DiscountCode) {
   const exhausted = code.maxRedemptions !== null && code.timesRedeemed >= code.maxRedemptions
   const expired = code.expiresAtUtc !== null && new Date(code.expiresAtUtc) <= new Date()
 
-  let label = 'Activ'
-  let color = 'var(--rl-green-text)'
-
-  if (!code.active) {
-    label = 'Dezactivat'
-    color = 'var(--rl-text-muted)'
-  } else if (exhausted) {
-    label = 'Epuizat'
-    color = 'var(--rl-yellow-text)'
-  } else if (expired) {
-    label = 'Expirat'
-    color = 'var(--rl-yellow-text)'
-  }
-
-  return (
-    <Chip
-      label={label}
-      size="small"
-      sx={{
-        fontWeight: 700,
-        fontSize: '0.68rem',
-        bgcolor: fade(color, 0.1),
-        color,
-        border: `1px solid ${fade(color, 0.25)}`,
-      }}
-    />
-  )
+  if (!code.active) return <Badge>Dezactivat</Badge>
+  if (exhausted) return <Badge tone="warn">Epuizat</Badge>
+  if (expired) return <Badge tone="warn">Expirat</Badge>
+  return <Badge tone="pos">Activ</Badge>
 }
 
 export function DiscountsAdminView() {
@@ -193,223 +139,121 @@ export function DiscountsAdminView() {
   }
 
   return (
-    <Box>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1 }}>
-        <LocalOfferRoundedIcon sx={{ color: TOKENS.primaryStrong }} />
-        <Typography variant="h1">
-          Coduri de reducere
-        </Typography>
-      </Stack>
-      <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.92rem', mb: 3, lineHeight: 1.7 }}>
-        Codurile se introduc de client direct în pagina de plată și se aplică atât abonamentelor, cât și
-        serviciilor individuale.
-      </Typography>
+    <div>
+      <header className="p-head">
+        <h1>Coduri de reducere</h1>
+      </header>
 
-      <Box sx={{ mb: 3 }}>{tabs}</Box>
+      <div style={{ marginBottom: 24 }}>{tabs}</div>
       {view === 'bcr' && <FleetBcrRequests />}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr)',
-          gap: 3,
-          alignItems: 'start',
-        }}
-      >
-        {/* ── Cod nou ── */}
-        {view === 'nou' && <Paper
-          elevation={0}
-          sx={{
-            p: 3,
-            borderRadius: `${TOKENS.radius.xl}px`,
-            border: `1px solid ${TOKENS.border}`,
-            boxShadow: TOKENS.shadow.sm,
-          }}
-        >
-          <Typography variant="h2" sx={{ mb: 2 }}>Cod nou</Typography>
 
-          <Stack spacing={2}>
-            <TextField
-              label="Cod"
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="RIDE20"
-              fullWidth
-              size="small"
-              sx={inputSx}
-            />
+      {/* ── Cod nou ── */}
+      {view === 'nou' && (
+        <Card title="Cod nou">
+          <div className="p-stack" style={{ gap: 16, maxWidth: 560 }}>
+            <Field label="Cod">
+              <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="RIDE20" />
+            </Field>
 
-            <ToggleButtonGroup
-              exclusive
-              fullWidth
-              size="small"
+            <Segmented
               value={kind}
-              onChange={(_, next: DiscountKind | null) => next && setKind(next)}
-              sx={{
-                '& .MuiToggleButton-root': {
-                  fontWeight: 700,
-                  textTransform: 'none',
-                  borderRadius: `${TOKENS.radius.md}px`,
-                  borderColor: fade(TOKENS.ink, 0.08),
-                },
-                '& .Mui-selected': {
-                  backgroundColor: fade(TOKENS.primary, 0.12),
-                  color: TOKENS.primaryStrong,
-                },
-              }}
-            >
-              <ToggleButton value="percent">Procent</ToggleButton>
-              <ToggleButton value="amount">Sumă fixă</ToggleButton>
-            </ToggleButtonGroup>
-
-            <TextField
-              label={kind === 'percent' ? 'Reducere (%)' : 'Reducere (lei)'}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              fullWidth
-              size="small"
-              sx={inputSx}
+              onChange={setKind}
+              label="Tipul reducerii"
+              options={[
+                { value: 'percent', label: 'Procent' },
+                { value: 'amount', label: 'Sumă fixă' },
+              ]}
             />
 
-            <TextField
-              label="Număr maxim de utilizări"
-              value={maxRedemptions}
-              onChange={(e) => setMaxRedemptions(e.target.value)}
-              helperText="Lasă gol pentru utilizări nelimitate."
-              fullWidth
-              size="small"
-              sx={inputSx}
-            />
+            <Field label={kind === 'percent' ? 'Reducere (%)' : 'Reducere (lei)'}>
+              <Input value={value} onChange={(e) => setValue(e.target.value)} />
+            </Field>
 
-            <DateField
-              label="Expiră la"
-              value={expiresAt}
-              onChange={setExpiresAt}
-              fullWidth
-              size="small"
-              sx={inputSx}
-            />
+            <Field label="Număr maxim de utilizări" hint="Gol = nelimitat">
+              <Input value={maxRedemptions} onChange={(e) => setMaxRedemptions(e.target.value)} />
+            </Field>
 
-            <TextField
-              select
-              label="La abonamente se aplică"
-              value={appliesToAllPayments ? 'all' : 'first'}
-              onChange={(e) => setAppliesToAllPayments(e.target.value === 'all')}
-              helperText="La plățile unice nu are efect."
-              fullWidth
-              size="small"
-              sx={inputSx}
-            >
-              <MenuItem value="first">Doar prima plată</MenuItem>
-              <MenuItem value="all">Toate plățile</MenuItem>
-            </TextField>
+            <DateField label="Expiră la" value={expiresAt} onChange={setExpiresAt} />
 
-            {formResult && (
-              <Alert severity={formResult.ok ? 'success' : 'error'} sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-                {formResult.message}
-              </Alert>
-            )}
+            <Field label="La abonamente se aplică">
+              <Select
+                value={appliesToAllPayments ? 'all' : 'first'}
+                onValueChange={(next) => setAppliesToAllPayments(next === 'all')}
+                options={[
+                  { value: 'first', label: 'Doar prima plată' },
+                  { value: 'all', label: 'Toate plățile' },
+                ]}
+                aria-label="La abonamente se aplică"
+              />
+            </Field>
 
-            <Button
-              variant="contained"
-              disabled={submitting}
-              onClick={handleCreate}
-              sx={{
-                fontWeight: 700,
-                textTransform: 'none',
-                bgcolor: TOKENS.primary,
-                boxShadow: 'none',
-                borderRadius: `${TOKENS.radius.md}px`,
-                '&:hover': { bgcolor: TOKENS.primaryStrong, boxShadow: 'none' },
-              }}
-            >
-              {submitting ? <CircularProgress size={22} sx={{ color: 'inherit' }} /> : 'Creează codul'}
+            {formResult && <Note tone={formResult.ok ? 'pos' : 'neg'}>{formResult.message}</Note>}
+
+            <Button variant="primary" loading={submitting} disabled={submitting} onClick={handleCreate}>
+              Creează codul
             </Button>
-          </Stack>
-        </Paper>}
+          </div>
+        </Card>
+      )}
 
-        {/* ── Coduri existente ── */}
-        {view === 'coduri' && <Paper
-          elevation={0}
-          sx={{
-            p: 3,
-            borderRadius: `${TOKENS.radius.xl}px`,
-            border: `1px solid ${TOKENS.border}`,
-            boxShadow: TOKENS.shadow.sm,
-          }}
-        >
-          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-            <Typography sx={{ fontWeight: 650, color: TOKENS.ink }}>Coduri existente</Typography>
-            <Button
-              size="small"
-              startIcon={<RefreshRoundedIcon />}
-              onClick={load}
-              disabled={loading}
-              sx={{ fontWeight: 700, textTransform: 'none', color: TOKENS.primaryStrong }}
-            >
+      {/* ── Coduri existente ── */}
+      {view === 'coduri' && (
+        <Card
+          title="Coduri existente"
+          aside={
+            <Button size="sm" variant="ghost" icon={LuRefreshCw} onClick={load} disabled={loading}>
               Reîncarcă
             </Button>
-          </Stack>
-
+          }
+        >
           {listError && (
-            <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px`, mb: 2 }}>
-              {listError}
-            </Alert>
+            <div style={{ marginBottom: 16 }}>
+              <Note tone="neg">{listError}</Note>
+            </div>
           )}
 
           {loading ? (
-            <Stack sx={{ alignItems: 'center', py: 6 }}>
-              <CircularProgress size={26} sx={{ color: TOKENS.primary }} />
-            </Stack>
+            <Loading />
           ) : codes.length === 0 ? (
-            <Typography sx={{ color: TOKENS.textMuted, py: 6, textAlign: 'center' }}>
-              Nu există coduri de reducere.
-            </Typography>
+            <Empty title="Nu există coduri de reducere." />
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 650 }}>Cod</TableCell>
-                    <TableCell sx={{ fontWeight: 650 }}>Reducere</TableCell>
-                    <TableCell sx={{ fontWeight: 650 }}>Utilizări</TableCell>
-                    <TableCell sx={{ fontWeight: 650 }}>Abonamente</TableCell>
-                    <TableCell sx={{ fontWeight: 650 }}>Expiră</TableCell>
-                    <TableCell sx={{ fontWeight: 650 }}>Status</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
+            <div className="p-table-wrap">
+              <table className="p-table">
+                <thead>
+                  <tr>
+                    <th>Cod</th>
+                    <th>Reducere</th>
+                    <th>Utilizări</th>
+                    <th>Abonamente</th>
+                    <th>Expiră</th>
+                    <th>Status</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
                   {codes.map((c) => (
-                    <TableRow key={c.id} hover>
-                      <TableCell sx={{ fontWeight: 650, letterSpacing: 0.4 }}>{c.code}</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>{formatReduction(c)}</TableCell>
-                      <TableCell>
+                    <tr key={c.id}>
+                      <td style={{ fontWeight: 650, letterSpacing: 0.4 }}>{c.code}</td>
+                      <td style={{ fontWeight: 700 }}>{formatReduction(c)}</td>
+                      <td>
                         {c.timesRedeemed} / {c.maxRedemptions ?? '∞'}
-                      </TableCell>
-                      <TableCell sx={{ color: TOKENS.textMuted, fontSize: '0.82rem' }}>
-                        {c.appliesToAllPayments ? 'Toate plățile' : 'Prima plată'}
-                      </TableCell>
-                      <TableCell sx={{ color: TOKENS.textMuted, fontSize: '0.82rem' }}>
-                        {formatDate(c.expiresAtUtc)}
-                      </TableCell>
-                      <TableCell>{statusChip(c)}</TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small"
-                          onClick={() => handleToggleActive(c)}
-                          sx={{ fontWeight: 700, textTransform: 'none', color: TOKENS.primaryStrong }}
-                        >
+                      </td>
+                      <td className="p-small p-muted">{c.appliesToAllPayments ? 'Toate plățile' : 'Prima plată'}</td>
+                      <td className="p-small p-muted">{formatDate(c.expiresAtUtc)}</td>
+                      <td>{statusChip(c)}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <Button size="sm" variant="ghost" onClick={() => handleToggleActive(c)}>
                           {c.active ? 'Dezactivează' : 'Activează'}
                         </Button>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                </tbody>
+              </table>
+            </div>
           )}
-        </Paper>}
-      </Box>
-    </Box>
+        </Card>
+      )}
+    </div>
   )
 }

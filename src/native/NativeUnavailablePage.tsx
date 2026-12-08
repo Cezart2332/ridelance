@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded'
+import { LuHourglass } from 'react-icons/lu'
 
-import { TOKENS } from '../constants/tokens'
+import { Button } from '../components/dashboard/pfa-ui'
 import { ROUTES } from '../constants/routes'
 import { authService } from '../services/auth.service'
 import { DeleteAccountDialog } from '../components/common/DeleteAccountDialog'
 import type { NativeUnavailableReason } from './platform'
+import './native.css'
 
 /**
  * Ce vede în aplicație un cont care n-are încă dashboard.
@@ -54,51 +54,28 @@ export function NativeUnavailablePage() {
   }
 
   return (
-    <Box
-      sx={{
-        minHeight: '100dvh',
-        display: 'grid',
-        placeItems: 'center',
-        px: 3,
-        pt: 'var(--sat)',
-        pb: 'var(--sab)',
-        bgcolor: TOKENS.surface,
-      }}
-    >
-      <Stack spacing={2} sx={{ maxWidth: 420, textAlign: 'center', alignItems: 'center' }}>
-        <Box
-          sx={{
-            width: 56,
-            height: 56,
-            display: 'grid',
-            placeItems: 'center',
-            borderRadius: `${TOKENS.radius.md}px`,
-            bgcolor: TOKENS.paper,
-            border: `1px solid ${TOKENS.border}`,
-            color: TOKENS.primaryStrong,
-          }}
-        >
-          <HourglassTopRoundedIcon />
-        </Box>
-        <Typography component="h1" sx={{ fontSize: '1.3rem', fontWeight: 850, color: TOKENS.ink }}>
-          {message.title}
-        </Typography>
-        <Typography sx={{ color: TOKENS.textMuted, lineHeight: 1.6 }}>{message.text}</Typography>
-        <Stack spacing={1} sx={{ width: '100%', pt: 1 }}>
-          <Button variant="contained" size="large" disableElevation onClick={() => navigate('/app', { replace: true })}>
+    <div className="n-unavail">
+      <div className="n-unavail__box">
+        <span className="n-unavail__icon">
+          <LuHourglass aria-hidden />
+        </span>
+        <h1>{message.title}</h1>
+        <p>{message.text}</p>
+        <div className="n-unavail__actions">
+          <Button variant="primary" size="lg" block onClick={() => navigate('/app', { replace: true })}>
             Verifică din nou
           </Button>
-          <Button variant="text" onClick={() => void logout()} sx={{ color: TOKENS.textMuted }}>
+          <Button variant="ghost" block onClick={() => void logout()}>
             Deconectare
           </Button>
           {reason !== 'rol' && (
-            <Button variant="text" color="error" onClick={() => setDeleting(true)}>
+            <Button variant="ghost" block className="n-unavail__delete" onClick={() => setDeleting(true)}>
               Șterge contul
             </Button>
           )}
-        </Stack>
+        </div>
         <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
-      </Stack>
-    </Box>
+      </div>
+    </div>
   )
 }

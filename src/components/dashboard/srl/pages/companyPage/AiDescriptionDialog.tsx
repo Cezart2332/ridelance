@@ -1,25 +1,12 @@
 import { useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
+import { LuSparkles } from 'react-icons/lu'
 
 import {
   companyService,
   type CompanyDescriptionSuggestion,
   type CompanyPageHighlight,
 } from '../../../../../services/company.service'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../../dashboardTheme'
+import { Button, Dialog, Field, Note, Textarea } from '../../../pfa-ui'
 import { highlightIcon } from '../../../../company/highlightIcons'
 
 /**
@@ -82,157 +69,84 @@ function AiDescriptionForm({ onClose, onPick }: Omit<AiDescriptionDialogProps, '
     <Dialog
       open
       onClose={onClose}
-      maxWidth="md"
-      fullWidth
-      slotProps={{ paper: { sx: { borderRadius: `${DASHBOARD_TOKENS.radius.lg}px` } } }}
+      width={900}
+      title="Scrie descrierea cu AI"
+      footer={
+        <Button variant="ghost" onClick={onClose}>
+          Închide
+        </Button>
+      }
     >
-      <DialogTitle sx={{ fontWeight: 800 }}>Scrie descrierea cu AI</DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2.5}>
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem', lineHeight: 1.65 }}>
-            Pornim de la datele flotei tale — mașinile publicate, mărcile, prețurile, orașul.
-            Scrie mai jos ce vrei neapărat să se spună; ce nu apare nici în date, nici aici, nu
-            ajunge în text.
-          </Typography>
-
-          <TextField
-            label="Ce vrei să se spună despre firmă"
+      <div className="p-stack" style={{ gap: 20 }}>
+        <Field label="Ce vrei să se spună despre firmă" hint={`${hints.length}/600`}>
+          <Textarea
             placeholder="predăm în 24 de ore, fără avans, mașini sub 5 ani"
             value={hints}
             onChange={(event) => setHints(event.target.value.slice(0, 600))}
-            multiline
-            minRows={3}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-            helperText={`${hints.length}/600 — opțional`}
+            rows={3}
           />
+        </Field>
 
-          <Box>
-            <Button
-              variant="contained"
-              disableElevation
-              disabled={loading}
-              startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeRoundedIcon />}
-              onClick={() => void generate()}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
-              {loading ? 'Se scrie…' : suggestion ? 'Mai generează o dată' : 'Generează'}
-            </Button>
-          </Box>
+        <div>
+          <Button variant="primary" icon={LuSparkles} loading={loading} disabled={loading} onClick={() => void generate()}>
+            {suggestion ? 'Mai generează o dată' : 'Generează'}
+          </Button>
+        </div>
 
-          {error && (
-            <Alert severity="warning" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-              {error}
-            </Alert>
-          )}
+        {error && <Note tone="warn">{error}</Note>}
 
-          {suggestion && (
-            <Stack spacing={2}>
-              {suggestion.tagline && (
-                <Box
-                  sx={{
-                    p: 1.6,
-                    borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                    bgcolor: DASHBOARD_TOKENS.accentWash,
-                  }}
-                >
-                  <Typography sx={{ fontSize: '0.74rem', fontWeight: 800, color: DASHBOARD_TOKENS.textSubtle, mb: 0.4 }}>
-                    SLOGAN PROPUS
-                  </Typography>
-                  <Typography sx={{ fontWeight: 700 }}>{suggestion.tagline}</Typography>
-                </Box>
-              )}
+        {suggestion && (
+          <div className="p-stack" style={{ gap: 16 }}>
+            {suggestion.tagline && (
+              <div className="p-ai-tagline">
+                <div className="p-section-label">Slogan propus</div>
+                <strong>{suggestion.tagline}</strong>
+              </div>
+            )}
 
-              {suggestion.highlights.length > 0 && (
-                <Box>
-                  <Typography sx={{ fontSize: '0.74rem', fontWeight: 800, color: DASHBOARD_TOKENS.textSubtle, mb: 0.8 }}>
-                    AVANTAJE PROPUSE
-                  </Typography>
-                  <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-                    {suggestion.highlights.map((highlight) => {
-                      const Icon = highlightIcon(highlight.iconKey)
-                      return (
-                        <Stack
-                          key={highlight.title}
-                          direction="row"
-                          spacing={0.8}
-                          sx={{
-                            alignItems: 'center',
-                            px: 1.2,
-                            py: 0.6,
-                            borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                            border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                          }}
-                        >
-                          <Icon sx={{ fontSize: 16, color: DASHBOARD_TOKENS.accent }} />
-                          <Typography sx={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                            {highlight.title}
-                          </Typography>
-                        </Stack>
-                      )
-                    })}
-                  </Stack>
-                </Box>
-              )}
+            {suggestion.highlights.length > 0 && (
+              <div>
+                <div className="p-section-label" style={{ marginBottom: 8 }}>
+                  Avantaje propuse
+                </div>
+                <div className="p-row p-row--wrap" style={{ gap: 8 }}>
+                  {suggestion.highlights.map((highlight) => {
+                    const Icon = highlightIcon(highlight.iconKey)
+                    return (
+                      <span key={highlight.title} className="p-ai-chip">
+                        <Icon size={16} color="var(--accent)" />
+                        {highlight.title}
+                      </span>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
-              {suggestion.descriptions.length === 0 ? (
-                <Alert severity="info" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-                  Modelul n-a întors nicio variantă. Mai încearcă o dată.
-                </Alert>
-              ) : (
-                <Stack spacing={1.6}>
-                  {suggestion.descriptions.map((description, index) => (
-                    <Box
-                      key={description.slice(0, 40) + index}
-                      sx={{
-                        p: 2,
-                        borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                      }}
-                    >
-                      <Typography sx={{ fontSize: '0.9rem', lineHeight: 1.7, color: DASHBOARD_TOKENS.ink }}>
-                        {description}
-                      </Typography>
-                      <Stack
-                        direction="row"
-                        spacing={1.5}
-                        sx={{ mt: 1.4, alignItems: 'center', justifyContent: 'space-between' }}
-                      >
-                        <Typography sx={{ fontSize: '0.76rem', color: DASHBOARD_TOKENS.textSubtle }}>
-                          {description.length} caractere
-                        </Typography>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => pick(description)}
-                          sx={{
-                            textTransform: 'none',
-                            fontWeight: 700,
-                            borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                          }}
-                        >
-                          Folosește varianta
-                        </Button>
-                      </Stack>
-                    </Box>
-                  ))}
-                </Stack>
-              )}
+            {suggestion.descriptions.length === 0 ? (
+              <Note>Modelul n-a întors nicio variantă. Mai încearcă o dată.</Note>
+            ) : (
+              <div className="p-stack" style={{ gap: 12 }}>
+                {suggestion.descriptions.map((description, index) => (
+                  <div key={description.slice(0, 40) + index} className="p-ai-option">
+                    <p>{description}</p>
+                    <div className="p-row p-row--between" style={{ marginTop: 11 }}>
+                      <span className="p-xs p-subtle">{description.length} caractere</span>
+                      <Button size="sm" variant="secondary" onClick={() => pick(description)}>
+                        Folosește varianta
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
-              <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-                Varianta aleasă intră în formular. Citește-o și corecteaz-o înainte de salvare —
-                nimic nu se publică până nu apeși Salvează.
-              </Typography>
-            </Stack>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          Închide
-        </Button>
-      </DialogActions>
+            <p className="p-xs p-muted" style={{ margin: 0 }}>
+              Nimic nu se publică până nu apeși Salvează.
+            </p>
+          </div>
+        )}
+      </div>
     </Dialog>
   )
 }

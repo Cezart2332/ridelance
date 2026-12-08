@@ -1,4 +1,4 @@
-import { Skeleton, Stack } from '@mui/material'
+import { Skeleton } from '../dashboard/pfa-ui'
 
 /**
  * Ocupă exact înălțimea conținutului final, ca layout-ul să nu sară când sosesc datele
@@ -6,10 +6,10 @@ import { Skeleton, Stack } from '@mui/material'
  */
 export function SectionSkeleton({ rows = 3, rowHeight = 44 }: { rows?: number; rowHeight?: number }) {
   return (
-    <Stack spacing={1} sx={{ p: 2.5 }}>
+    <div className="p-asec__skel">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} variant="rounded" height={rowHeight} />
+        <Skeleton key={i} h={rowHeight} r={8} />
       ))}
-    </Stack>
+    </div>
   )
 }

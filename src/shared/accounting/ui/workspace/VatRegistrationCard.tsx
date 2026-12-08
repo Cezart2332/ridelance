@@ -1,23 +1,22 @@
 import { useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material'
+
+import { Button, Note, Spinner } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { VatRegistration, VatRegistrationFileKind } from '../../api/types'
 import { formatDate, formatPeriod } from '../../format'
-import { ReasonDialog } from '../components'
+import { FilePick, ReasonDialog, TextInput } from '../components'
 import { downloadBlob, errorMessage, openBlob, useApi } from '../useApi'
 import { StatusPill } from './parts'
-import { HAIRLINE, INK, MUTED, VAT_STATUS_CELL } from './status'
+import { VAT_STATUS_CELL } from './status'
 import { DateField } from '../../../../components/common/DateField'
-
-const DARK = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, py: 1, borderTop: `1px solid ${HAIRLINE}` }}>
-      <Typography sx={{ fontSize: 14, color: MUTED }}>{label}</Typography>
-      <Box sx={{ fontSize: 14, color: INK, textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{children}</Box>
-    </Stack>
+    <div className="ac-kv">
+      <span>{label}</span>
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{children}</span>
+    </div>
   )
 }
 
@@ -52,7 +51,7 @@ export function VatRegistrationCard({ request, onChanged }: { request: VatRegist
     })
 
   const button = (key: string, label: string, action: () => Promise<VatRegistration | void>, primary = false) => (
-    <Button key={key} variant={primary ? 'contained' : 'outlined'} disabled={busy !== null} onClick={() => void run(key, action)} sx={primary ? DARK : undefined}>
+    <Button key={key} variant={primary ? 'ink' : 'secondary'} disabled={busy !== null} onClick={() => void run(key, action)}>
       {busy === key ? 'Se lucrează…' : label}
     </Button>
   )
@@ -74,7 +73,7 @@ export function VatRegistrationCard({ request, onChanged }: { request: VatRegist
     case 'READY_FOR_REVIEW':
       actions.push(button('approve', 'Aprobă', () => accountingApi.vatRegistrations.transition(request.id, 'APPROVED'), true))
       actions.push(
-        <Button key="reject" variant="outlined" color="error" disabled={busy !== null} onClick={() => setRejecting(true)}>
+        <Button key="reject" variant="danger" disabled={busy !== null} onClick={() => setRejecting(true)}>
           Respinge
         </Button>,
       )
@@ -82,14 +81,14 @@ export function VatRegistrationCard({ request, onChanged }: { request: VatRegist
     case 'APPROVED':
       actions.push(button('submit', 'Marchează depusă', () => accountingApi.vatRegistrations.transition(request.id, 'SUBMITTED'), true))
       actions.push(
-        <Button key="reject" variant="outlined" color="error" disabled={busy !== null} onClick={() => setRejecting(true)}>
+        <Button key="reject" variant="danger" disabled={busy !== null} onClick={() => setRejecting(true)}>
           Respinge
         </Button>,
       )
       break
     case 'SUBMITTED':
       actions.push(
-        <Button key="code" variant="contained" disabled={busy !== null} onClick={() => setRegistering(true)} sx={DARK}>
+        <Button key="code" variant="ink" disabled={busy !== null} onClick={() => setRegistering(true)}>
           Cod primit
         </Button>,
       )
@@ -99,25 +98,23 @@ export function VatRegistrationCard({ request, onChanged }: { request: VatRegist
   }
 
   return (
-    <Stack spacing={2}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Typography component="h3" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
-          D700 · cod TVA art. 317
-        </Typography>
+    <div className="ac-stack">
+      <div className="ac-row ac-row--between">
+        <h3 className="ac-cardtitle">D700 · cod TVA art. 317</h3>
         <StatusPill cell={VAT_STATUS_CELL[request.status]} />
-      </Stack>
+      </div>
 
-      {request.missingData && <Alert severity="warning">{request.missingData}</Alert>}
+      {request.missingData && <Note tone="warn">{request.missingData}</Note>}
       {request.status === 'VALIDATION_FAILED' && request.errors.length > 0 && (
-        <Alert severity="error">
+        <Note tone="neg">
           {request.errors.map((message) => (
-            <Box key={message}>{message}</Box>
+            <div key={message}>{message}</div>
           ))}
-        </Alert>
+        </Note>
       )}
-      {request.status === 'REJECTED' && request.rejectionReason && <Alert severity="error">{request.rejectionReason}</Alert>}
+      {request.status === 'REJECTED' && request.rejectionReason && <Note tone="neg">{request.rejectionReason}</Note>}
 
-      <Box>
+      <div>
         <Row label="Client">{request.clientName}</Row>
         <Row label="CUI">{request.cui ?? '—'}</Row>
         <Row label="Luna cererii">{formatPeriod(request.period)}</Row>
@@ -127,30 +124,30 @@ export function VatRegistrationCard({ request, onChanged }: { request: VatRegist
             {request.vatCodeValidFrom && `, din ${formatDate(request.vatCodeValidFrom)}`}
           </Row>
         )}
-      </Box>
+      </div>
 
       {(request.hasPdf || request.hasXml || request.hasCertificate) && (
-        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+        <div className="ac-row">
           {request.hasPdf && (
-            <Button variant="text" disabled={busy !== null} onClick={() => void file('pdf')}>
+            <Button variant="ghost" disabled={busy !== null} onClick={() => void file('pdf')}>
               {busy === 'pdf' ? 'Se deschide…' : 'PDF'}
             </Button>
           )}
           {request.hasXml && (
-            <Button variant="text" disabled={busy !== null} onClick={() => void file('xml')}>
+            <Button variant="ghost" disabled={busy !== null} onClick={() => void file('xml')}>
               XML
             </Button>
           )}
           {request.hasCertificate && (
-            <Button variant="text" disabled={busy !== null} onClick={() => void file('certificate')}>
+            <Button variant="ghost" disabled={busy !== null} onClick={() => void file('certificate')}>
               Certificat
             </Button>
           )}
-        </Stack>
+        </div>
       )}
 
-      {error && <Alert severity="error">{error}</Alert>}
-      {actions.length > 0 && <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>{actions}</Stack>}
+      {error && <Note tone="neg">{error}</Note>}
+      {actions.length > 0 && <div className="ac-row">{actions}</div>}
 
       <ReasonDialog
         open={rejecting}
@@ -162,7 +159,7 @@ export function VatRegistrationCard({ request, onChanged }: { request: VatRegist
         onSubmit={async (reason) => onChanged(await accountingApi.vatRegistrations.transition(request.id, 'REJECTED', reason))}
       />
       {registering && <VatCodeDialog request={request} onClose={() => setRegistering(false)} onSaved={onChanged} />}
-    </Stack>
+    </div>
   )
 }
 
@@ -185,18 +182,9 @@ function VatCodeDialog({ request, onClose, onSaved }: { request: VatRegistration
         onSaved(await accountingApi.vatRegistrations.registerCode(request.id, { vatCode: vatCode.trim(), validFrom, file: certificate ?? undefined }))
       }
     >
-      <TextField label="Cod TVA" value={vatCode} onChange={(event) => setVatCode(event.target.value)} fullWidth />
-      <DateField
-        label="Valabil de la"
-       
-        value={validFrom}
-        onChange={(value) => setValidFrom(value)}
-        fullWidth
-      />
-      <Button variant="outlined" component="label">
-        {certificate ? certificate.name : 'Certificat (PDF)'}
-        <input hidden type="file" accept="application/pdf,image/*" onChange={(event) => setCertificate(event.target.files?.[0] ?? null)} />
-      </Button>
+      <TextInput label="Cod TVA" value={vatCode} onChange={setVatCode} />
+      <DateField label="Valabil de la" value={validFrom} onChange={(value) => setValidFrom(value)} fullWidth />
+      <FilePick label="Certificat (PDF)" file={certificate} accept="application/pdf,image/*" onPick={setCertificate} />
     </ReasonDialog>
   )
 }
@@ -211,19 +199,18 @@ export function VatRegistrationBlock({ pfaId }: { pfaId: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (loaded.error && loaded.data === null) return <Alert severity="warning">{loaded.error}</Alert>
-  if (loaded.loading && !current) return <CircularProgress size={20} />
+  if (loaded.error && loaded.data === null) return <Note tone="warn">{loaded.error}</Note>
+  if (loaded.loading && !current) return <Spinner />
   const request = current ?? loaded.data
 
   if (!request) {
     return (
-      <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-        <Typography sx={{ fontSize: 14, color: INK }}>D700 negenerată</Typography>
-        {error && <Alert severity="error">{error}</Alert>}
+      <div className="ac-stack" style={{ gap: 12, alignItems: 'flex-start' }}>
+        <span style={{ fontSize: 14, color: 'var(--ink)' }}>D700 negenerată</span>
+        {error && <Note tone="neg">{error}</Note>}
         <Button
-          variant="contained"
+          variant="ink"
           disabled={busy}
-          sx={DARK}
           onClick={() => {
             setBusy(true)
             setError(null)
@@ -236,7 +223,7 @@ export function VatRegistrationBlock({ pfaId }: { pfaId: string }) {
         >
           {busy ? 'Se generează…' : 'Generează D700'}
         </Button>
-      </Stack>
+      </div>
     )
   }
 

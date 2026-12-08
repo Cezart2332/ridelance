@@ -27,7 +27,7 @@ export function IndividualServicesPage() {
         {services.map((svc) => {
           const Icon = ICONS[svc.key]
           return (
-            <div key={svc.key} className="p-offer">
+            <div key={svc.key} className="p-svc-offer">
               <div className="p-row" style={{ justifyContent: 'space-between' }}>
                 <span className="p-tile__icon">
                   <Icon aria-hidden />
@@ -35,7 +35,7 @@ export function IndividualServicesPage() {
                 {svc.key === 'start_ride' && <Badge tone="accent">Recomandat</Badge>}
               </div>
               <div className="p-tile__title">{svc.title}</div>
-              <div className="p-offer__price">
+              <div className="p-svc-offer__price">
                 {svc.price}
                 {svc.priceNote && <span className="p-small p-subtle"> {svc.priceNote}</span>}
               </div>

@@ -737,3 +737,159 @@ export function DateTimeInput({ value, onChange, disabled, min, 'aria-label': la
     </div>
   )
 }
+
+/* ── Căutare cu sugestii ─────────────────────────────────────────────────── */
+
+/**
+ * Câmp de text cu o listă de sugestii sub el (în locul `Autocomplete`-ului din MUI). Textul e liber;
+ * alegerea unei sugestii cheamă `onPick`. Sugestiile le dă apelantul, deja filtrate.
+ */
+export function Combobox<T>({
+  value,
+  onInputChange,
+  options,
+  getLabel,
+  onPick,
+  loading,
+  emptyText = 'Niciun rezultat',
+  placeholder,
+  disabled,
+  id,
+  'aria-label': ariaLabel,
+  'aria-invalid': invalid,
+}: {
+  value: string
+  onInputChange: (text: string) => void
+  options: readonly T[]
+  getLabel: (option: T) => string
+  onPick: (option: T) => void
+  loading?: boolean
+  emptyText?: string
+  placeholder?: string
+  disabled?: boolean
+  id?: string
+  'aria-label'?: string
+  'aria-invalid'?: boolean
+}) {
+  const [input, setInput] = useState<HTMLInputElement | null>(null)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const listId = useId()
+  const close = useCallback(() => setOpen(false), [])
+
+  const pick = (option: T) => {
+    onPick(option)
+    onInputChange(getLabel(option))
+    setOpen(false)
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setOpen(true)
+      setActive((index) => Math.min(options.length - 1, index + 1))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive((index) => Math.max(0, index - 1))
+    } else if (event.key === 'Enter' && open && options[active]) {
+      event.preventDefault()
+      pick(options[active])
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
+  return (
+    <>
+      <input
+        ref={setInput}
+        id={id}
+        className="p-input"
+        value={value}
+        placeholder={placeholder}
+        disabled={disabled}
+        autoComplete="off"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
+        onChange={(event) => {
+          onInputChange(event.target.value)
+          setActive(-1)
+          setOpen(true)
+        }}
+        onFocus={() => value && setOpen(true)}
+        onKeyDown={onKeyDown}
+      />
+      <Anchored anchor={input} open={open && !disabled} onClose={close} matchWidth minWidth={220} className="p-listbox" role="listbox" label={ariaLabel} id={listId}>
+        <div className="p-listbox__scroll">
+          {loading ? (
+            <div className="p-listbox__empty">Se caută…</div>
+          ) : options.length === 0 ? (
+            <div className="p-listbox__empty">{emptyText}</div>
+          ) : (
+            options.map((option, index) => (
+              <div
+                key={`${getLabel(option)}-${index}`}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === active}
+                className={cx('p-listbox__option', index === active && 'p-listbox__option--active')}
+                onMouseEnter={() => setActive(index)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(option)}
+              >
+                <span className="p-ellipsis">{getLabel(option)}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </Anchored>
+    </>
+  )
+}
+
+/* ── Alegere multiplă din câteva opțiuni ───────────────────────────────── */
+
+/**
+ * Opțiuni puține, alese câte vrei (în locul `Autocomplete multiple` din MUI). Toate se văd deodată:
+ * la sub douăzeci de opțiuni, o listă ascunsă doar ar adăuga un click. Ordinea rezultatului e cea
+ * din `options`, nu cea a bifării.
+ */
+export function ChipPicker<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  options: readonly T[]
+  value: readonly T[]
+  onChange: (value: T[]) => void
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <div className="p-chippick" role="group" aria-label={label}>
+      {options.map((option) => {
+        const on = value.includes(option)
+        return (
+          <button
+            key={option}
+            type="button"
+            className={cx('p-chip-btn', on && 'is-on')}
+            aria-pressed={on}
+            disabled={disabled}
+            onClick={() => onChange(options.filter((o) => (o === option ? !on : value.includes(o))))}
+          >
+            {on && <LuCheck aria-hidden />}
+            {option}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

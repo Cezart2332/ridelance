@@ -1,17 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Skeleton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 
 import {
   CHECK_SLOTS,
@@ -24,7 +11,7 @@ import {
 } from '../../../services/checks.service'
 import { openDocument } from '../../common/documentViewerBus'
 import { type Rental } from '../../../services/rentals.service'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, Dialog, Field, Input, Note, Skeleton, Textarea, cx } from '../pfa-ui'
 import { Amount, Panel } from '../ui'
 import { DateField } from '../../common/DateField'
 
@@ -63,9 +50,7 @@ export function RentalChecksPanel({ rental }: { rental: Rental }) {
   if (error) {
     return (
       <Panel title="Predare și primire">
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
+        <Note tone="neg">{error}</Note>
       </Panel>
     )
   }
@@ -73,7 +58,7 @@ export function RentalChecksPanel({ rental }: { rental: Rental }) {
   if (!checks) {
     return (
       <Panel title="Predare și primire">
-        <Skeleton variant="rounded" height={160} />
+        <Skeleton h={160} r={10} />
       </Panel>
     )
   }
@@ -84,14 +69,10 @@ export function RentalChecksPanel({ rental }: { rental: Rental }) {
   return (
     <Panel
       title="Predare și primire"
-      subtitle={
-        driven === null
-          ? 'Starea mașinii la plecare și la întoarcere.'
-          : `${driven.toLocaleString('ro-RO')} km parcurși în perioada închirierii.`
-      }
+      subtitle={driven === null ? undefined : `${driven.toLocaleString('ro-RO')} km parcurși`}
     >
       {/* Două coloane, aceleași rânduri: comparația se face din ochi, nu din memorie. */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
+      <div className="p-checks">
         <CheckColumn
           kind="CheckIn"
           rentalId={rental.id}
@@ -109,16 +90,15 @@ export function RentalChecksPanel({ rental }: { rental: Rental }) {
           // Primirea vine după predare. Butonul stins spune de ce, în loc să lase serverul s-o refuze.
           disabled={checks.checkIn === null}
         />
-      </Box>
+      </div>
 
       {checks.checkOut && (checks.checkOut.depositWithheldBani ?? 0) > 0 && (
-        <Alert
-          severity="warning"
-          sx={{ mt: 2.5, borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}
-        >
-          S-au reținut {((checks.checkOut.depositWithheldBani ?? 0) / 100).toLocaleString('ro-RO')} lei
-          din garanție: {checks.checkOut.withholdingReason}
-        </Alert>
+        <div style={{ marginTop: 20 }}>
+          <Note tone="warn">
+            S-au reținut {((checks.checkOut.depositWithheldBani ?? 0) / 100).toLocaleString('ro-RO')} lei
+            din garanție: {checks.checkOut.withholdingReason}
+          </Note>
+        </div>
       )}
 
       <CheckDialog
@@ -175,35 +155,22 @@ function CheckColumn({
   }
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-      }}
-    >
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-        <Typography sx={{ fontWeight: 850, fontSize: '0.95rem', color: DASHBOARD_TOKENS.ink }}>
-          {KIND_LABELS[kind]}
-        </Typography>
-        <Button
-          size="small"
-          onClick={onEdit}
-          disabled={disabled}
-          sx={{ textTransform: 'none', fontWeight: 700 }}
-        >
+    <div className="p-checkcol">
+      <div className="p-checkcol__head">
+        <span className="p-checkcol__title">{KIND_LABELS[kind]}</span>
+        <Button size="sm" variant="ghost" onClick={onEdit} disabled={disabled}>
           {record ? 'Modifică' : 'Consemnează'}
         </Button>
-      </Stack>
+      </div>
 
       {!record && (
-        <Typography sx={{ fontSize: '0.85rem', color: DASHBOARD_TOKENS.textMuted }}>
+        <p className="p-muted p-small" style={{ margin: 0 }}>
           {disabled ? 'După consemnarea predării.' : 'Neconsemnată.'}
-        </Typography>
+        </p>
       )}
 
       {record && (
-        <Stack spacing={0.6}>
+        <div className="p-stack" style={{ gap: 5 }}>
           <Line label="Data" value={formatDate(record.occurredAtUtc)} />
           <Line label="Kilometraj" value={`${record.mileage.toLocaleString('ro-RO')} km`} />
           <Line label="Combustibil" value={record.fuelLevel ?? '—'} />
@@ -229,28 +196,27 @@ function CheckColumn({
           {/* Sloturile se afișează toate, în aceeași ordine pe ambele coloane: o poză lipsă pe o
               parte trebuie să se vadă ca gol, nu prin absența rândului. */}
           {uploadError && (
-            <Alert severity="error" sx={{ mt: 1, borderRadius: `${DASHBOARD_TOKENS.radius.sm}px`, fontSize: '0.78rem' }}>
-              {uploadError}
-            </Alert>
+            <div style={{ marginTop: 8 }}>
+              <Note tone="neg">{uploadError}</Note>
+            </div>
           )}
 
-          <Box
-            component="input"
+          <input
             type="file"
             accept="image/*"
             ref={inputRef}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => void onFile(event.target.files?.[0])}
-            sx={{ display: 'none' }}
+            onChange={(event) => void onFile(event.target.files?.[0])}
+            hidden
           />
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.8, pt: 1 }}>
+          <div className="p-checkslots">
             {CHECK_SLOTS.map((slot) => {
               const photo = record.photos.find((p) => p.slot === slot)
               return (
-                <Box
+                <button
                   key={slot}
-                  component="button"
                   type="button"
+                  className={cx('p-checkslot', photo && 'is-filled')}
                   // Plin, se deschide. Gol, cere o poză. Aceeași casetă, două înțelesuri, fără
                   // buton separat care ar dubla numărul de ținte pe ecran.
                   onClick={() =>
@@ -258,44 +224,24 @@ function CheckColumn({
                   }
                   disabled={uploadingSlot !== null}
                   title={photo ? `Vezi ${SLOT_LABELS[slot]}` : `Adaugă ${SLOT_LABELS[slot]}`}
-                  sx={{
-                    aspectRatio: '1',
-                    borderRadius: `${DASHBOARD_TOKENS.radius.sm}px`,
-                    border: photo
-                      ? `1px solid ${DASHBOARD_TOKENS.border}`
-                      : `1px dashed ${DASHBOARD_TOKENS.borderHover}`,
-                    bgcolor: photo ? DASHBOARD_TOKENS.accentWash : 'transparent',
-                    display: 'grid',
-                    placeItems: 'center',
-                    cursor: 'pointer',
-                    fontSize: '0.6rem',
-                    fontWeight: 700,
-                    fontFamily: 'inherit',
-                    color: photo ? DASHBOARD_TOKENS.accent : DASHBOARD_TOKENS.textSubtle,
-                    textAlign: 'center',
-                    px: 0.3,
-                    '&:hover': { borderColor: DASHBOARD_TOKENS.primary },
-                  }}
                 >
                   {uploadingSlot === slot ? '…' : SLOT_LABELS[slot]}
-                </Box>
+                </button>
               )
             })}
-          </Box>
-        </Stack>
+          </div>
+        </div>
       )}
-    </Box>
+    </div>
   )
 }
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-      <Typography sx={{ fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>{label}</Typography>
-      <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: DASHBOARD_TOKENS.ink, textAlign: 'right' }}>
-        {value}
-      </Typography>
-    </Stack>
+    <div className="p-checkline">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
   )
 }
 
@@ -387,109 +333,67 @@ function CheckDialogBody({
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>{KIND_LABELS[kind]}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-              {error}
-            </Alert>
-          )}
+    <Dialog
+      open
+      onClose={onClose}
+      title={KIND_LABELS[kind]}
+      width={440}
+      onSubmit={() => void save()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Anulează
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            loading={saving}
+            disabled={saving || (withheldNumber > 0 && reason.trim() === '')}
+          >
+            {saving ? 'Se salvează…' : 'Salvează'}
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 14 }}>
+        {error && <Note tone="neg">{error}</Note>}
 
-          <DateField label="Data" value={date} onChange={setDate} fullWidth size="small" sx={dashboardInputSx} />
-          <TextField
-            label="Kilometraj"
-            type="number"
-            value={mileage}
-            onChange={(event) => setMileage(event.target.value)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          />
-          <TextField
-            label="Nivel combustibil"
-            value={fuel}
-            onChange={(event) => setFuel(event.target.value)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-            placeholder="plin, 3/4, 80%"
-          />
+        <DateField label="Data" value={date} onChange={setDate} />
+        <Field label="Kilometraj">
+          <Input type="number" value={mileage} onChange={(event) => setMileage(event.target.value)} />
+        </Field>
+        <Field label="Nivel combustibil">
+          <Input value={fuel} onChange={(event) => setFuel(event.target.value)} placeholder="plin, 3/4, 80%" />
+        </Field>
 
-          {isReturn && (
-            <>
-              <Stack direction="row" spacing={2}>
-                <TextField
-                  label="Garanție returnată (lei)"
-                  type="number"
-                  value={returned}
-                  onChange={(event) => setReturned(event.target.value)}
-                  fullWidth
-                  size="small"
-                  sx={dashboardInputSx}
-                />
-                <TextField
-                  label="Garanție reținută (lei)"
-                  type="number"
-                  value={withheld}
-                  onChange={(event) => setWithheld(event.target.value)}
-                  fullWidth
-                  size="small"
-                  sx={dashboardInputSx}
-                />
-              </Stack>
+        {isReturn && (
+          <>
+            <div className="p-fields">
+              <Field label="Garanție returnată (lei)">
+                <Input type="number" value={returned} onChange={(event) => setReturned(event.target.value)} />
+              </Field>
+              <Field label="Garanție reținută (lei)">
+                <Input type="number" value={withheld} onChange={(event) => setWithheld(event.target.value)} />
+              </Field>
+            </div>
 
-              {withheldNumber > 0 && (
-                <TextField
-                  label="Motivul reținerii"
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  fullWidth
-                  multiline
-                  minRows={2}
-                  size="small"
-                  sx={dashboardInputSx}
-                  required
-                  helperText="Obligatoriu. O sumă reținută fără motiv scris devine o dispută."
-                />
-              )}
+            {withheldNumber > 0 && (
+              <Field label="Motivul reținerii *">
+                <Textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} required />
+              </Field>
+            )}
 
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-                <Typography sx={{ fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-                  Garanția din contract:
-                </Typography>
-                <Amount value={rental.depositBani / 100} size="row" />
-              </Stack>
-            </>
-          )}
+            <div className="p-row" style={{ gap: 8, alignItems: 'baseline' }}>
+              <span className="p-muted p-small">Garanția din contract:</span>
+              <Amount value={rental.depositBani / 100} size="row" />
+            </div>
+          </>
+        )}
 
-          <TextField
-            label="Observații"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            fullWidth
-            multiline
-            minRows={2}
-            size="small"
-            sx={dashboardInputSx}
-          />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          Anulează
-        </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          onClick={() => void save()}
-          disabled={saving || (withheldNumber > 0 && reason.trim() === '')}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
-          {saving ? 'Se salvează…' : 'Salvează'}
-        </Button>
-      </DialogActions>
+        <Field label="Observații">
+          <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} />
+        </Field>
+      </div>
     </Dialog>
   )
 }

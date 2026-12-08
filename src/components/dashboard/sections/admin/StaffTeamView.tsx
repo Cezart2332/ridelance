@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Box, Button, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material'
 
-import { panelTableSx } from '../../../panel/panelUtils'
+import { Button, Field, Input, Note, Select } from '../../pfa-ui'
 import { Badge, DataPanel, PageHeading, PanelCard, PersonCell, RowActions } from '../../../panel/ui'
 import { staffService, type StaffMember, type StaffOverview, type StaffRole } from '../../../../services/staff.service'
 import { getErrorMessage } from '../../../../utils/errorHandler'
@@ -69,43 +68,43 @@ export function StaffTeamView({ onNotify }: { onNotify: (message: string, severi
   const canReset = (member: StaffMember) => !member.isOwner && member.twoFactorEnabled && (member.role === 'Contabil' || Boolean(data?.canInviteAdmins))
 
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <div style={{ minWidth: 0 }}>
       <PageHeading title="Echipă" />
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
-        </Alert>
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 360px' }, gap: 1.5, alignItems: 'start' }}>
-        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+      <div className="p-team">
+        <div className="p-stack" style={{ gap: 12, minWidth: 0 }}>
           <DataPanel>
-            <TableContainer sx={{ overflowX: 'auto' }}>
-              <Table sx={{ ...panelTableSx, minWidth: 620 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ pl: 2 }}>Membru</TableCell>
-                    <TableCell>Rol</TableCell>
-                    <TableCell>2FA</TableCell>
-                    <TableCell>Ultima activitate</TableCell>
-                    <TableCell sx={{ width: 48 }} aria-label="Acțiuni" />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
+            <div className="p-table-wrap">
+              <table className="p-table" style={{ minWidth: 620 }}>
+                <thead>
+                  <tr>
+                    <th>Membru</th>
+                    <th>Rol</th>
+                    <th>2FA</th>
+                    <th>Ultima activitate</th>
+                    <th style={{ width: 48 }} aria-label="Acțiuni" />
+                  </tr>
+                </thead>
+                <tbody>
                   {(data?.members ?? []).map((member) => (
-                    <TableRow key={member.id} sx={member.closed ? { opacity: 0.5 } : undefined}>
-                      <TableCell sx={{ pl: 2 }}>
+                    <tr key={member.id} style={member.closed ? { opacity: 0.5 } : undefined}>
+                      <td>
                         <PersonCell name={member.name || member.email} meta={member.email} />
-                      </TableCell>
-                      <TableCell>
-                        <Stack direction="row" sx={{ gap: 0.5 }}>
+                      </td>
+                      <td>
+                        <div className="p-row" style={{ gap: 4 }}>
                           <Badge toneName={member.role === 'Admin' ? 'blue' : 'gray'}>{member.role === 'Admin' ? 'Admin' : 'Contabil'}</Badge>
                           {member.isOwner && <Badge toneName="green">Proprietar</Badge>}
-                        </Stack>
-                      </TableCell>
-                      <TableCell>{member.twoFactorEnabled ? <Badge toneName="green">Activ</Badge> : <Badge toneName="yellow">De configurat</Badge>}</TableCell>
-                      <TableCell sx={{ color: 'var(--rl-text-muted)' }}>{formatDate(member.lastActivityAtUtc)}</TableCell>
-                      <TableCell align="right" sx={{ pr: 1 }}>
+                        </div>
+                      </td>
+                      <td>{member.twoFactorEnabled ? <Badge toneName="green">Activ</Badge> : <Badge toneName="yellow">De configurat</Badge>}</td>
+                      <td className="p-muted">{formatDate(member.lastActivityAtUtc)}</td>
+                      <td style={{ textAlign: 'right', paddingRight: 8 }}>
                         {canReset(member) && (
                           <RowActions
                             label={`Acțiuni pentru ${member.name}`}
@@ -122,52 +121,62 @@ export function StaffTeamView({ onNotify }: { onNotify: (message: string, severi
                             ]}
                           />
                         )}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                </tbody>
+              </table>
+            </div>
           </DataPanel>
 
           {data && data.invitations.length > 0 && (
             <PanelCard title="Invitații trimise">
-              <Stack spacing={1}>
+              <div className="p-stack" style={{ gap: 8 }}>
                 {data.invitations.map((invitation) => (
-                  <Stack key={invitation.id} direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                  <div key={invitation.id} className="p-row p-row--wrap" style={{ gap: 12 }}>
                     <PersonCell name={invitation.fullName} meta={invitation.email} />
                     <Badge toneName={invitation.role === 'Admin' ? 'blue' : 'gray'}>{invitation.role}</Badge>
-                    <Box sx={{ flex: 1, fontSize: 12, color: 'var(--rl-text-muted)' }}>expiră {formatDate(invitation.expiresAtUtc)}</Box>
+                    <span className="p-xs p-muted" style={{ flex: 1 }}>expiră {formatDate(invitation.expiresAtUtc)}</span>
                     {(invitation.role === 'Contabil' || data.canInviteAdmins) && (
-                      <Button size="small" color="error" onClick={() => void run(() => staffService.revoke(invitation.id), 'Invitația a fost retrasă.')}>
+                      <Button size="sm" variant="danger" onClick={() => void run(() => staffService.revoke(invitation.id), 'Invitația a fost retrasă.')}>
                         Retrage
                       </Button>
                     )}
-                  </Stack>
+                  </div>
                 ))}
-              </Stack>
+              </div>
             </PanelCard>
           )}
-        </Stack>
+        </div>
 
         <PanelCard title="Invită în echipă">
-          <Box component="form" onSubmit={invite} noValidate>
-            <Stack spacing={1.5}>
-              <TextField label="Nume complet" value={fullName} onChange={(event) => setFullName(event.target.value)} disabled={busy} fullWidth />
-              <TextField label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} fullWidth />
-              {data?.canInviteAdmins && (
-                <TextField select label="Rol" value={role} onChange={(event) => setRole(event.target.value as StaffRole)} disabled={busy} fullWidth>
-                  <MenuItem value="Contabil">Contabil</MenuItem>
-                  <MenuItem value="Admin">Admin</MenuItem>
-                </TextField>
-              )}
-              <Button type="submit" variant="contained" loading={busy} disabled={!fullName.trim() || !email.trim()}>
-                Trimite invitația
-              </Button>
-            </Stack>
-          </Box>
+          <form onSubmit={invite} noValidate className="p-stack" style={{ gap: 12 }}>
+            <Field label="Nume complet">
+              <Input value={fullName} onChange={(event) => setFullName(event.target.value)} disabled={busy} />
+            </Field>
+            <Field label="Email">
+              <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} />
+            </Field>
+            {data?.canInviteAdmins && (
+              <Field label="Rol">
+                <Select
+                  value={role}
+                  onValueChange={(value) => setRole(value as StaffRole)}
+                  disabled={busy}
+                  options={[
+                    { value: 'Contabil', label: 'Contabil' },
+                    { value: 'Admin', label: 'Admin' },
+                  ]}
+                  aria-label="Rol"
+                />
+              </Field>
+            )}
+            <Button variant="primary" type="submit" block loading={busy} disabled={!fullName.trim() || !email.trim()}>
+              Trimite invitația
+            </Button>
+          </form>
         </PanelCard>
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }

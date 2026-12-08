@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Box, Button, Dialog, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
+
+import { Button, Dialog } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { MonthReconciliation, PfaAccountingSummary, ReconciliationControl, ReconciliationControlResult } from '../../api/types'
@@ -11,9 +12,7 @@ import { useAccountingNav } from '../navigation'
 import { useNotify } from '../notify'
 import { useApi } from '../useApi'
 import { Panel, StatusPill } from './parts'
-import { HAIRLINE, INK, MUTED, type Cell } from './status'
-
-const DARK = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
+import type { Cell } from './status'
 
 function controlCell(control: ReconciliationControlResult): Cell {
   if (!control.applicable) return { tone: 'gray', label: 'Nu e cazul' }
@@ -51,12 +50,10 @@ export function ReconciliationPanel({ summary, period, onChanged }: { summary: P
 
   return (
     <Panel>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, px: 2, py: 1.25, flexWrap: 'wrap' }}>
-        <Typography component="h2" sx={{ fontSize: 14, fontWeight: 600, color: INK, flex: 1 }}>
-          Închiderea lunii
-        </Typography>
+      <div className="ac-panelbar">
+        <h2>Închiderea lunii</h2>
         {month.payouts.length > 0 && (
-          <Button size="small" onClick={() => setShowPayouts(true)}>
+          <Button size="sm" variant="ghost" onClick={() => setShowPayouts(true)}>
             Payout-uri ({month.payouts.length})
           </Button>
         )}
@@ -64,85 +61,76 @@ export function ReconciliationPanel({ summary, period, onChanged }: { summary: P
           <>
             <StatusPill cell={{ tone: 'gray', label: 'Închisă' }} />
             {nav.role === 'Admin' && !summary.readOnly && (
-              <Button size="small" onClick={() => setReopening(true)}>
+              <Button size="sm" variant="ghost" onClick={() => setReopening(true)}>
                 Redeschide
               </Button>
             )}
           </>
         ) : (
           !summary.readOnly && (
-            <Button size="small" variant="contained" disabled={!month.canClose} onClick={() => setClosing(true)} sx={DARK}>
+            <Button size="sm" variant="ink" disabled={!month.canClose} onClick={() => setClosing(true)}>
               Închide luna
             </Button>
           )
         )}
-      </Stack>
+      </div>
 
-      <Stack>
+      <div>
         {visible.map((control) => (
-          <Stack
-            key={control.control}
-            direction="row"
-            sx={{ gap: 1.5, px: 2, py: 1, borderTop: `1px solid ${HAIRLINE}`, alignItems: 'center' }}
-          >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: 13, fontWeight: 500, color: INK }}>{RECONCILIATION_CONTROL_LABEL[control.control]}</Typography>
-              {control.applicable && !control.passed && control.detail && (
-                <Typography sx={{ fontSize: 12, color: MUTED, overflowWrap: 'anywhere' }}>{control.detail}</Typography>
-              )}
-            </Box>
-            <Stack direction="row" sx={{ flexShrink: 0, gap: 1, alignItems: 'center' }}>
+          <div key={control.control} className="ac-ctl">
+            <div className="ac-grow">
+              <div className="ac-ctl__label">{RECONCILIATION_CONTROL_LABEL[control.control]}</div>
+              {control.applicable && !control.passed && control.detail && <div className="ac-ctl__detail">{control.detail}</div>}
+            </div>
+            <div className="ac-ctl__aside">
               {!closed && !control.passed && !summary.readOnly && EXPLAINABLE_CONTROLS.includes(control.control) && (
-                <Button size="small" onClick={() => setExplaining(control.control)}>
+                <Button size="sm" variant="ghost" onClick={() => setExplaining(control.control)}>
                   Explică
                 </Button>
               )}
               <StatusPill cell={controlCell(control)} />
-            </Stack>
-          </Stack>
+            </div>
+          </div>
         ))}
-        <Stack direction="row" sx={{ gap: 1.5, px: 2, py: 1, borderTop: `1px solid ${HAIRLINE}`, alignItems: 'center' }}>
-          <Typography sx={{ flex: 1, fontSize: 13, color: MUTED }}>
+        <div className="ac-ctl">
+          <span className="ac-grow ac-muted" style={{ fontSize: 13 }}>
             {open.length === 0 ? 'Toate controalele sunt OK' : `${okCount} controale OK`}
-          </Typography>
-          <Button size="small" onClick={() => setShowAll((value) => !value)}>
+          </span>
+          <Button size="sm" variant="ghost" onClick={() => setShowAll((value) => !value)}>
             {showAll ? 'Doar problemele' : 'Toate'}
           </Button>
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
-      <Dialog open={showPayouts} onClose={() => setShowPayouts(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Payout-uri {formatPeriod(period)}</DialogTitle>
-        <DialogContent>
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Payout</TableCell>
-                <TableCell align="right">Virat</TableCell>
-                <TableCell align="right">Venit brut</TableCell>
-                <TableCell align="right">Comision</TableCell>
-                <TableCell align="right">Diferență</TableCell>
-                <TableCell>Status</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
+      <Dialog open={showPayouts} onClose={() => setShowPayouts(false)} title={`Payout-uri ${formatPeriod(period)}`} width={900}>
+        <div className="ac-tablewrap">
+          <table className="p-table ac-table--dense">
+            <thead>
+              <tr>
+                <th>Payout</th>
+                <th className="p-r">Virat</th>
+                <th className="p-r">Venit brut</th>
+                <th className="p-r">Comision</th>
+                <th className="p-r">Diferență</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
               {month.payouts.map((payout) => (
-                <TableRow key={payout.bankTransactionId}>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                <tr key={payout.bankTransactionId}>
+                  <td className="ac-nowrap">
                     {LEDGER_SOURCE_LABEL[payout.platform]} · {formatDate(payout.date)}
-                  </TableCell>
-                  <TableCell align="right">{formatMoney(payout.payout, 'RON')}</TableCell>
-                  <TableCell align="right">{payout.gross === null ? EMPTY : formatMoney(payout.gross, 'RON')}</TableCell>
-                  <TableCell align="right">{payout.commission === null ? EMPTY : formatMoney(payout.commission, 'RON')}</TableCell>
-                  <TableCell align="right">{payout.difference === null ? EMPTY : formatMoney(payout.difference, 'RON')}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{RECONCILIATION_STATUS_LABEL[payout.status]}</TableCell>
-                </TableRow>
+                  </td>
+                  <td className="p-r ac-num">{formatMoney(payout.payout, 'RON')}</td>
+                  <td className="p-r ac-num">{payout.gross === null ? EMPTY : formatMoney(payout.gross, 'RON')}</td>
+                  <td className="p-r ac-num">{payout.commission === null ? EMPTY : formatMoney(payout.commission, 'RON')}</td>
+                  <td className="p-r ac-num">{payout.difference === null ? EMPTY : formatMoney(payout.difference, 'RON')}</td>
+                  <td className="ac-nowrap">{RECONCILIATION_STATUS_LABEL[payout.status]}</td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-        </DialogContent>
+            </tbody>
+          </table>
+        </div>
       </Dialog>
 
       <ConfirmDialog

@@ -52,8 +52,9 @@ for (const role of ['Admin', 'Contabil']) {
       await expect(page.locator('.p-pop')).toBeVisible()
       await expect(page.locator('.p-pop').getByText('Necitite', { exact: true })).toBeVisible()
     } else {
-      await expect(page.getByRole('button', { name: 'Necitite (0)', exact: true })).toBeVisible()
-      await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+      // Lista din pagină are și ea „Necitite (0)”; ne uităm doar în fereastra clopoțelului.
+      await expect(page.locator('.p-pop').getByRole('button', { name: 'Necitite (0)', exact: true })).toBeVisible()
+      await expect(page.locator('.p-pop')).toHaveCSS('opacity', '1')
     }
     await page.screenshot({ path: `test-results/notifications-${role}-${info.project.name}.png` })
     await expect(page.getByRole('button', { name: 'Deschide', exact: true }).last()).toBeVisible()

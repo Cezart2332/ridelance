@@ -1,7 +1,6 @@
-import { Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
-import { TOKENS } from '../../constants/tokens'
+import { cx } from '../dashboard/pfa-ui'
 import { BCR_DISCOUNT, bcrDiscountedLei } from '../../data/bcrDiscount'
 import type { AdvanceCredit } from '../../data/onboardingAdvance'
 
@@ -67,52 +66,16 @@ export function PlanPrice({
   const recurring = discounted ? bcrDiscountedLei(monthlyLei) : monthlyLei
   /** Ce se plătește ACUM. Asta e cifra mare — restul e context. */
   const amount = amountLei ?? (advanceCredit ? advanceCredit.firstMonthLei : recurring)
-  const big = size === 'lg' ? '1.9rem' : '1.25rem'
   // Tăiem prețul întreg de câte ori cifra mare diferă de el, indiferent care reducere a produs-o.
   const struck = amount !== monthlyLei
 
   return (
     <>
-      <Stack
-        direction="row"
-        spacing={0.6}
-        sx={{
-          justifyContent: align === 'center' ? 'center' : 'flex-start',
-          alignItems: 'baseline',
-          flexWrap: 'wrap',
-          rowGap: 0.2,
-          mt: 0.5,
-        }}
-      >
-        {struck && (
-          <Typography
-            component="s"
-            sx={{
-              color: TOKENS.textSubtle,
-              fontWeight: 700,
-              fontSize: size === 'lg' ? '1.05rem' : '0.95rem',
-              textDecorationThickness: '1.5px',
-            }}
-          >
-            {formatLei(monthlyLei)}
-          </Typography>
-        )}
-
-        <Typography
-          sx={{
-            color: TOKENS.primaryStrong,
-            fontWeight: 900,
-            fontSize: big,
-            lineHeight: 1.1,
-          }}
-        >
-          {formatLei(amount)} lei
-        </Typography>
-
-        <Typography sx={{ color: TOKENS.textMuted, fontWeight: 700, fontSize: '0.9rem' }}>
-          {unit}
-        </Typography>
-      </Stack>
+      <div className={cx('p-price', align === 'center' && 'p-price--center', size === 'md' && 'p-price--md')}>
+        {struck && <s>{formatLei(monthlyLei)}</s>}
+        <strong>{formatLei(amount)} lei</strong>
+        <span>{unit}</span>
+      </div>
 
       {/*
         Cifra de mai sus e adevărată o vreme. Cât ține și ce urmează după se scriu aici, nu
@@ -142,17 +105,5 @@ export function PlanPrice({
 
 /** Rândul de sub preț. Aceeași formă pentru toate reducerile, ca să se citească drept listă. */
 function Note({ align, children }: { align: 'left' | 'center'; children: ReactNode }) {
-  return (
-    <Typography
-      sx={{
-        color: TOKENS.primaryStrong,
-        fontSize: '0.78rem',
-        fontWeight: 700,
-        mt: 0.4,
-        textAlign: align === 'center' ? 'center' : 'left',
-      }}
-    >
-      {children}
-    </Typography>
-  )
+  return <p className={cx('p-price__note', align === 'center' && 'p-price--center')}>{children}</p>
 }

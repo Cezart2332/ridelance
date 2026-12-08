@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { Box, Chip, IconButton, LinearProgress, Stack, Tooltip, Typography } from '@mui/material'
-import AttachFileRoundedIcon from '@mui/icons-material/AttachFileRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import { LuPaperclip, LuX } from 'react-icons/lu'
+
+import { IconButton } from '../dashboard/pfa-ui'
 
 import { CHAT_ATTACHMENT_ACCEPT, CHAT_ATTACHMENT_MAX_BYTES } from '../../services/chat.service'
 import { formatFileSize } from '../../utils/fileSize'
@@ -39,13 +39,13 @@ export function ChatAttachButton({
           onPick(file)
         }}
       />
-      <Tooltip title="Atașează o poză sau un fișier">
-        <span>
-          <IconButton onClick={() => inputRef.current?.click()} disabled={disabled} aria-label="Atașează o poză sau un fișier">
-            <AttachFileRoundedIcon />
-          </IconButton>
-        </span>
-      </Tooltip>
+      <IconButton
+        icon={LuPaperclip}
+        label="Atașează o poză sau un fișier"
+        title="Atașează o poză sau un fișier"
+        onClick={() => inputRef.current?.click()}
+        disabled={disabled}
+      />
     </>
   )
 }
@@ -77,50 +77,43 @@ function PendingAttachmentView({
   const uploading = progress != null
 
   return (
-    <Box sx={{ mt: 1.5 }}>
+    <div className="p-chatpend">
       {previewUrl && !previewFailed ? (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Box sx={{ position: 'relative', flexShrink: 0 }}>
-            <Box
-              component="img"
+        <div className="p-chatpend__row">
+          <div className="p-chatpend__thumb">
+            <img
               src={previewUrl}
               alt={file.name}
               data-testid="chat-pending-preview"
               onError={() => setPreviewFailed(true)}
-              sx={{ display: 'block', width: 72, height: 72, objectFit: 'cover', borderRadius: 1.5, opacity: uploading ? 0.6 : 1 }}
+              style={{ opacity: uploading ? 0.6 : 1 }}
             />
             {!uploading && (
-              <IconButton
-                size="small"
-                onClick={onRemove}
-                aria-label="Renunță la poză"
-                sx={(theme) => ({
-                  position: 'absolute',
-                  top: -8,
-                  right: -8,
-                  p: 0.25,
-                  bgcolor: 'background.paper',
-                  boxShadow: theme.shadows[2],
-                  '&:hover': { bgcolor: 'background.paper' },
-                })}
-              >
-                <CloseRoundedIcon sx={{ fontSize: 16 }} />
-              </IconButton>
+              <button type="button" className="p-chatpend__remove" onClick={onRemove} aria-label="Renunță la poză">
+                <LuX aria-hidden />
+              </button>
             )}
-          </Box>
-          <Typography variant="caption" sx={{ color: 'text.secondary', minWidth: 0 }} noWrap>
+          </div>
+          <span className="p-chatpend__caption p-ellipsis">
             {uploading ? 'Se trimite poza…' : 'Poză gata de trimis. Poți adăuga o descriere.'}
-          </Typography>
-        </Stack>
+          </span>
+        </div>
       ) : (
-        <Chip
-          icon={<AttachFileRoundedIcon />}
-          label={`${file.name} · ${formatFileSize(file.size)}`}
-          onDelete={uploading ? undefined : onRemove}
-          sx={{ maxWidth: '100%' }}
-        />
+        <span className="p-chatpend__chip">
+          <LuPaperclip aria-hidden />
+          <span className="p-ellipsis">{`${file.name} · ${formatFileSize(file.size)}`}</span>
+          {!uploading && (
+            <button type="button" onClick={onRemove} aria-label="Renunță la fișier">
+              <LuX aria-hidden />
+            </button>
+          )}
+        </span>
       )}
-      {uploading && <LinearProgress variant="determinate" value={progress} sx={{ mt: 0.75, borderRadius: 1 }} aria-label="Se încarcă fișierul" />}
-    </Box>
+      {uploading && (
+        <div className="p-chatpend__progress" role="progressbar" aria-label="Se încarcă fișierul" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <span style={{ width: `${progress}%` }} />
+        </div>
+      )}
+    </div>
   )
 }

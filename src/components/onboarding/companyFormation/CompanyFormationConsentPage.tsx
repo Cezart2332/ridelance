@@ -1,7 +1,5 @@
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useMemo, useRef, useState } from 'react'
+import { LuCircleCheck } from 'react-icons/lu'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -9,7 +7,7 @@ import {
   type LegalConsentFlow,
 } from '../../../services/companyFormation.service'
 import { PanelCard, PanelHeading } from '../PanelCard'
-import { TOKENS, displaySx } from '../onboardingTheme'
+import { Button, Note, Spinner } from '../../dashboard/pfa-ui'
 import { useOnboardingResource } from '../useOnboarding'
 import { ConsentWizard } from './ConsentWizard'
 import { SignaturePad, type SignatureResult } from './SignaturePad'
@@ -59,54 +57,36 @@ export default function CompanyFormationConsentPage() {
   // --- Ecranul de succes ---
   if (signedAt) {
     return (
-      <Stack spacing={3}>
+      <div className="o-stack" style={{ gap: 24 }}>
         <PanelHeading title="Cerere trimisă cu succes" />
         <PanelCard>
-          <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', py: 2 }}>
-            <CheckCircleRoundedIcon sx={{ fontSize: 48, color: TOKENS.success }} />
-            <Typography sx={{ ...displaySx, fontWeight: 700, color: TOKENS.ink }}>
-              Ai semnat la data de {formatSignedAt(signedAt)}
-            </Typography>
-            <Typography sx={{ color: TOKENS.textMuted, maxWidth: 460 }}>
-              O copie a documentelor semnate îți va fi trimisă pe e-mail în maximum 24 de ore.
-            </Typography>
-            <Button
-              variant="contained"
-              onClick={() => navigate('/onboarding')}
-              sx={{
-                textTransform: 'none',
-                fontWeight: 700,
-                backgroundColor: TOKENS.primary,
-                '&:hover': { backgroundColor: TOKENS.primaryStrong },
-              }}
-            >
+          <div className="o-signed">
+            <LuCircleCheck aria-hidden />
+            <p className="o-signed__title">Ai semnat la data de {formatSignedAt(signedAt)}</p>
+            <p className="o-signed__text">O copie a documentelor semnate îți va fi trimisă pe e-mail în maximum 24 de ore.</p>
+            <Button variant="primary" onClick={() => navigate('/onboarding')}>
               Înapoi la contul meu
             </Button>
-          </Stack>
+          </div>
         </PanelCard>
-      </Stack>
+      </div>
     )
   }
 
   if (!state.registeredOfficeComplete) {
     return (
-      <Stack spacing={3}>
+      <div className="o-stack" style={{ gap: 24 }}>
         <PanelHeading title="Acord de consimțământ" />
-        <Alert
-          severity="info"
-          sx={{ borderRadius: `${TOKENS.radius.md}px` }}
-          action={
-            <Button
-              onClick={() => navigate('/onboarding/pfa/sediu')}
-              sx={{ textTransform: 'none', fontWeight: 700 }}
-            >
+        <Note
+          actions={
+            <Button size="sm" onClick={() => navigate('/onboarding/pfa/sediu')}>
               Mergi la sediu
             </Button>
           }
         >
           Completează întâi sediul social.
-        </Alert>
-      </Stack>
+        </Note>
+      </div>
     )
   }
 
@@ -128,74 +108,43 @@ export default function CompanyFormationConsentPage() {
   }
 
   return (
-    <Stack spacing={3}>
+    <div className="o-stack" style={{ gap: 24 }}>
       <PanelHeading title="Acord de consimțământ" />
 
-      {error && (
-        <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
-      )}
+      {error && <Note tone="neg">{error}</Note>}
 
       {steps.length === 0 ? (
-        <Stack spacing={2} sx={{ alignItems: 'center', py: 6 }}>
-          <CircularProgress sx={{ color: TOKENS.primary }} />
-        </Stack>
+        <div className="o-loading">
+          <Spinner size="lg" />
+        </div>
       ) : !consentDone ? (
         <ConsentWizard steps={steps} onComplete={() => setConsentDone(true)} disabled={submitting} />
       ) : (
         <>
           <PanelCard title="Semnătură de consimțământ">
-            <Stack spacing={2}>
-              <Typography sx={{ color: TOKENS.ink, lineHeight: 1.65 }}>
-                Prin această semnătură confirmi că ai citit, înțeles și acceptat toate declarațiile
-                de mai sus și că semnătura aplicată are valoare juridică.
-              </Typography>
+            <div className="o-stack" style={{ gap: 16 }}>
+              <p className="o-body">
+                Prin această semnătură confirmi că ai citit, înțeles și acceptat toate declarațiile de mai sus și că semnătura
+                aplicată are valoare juridică.
+              </p>
 
               <SignaturePad onChange={setSignature} disabled={submitting} />
-            </Stack>
+            </div>
           </PanelCard>
 
-          {cannotSign && (
-            <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-              Scrie-ne la contact@ridelance.ro și îți trimitem o alternativă la semnarea pe ecran.
-            </Alert>
-          )}
+          {cannotSign && <Note>Scrie-ne la contact@ridelance.ro și îți trimitem o alternativă la semnarea pe ecran.</Note>}
 
-          <Stack
-            direction={{ xs: 'column-reverse', sm: 'row' }}
-            spacing={1.5}
-            sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
-          >
-            <Button
-              onClick={() => setCannotSign(true)}
-              sx={{ textTransform: 'none', fontWeight: 700, color: TOKENS.textMuted }}
-            >
+          <div className="o-split">
+            <Button variant="ghost" onClick={() => setCannotSign(true)}>
               Nu pot semna pe ecran
             </Button>
 
-            <Button
-              variant="contained"
-              onClick={() => void sign()}
-              disabled={submitting || signature === null}
-              startIcon={
-                submitting ? <CircularProgress size={16} sx={{ color: alpha('#fff', 0.9) }} /> : undefined
-              }
-              sx={{
-                ...displaySx,
-                textTransform: 'none',
-                fontWeight: 700,
-                backgroundColor: TOKENS.primary,
-                '&:hover': { backgroundColor: TOKENS.primaryStrong },
-              }}
-            >
+            <Button variant="primary" onClick={() => void sign()} loading={submitting} disabled={signature === null}>
               Confirmă semnătura
             </Button>
-          </Stack>
-
-          <Box sx={{ height: 8 }} />
+          </div>
         </>
       )}
-    </Stack>
+    </div>
   )
 }

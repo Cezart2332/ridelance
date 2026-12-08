@@ -1,4 +1,4 @@
-import { Checkbox, FormControlLabel, Stack } from '@mui/material'
+import { Check } from '../../components/dashboard/pfa-ui'
 
 import type { FiscalProfileKey } from '../../services/fiscalProfile.service'
 import { SITUATIONS } from './schema'
@@ -20,24 +20,15 @@ export function SituationPicker({ selected, none, onChange, disabled }: Props) {
     onChange(checked ? [...selected, key] : selected.filter((k) => k !== key), false)
 
   return (
-    <Stack spacing={0.5} role="group" aria-label="Situația fiscală">
+    <div role="group" aria-label="Situația fiscală" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {SITUATIONS.map((situation) => (
-        <FormControlLabel
-          key={situation.key}
-          control={
-            <Checkbox
-              checked={selected.includes(situation.key)}
-              onChange={(event) => toggle(situation.key, event.target.checked)}
-              disabled={disabled}
-            />
-          }
-          label={situation.label}
-        />
+        <Check key={situation.key} checked={selected.includes(situation.key)} onChange={(checked) => toggle(situation.key, checked)} disabled={disabled}>
+          {situation.label}
+        </Check>
       ))}
-      <FormControlLabel
-        control={<Checkbox checked={none} onChange={(event) => onChange([], event.target.checked)} disabled={disabled} />}
-        label="Niciuna"
-      />
-    </Stack>
+      <Check checked={none} onChange={(checked) => onChange([], checked)} disabled={disabled}>
+        Niciuna
+      </Check>
+    </div>
   )
 }

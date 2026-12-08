@@ -1,20 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Skeleton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
-import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded'
-import SendRoundedIcon from '@mui/icons-material/SendRounded'
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
+import { LuEye, LuFileText, LuSend } from 'react-icons/lu'
 
 import {
   parseMissingFields,
@@ -27,7 +12,7 @@ import {
   type RentalDocumentType,
 } from '../../../services/rentals.service'
 import { openDocument } from '../../common/documentViewerBus'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, Dialog, Field, Input, Note, Skeleton } from '../pfa-ui'
 import { Panel, StatusChip } from '../ui'
 
 /**
@@ -125,94 +110,69 @@ export function RentalDocumentsPanel({
   }
 
   return (
-    <Panel
-      title="Documente"
-      subtitle={`Contractul și procesele-verbale pentru ${rental.publicCode}.`}
-    >
+    <Panel title="Documente">
       {error && (
-        <Alert severity="error" sx={{ mb: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
 
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 2.5 }}>
+      <div className="p-row p-row--wrap p-rentdocs__gen">
         {DOCUMENT_TYPES.filter((entry) => !only || only.includes(entry.type)).map((entry) => (
           <Button
             key={entry.type}
-            variant="outlined"
-            startIcon={<DescriptionRoundedIcon sx={{ fontSize: 16 }} />}
+            icon={LuFileText}
             onClick={() => void generate(entry.type)}
             disabled={generating !== null}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
+            loading={generating === entry.type}
           >
             {generating === entry.type ? 'Se generează…' : `Generează ${entry.label.toLowerCase()}`}
           </Button>
         ))}
-      </Stack>
+      </div>
 
-      {documents === null && !error && <Skeleton variant="rounded" height={80} />}
+      {documents === null && !error && <Skeleton h={80} r={10} />}
 
-      {documents?.length === 0 && (
-        <Typography sx={{ fontSize: '0.9rem', color: DASHBOARD_TOKENS.textMuted }}>
-          Niciun document generat încă.
-        </Typography>
-      )}
+      {documents?.length === 0 && <p className="p-muted p-small" style={{ margin: 0 }}>Niciun document generat încă.</p>}
 
       {documents && documents.length > 0 && (
-        <Stack>
-          {documents.map((doc, index) => {
+        <ul className="p-rentdocs">
+          {documents.map((doc) => {
             const status = STATUS_LABELS[doc.status]
             const name = `${TYPE_LABELS[doc.type]} · v${doc.version}`
 
             return (
-              <Stack
-                key={doc.id}
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={1}
-                sx={{
-                  justifyContent: 'space-between',
-                  alignItems: { sm: 'center' },
-                  py: 1.3,
-                  borderTop: index === 0 ? 'none' : `1px solid ${DASHBOARD_TOKENS.border}`,
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 800, fontSize: '0.9rem', color: DASHBOARD_TOKENS.ink }}>
-                    {name}
-                  </Typography>
-                  <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
+              <li key={doc.id} className="p-rentdocs__row">
+                <div style={{ minWidth: 0 }}>
+                  <div className="p-rentdocs__name">{name}</div>
+                  <div className="p-xs p-muted">
                     {/* Statusul cu moment, ca în spec §7. */}
                     {status.label} · {formatDateTime(doc.signedAtUtc ?? doc.sentAtUtc ?? doc.generatedAtUtc)}
-                  </Typography>
-                </Box>
+                  </div>
+                </div>
 
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+                <div className="p-row" style={{ gap: 8, flexShrink: 0 }}>
                   <StatusChip tone={status.tone} label={status.label} />
                   <Button
-                    size="small"
-                    startIcon={<VisibilityRoundedIcon sx={{ fontSize: 16 }} />}
+                    size="sm"
+                    variant="ghost"
+                    icon={LuEye}
                     onClick={() => openDocument(doc.signedDocumentId ?? doc.documentId, `${name}.pdf`)}
-                    sx={{ textTransform: 'none', fontWeight: 700 }}
                   >
                     Vezi
                   </Button>
                   {/* Cele două căi din spec §7 sunt de rang egal: descarci și semnezi pe hârtie,
                       sau trimiți linkul. RIDElance n-o forțează pe niciuna. */}
                   {doc.status !== 'Signed' && (
-                    <Button
-                      size="small"
-                      startIcon={<SendRoundedIcon sx={{ fontSize: 16 }} />}
-                      onClick={() => setSendingFor(doc)}
-                      sx={{ textTransform: 'none', fontWeight: 700 }}
-                    >
+                    <Button size="sm" variant="ghost" icon={LuSend} onClick={() => setSendingFor(doc)}>
                       {doc.status === 'SentForSignature' ? 'Retrimite' : 'Trimite'}
                     </Button>
                   )}
-                </Stack>
-              </Stack>
+                </div>
+              </li>
             )
           })}
-        </Stack>
+        </ul>
       )}
 
       <MissingFieldsDialog
@@ -299,89 +259,55 @@ function MissingFieldsDialog({
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>Mai trebuie completate</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2.5} sx={{ pt: 0.5 }}>
-          {needsProfile && (
-            <Alert severity="info" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-              Firma n-are încă profil. Completează-l în Profil firmă, apoi revino aici.
-            </Alert>
-          )}
+    <Dialog
+      open
+      onClose={onClose}
+      title="Mai trebuie completate"
+      width={440}
+      onSubmit={() => void save()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Renunț
+          </Button>
+          <Button variant="primary" type="submit" disabled={saving || !complete} loading={saving}>
+            {saving ? 'Se salvează…' : 'Salvează și generează'}
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 20 }}>
+        {needsProfile && <Note>Firma n-are încă profil. Completează-l în Profil firmă, apoi revino aici.</Note>}
 
-          {owners.map((owner) => {
-            const fields = editable.filter((m) => m.owner === owner)
-            if (fields.length === 0) return null
+        {owners.map((owner) => {
+          const fields = editable.filter((m) => m.owner === owner)
+          if (fields.length === 0) return null
 
-            return (
-              <Box key={owner}>
-                <Typography
-                  sx={{
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                    color: DASHBOARD_TOKENS.textSubtle,
-                    mb: 1,
-                  }}
-                >
-                  {OWNER_TITLES[owner]}
-                </Typography>
-
-                <Stack spacing={1.5}>
-                  {fields.map((field) => (
-                    <TextField
-                      key={field.field}
-                      label={field.label}
-                      size="small"
-                      fullWidth
+          return (
+            <div key={owner}>
+              <div className="p-section-label">{OWNER_TITLES[owner]}</div>
+              <div className="p-stack" style={{ gap: 12 }}>
+                {fields.map((field) => (
+                  <Field key={field.field} label={field.label}>
+                    <Input
                       value={values[field.field] ?? ''}
                       onChange={(event) =>
                         setValues((current) => ({ ...current, [field.field]: event.target.value }))
                       }
-                      slotProps={
-                        field.field === 'rental.startMileage'
-                          ? { htmlInput: { inputMode: 'numeric' } }
-                          : undefined
-                      }
-                      sx={dashboardInputSx}
+                      inputMode={field.field === 'rental.startMileage' ? 'numeric' : undefined}
                     />
-                  ))}
-                </Stack>
-              </Box>
-            )
-          })}
+                  </Field>
+                ))}
+              </div>
+            </div>
+          )
+        })}
 
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-              {error}
-            </Alert>
-          )}
-
-          <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
-            Valorile se salvează acolo unde le e locul — pe chiriaș, pe mașină, pe firmă — deci nu
-            se mai cer a doua oară.
-          </Typography>
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          Renunț
-        </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          onClick={() => void save()}
-          disabled={saving || !complete}
-          sx={{ textTransform: 'none', fontWeight: 700 }}
-        >
-          {saving ? 'Se salvează…' : 'Salvează și generează'}
-        </Button>
-      </DialogActions>
+        {error && <Note tone="neg">{error}</Note>}
+      </div>
     </Dialog>
   )
 }
-
 
 /**
  * Un singur câmp: adresa. Precompletată de pe chiriaș, editabilă — spec §7 cere exact atât.
@@ -441,44 +367,29 @@ function SendDialogBody({
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>Trimite pentru semnare</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-              {error}
-            </Alert>
-          )}
-          <TextField
-            label="Email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            fullWidth
-            size="small"
-            autoFocus
-          />
-          <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-            Chiriașul primește un link valabil șapte zile, folosibil o singură dată. Nu are nevoie
-            de cont.
-          </Typography>
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          Anulează
-        </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          onClick={() => void send()}
-          disabled={sending || !email.includes('@')}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
-          {sending ? 'Se trimite…' : 'Trimite'}
-        </Button>
-      </DialogActions>
+    <Dialog
+      open
+      onClose={onClose}
+      title="Trimite pentru semnare"
+      width={440}
+      onSubmit={() => void send()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Anulează
+          </Button>
+          <Button variant="primary" type="submit" disabled={sending || !email.includes('@')} loading={sending}>
+            {sending ? 'Se trimite…' : 'Trimite'}
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 14 }}>
+        {error && <Note tone="neg">{error}</Note>}
+        <Field label="Email" hint="Link valabil 7 zile, o singură folosire.">
+          <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoFocus />
+        </Field>
+      </div>
     </Dialog>
   )
 }

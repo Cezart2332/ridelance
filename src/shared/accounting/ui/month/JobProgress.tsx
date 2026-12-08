@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Collapse, LinearProgress, Stack, Typography } from '@mui/material'
+
+import { Button, Note } from '../../../../components/dashboard/pfa-ui'
 
 import type { Job } from '../../api/types'
 import { JOB_STATUS, JOB_TYPE_LABEL } from '../../statusLabels'
@@ -13,41 +14,49 @@ export function JobProgress({ job, onClose }: { job: Job; onClose: () => void })
   const items = [...job.errors.map((item) => ({ ...item, error: true })), ...job.results.map((item) => ({ ...item, error: false }))]
 
   return (
-    <Stack spacing={1} role="status">
-      <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Typography variant="subtitle2">{JOB_TYPE_LABEL[job.type]}</Typography>
+    <div className="ac-stack ac-stack--sm" role="status">
+      <div className="ac-row">
+        <strong className="ac-subtitle" style={{ fontSize: 13.5 }}>{JOB_TYPE_LABEL[job.type]}</strong>
         <AccountingBadge descriptor={JOB_STATUS[job.status]} />
-        <Typography variant="body2" color="text.secondary">
+        <span className="ac-muted ac-num">
           {job.progress.done} / {job.progress.total}
-        </Typography>
-      </Stack>
-      {!done && <LinearProgress variant="determinate" value={percent} />}
+        </span>
+      </div>
+      {!done && (
+        <div className="ac-bar">
+          <div className="ac-bar__fill" style={{ width: `${percent}%` }} />
+        </div>
+      )}
       {done && (
-        <Alert
-          severity={job.errors.length > 0 ? 'warning' : 'success'}
-          onClose={onClose}
-          action={
-            items.length > 0 && (
-              <Button color="inherit" size="small" onClick={() => setDetails((current) => !current)}>
-                {details ? 'Ascunde' : 'Detalii'}
+        <Note
+          tone={job.errors.length > 0 ? 'warn' : 'pos'}
+          actions={
+            <>
+              {items.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => setDetails((current) => !current)}>
+                  {details ? 'Ascunde' : 'Detalii'}
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={onClose}>
+                Închide
               </Button>
-            )
+            </>
           }
         >
           {job.progress.total === 0
             ? 'Nu era nimic de făcut.'
             : `${job.results.length} ${job.results.length === 1 ? 'reușit' : 'reușite'}${job.errors.length ? `, ${job.errors.length} cu probleme` : ''}.`}
-        </Alert>
+        </Note>
       )}
-      <Collapse in={done && details} unmountOnExit>
-        <Box sx={{ maxHeight: 240, overflowY: 'auto', px: 1 }}>
+      {done && details && (
+        <div style={{ maxHeight: 240, overflowY: 'auto', padding: '0 8px' }}>
           {items.map((item, index) => (
-            <Typography key={`${item.pfaId}-${index}`} variant="body2" color={item.error ? 'error.main' : 'text.primary'}>
+            <p key={`${item.pfaId}-${index}`} className={`ac-text${item.error ? ' ac-neg' : ''}`}>
               <strong>{item.pfaName ?? 'Job'}</strong>: {item.message}
-            </Typography>
+            </p>
           ))}
-        </Box>
-      </Collapse>
-    </Stack>
+        </div>
+      )}
+    </div>
   )
 }

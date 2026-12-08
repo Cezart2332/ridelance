@@ -1,6 +1,4 @@
-import { Alert, Box, IconButton, Stack, Tooltip, Typography } from '@mui/material'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
+import { LuCheck, LuCopy } from 'react-icons/lu'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import type { ArrFleetState } from '../../../services/onboarding.service'
@@ -13,7 +11,7 @@ import { InsuranceLinksGrid } from '../../insurance/InsuranceLinksGrid'
 import { CompanyFormationSummary } from '../companyFormation/CompanyFormationSummary'
 import { PfaPendingCard } from '../pfa/PfaPendingCard'
 import type { MicroStepContext, MicroStepSlot } from '../microStepTypes'
-import { TOKENS } from '../onboardingTheme'
+import { IconButton, Note } from '../../dashboard/pfa-ui'
 import { useOnboarding } from '../useOnboarding'
 
 /**
@@ -110,70 +108,26 @@ function BankConnectedCard({ connection }: { connection: BankConnectionDto }) {
   ]
 
   return (
-    <Box
-      sx={{
-        borderRadius: `${TOKENS.radius.md}px`,
-        border: `1px solid ${TOKENS.border}`,
-        overflow: 'hidden',
-      }}
-    >
-      <Stack
-        direction="row"
-        spacing={1.5}
-        sx={{ alignItems: 'center', px: 2, py: 1.5, borderBottom: `1px solid ${TOKENS.border}` }}
-      >
+    <div className="o-box">
+      <div className="o-box__head">
         {connection.institutionLogo ? (
-          <Box
-            component="img"
-            src={connection.institutionLogo}
-            alt=""
-            sx={{ width: 40, height: 40, objectFit: 'contain', borderRadius: `${TOKENS.radius.sm}px`, flexShrink: 0 }}
-          />
+          <img src={connection.institutionLogo} alt="" className="o-box__logo" />
         ) : (
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: `${TOKENS.radius.sm}px`,
-              display: 'grid',
-              placeItems: 'center',
-              bgcolor: TOKENS.surface,
-              fontWeight: 800,
-              color: TOKENS.ink,
-              flexShrink: 0,
-            }}
-          >
-            {connection.institutionName.slice(0, 2).toUpperCase()}
-          </Box>
+          <span className="o-box__logo">{connection.institutionName.slice(0, 2).toUpperCase()}</span>
         )}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, color: TOKENS.ink }}>{connection.institutionName}</Typography>
-          <Typography sx={{ fontSize: '0.8rem', color: TOKENS.success, fontWeight: 700 }}>
-            Cont conectat prin open banking
-          </Typography>
-        </Box>
-      </Stack>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p className="o-box__name">{connection.institutionName}</p>
+          <p className="o-box__ok">Cont conectat prin open banking</p>
+        </div>
+      </div>
 
       {rows.map((row) => (
-        <Stack
-          key={row.label}
-          direction="row"
-          spacing={2}
-          sx={{
-            justifyContent: 'space-between',
-            px: 2,
-            py: 1,
-            borderBottom: `1px solid ${TOKENS.border}`,
-            '&:last-of-type': { borderBottom: 'none' },
-          }}
-        >
-          <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted }}>{row.label}</Typography>
-          <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: TOKENS.ink, textAlign: 'right', wordBreak: 'break-word' }}>
-            {row.value}
-          </Typography>
-        </Stack>
+        <div key={row.label} className="o-kv">
+          <span>{row.label}</span>
+          <strong>{row.value}</strong>
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }
 
@@ -216,112 +170,40 @@ function BankFirstTransactions() {
   }
 
   return (
-    <Box
-      sx={{
-        mt: 2.5,
-        borderRadius: `${TOKENS.radius.md}px`,
-        border: `1px solid ${TOKENS.border}`,
-        overflow: 'hidden',
-      }}
-    >
-      <Typography
-        sx={{
-          px: 2,
-          py: 1.25,
-          fontSize: '0.78rem',
-          fontWeight: 800,
-          color: TOKENS.textMuted,
-          borderBottom: `1px solid ${TOKENS.border}`,
-        }}
-      >
-        {transactions.length > 0
-          ? 'ULTIMELE MIȘCĂRI CITITE DIN CONT'
-          : 'CONT CONECTAT'}
-      </Typography>
+    <div className="o-box">
+      <p className="o-box__cap">{transactions.length > 0 ? 'Ultimele mișcări citite din cont' : 'Cont conectat'}</p>
 
       {totals && totals.count > 0 && (
-        <Stack
-          direction="row"
-          spacing={3}
-          sx={{ px: 2, py: 1.25, borderBottom: `1px solid ${TOKENS.border}`, flexWrap: 'wrap', rowGap: 0.5 }}
-        >
-          <Typography sx={{ fontSize: '0.8rem', color: TOKENS.textMuted }}>
+        <div className="o-totals">
+          <span>
             {totals.count} {totals.count === 1 ? 'tranzacție citită' : 'tranzacții citite'}
-          </Typography>
-          <Typography sx={{ fontSize: '0.8rem', color: TOKENS.textMuted }}>
-            Intrări{' '}
-            <Box component="span" sx={{ fontWeight: 800, color: TOKENS.success }}>
-              {formatMoney(totals.in)}
-            </Box>
-          </Typography>
-          <Typography sx={{ fontSize: '0.8rem', color: TOKENS.textMuted }}>
-            Ieșiri{' '}
-            <Box component="span" sx={{ fontWeight: 800, color: TOKENS.ink }}>
-              {formatMoney(Math.abs(totals.out))}
-            </Box>
-          </Typography>
-        </Stack>
+          </span>
+          <span>
+            Intrări <b className="is-pos">{formatMoney(totals.in)}</b>
+          </span>
+          <span>
+            Ieșiri <b>{formatMoney(Math.abs(totals.out))}</b>
+          </span>
+        </div>
       )}
 
       {transactions.length === 0 ? (
-        <Typography sx={{ px: 2, py: 1.5, fontSize: '0.85rem', color: TOKENS.textMuted }}>
-          Încă nu s-a citit nicio tranzacție. Prima sincronizare durează câteva momente.
-        </Typography>
+        <p className="o-box__empty">Încă nu s-a citit nicio tranzacție. Prima sincronizare durează câteva momente.</p>
       ) : (
         transactions.map((transaction) => (
-          <Stack
-            key={transaction.id}
-            direction="row"
-            spacing={1.5}
-            sx={{
-              alignItems: 'center',
-              px: 2,
-              py: 1.1,
-              borderBottom: `1px solid ${TOKENS.border}`,
-              '&:last-of-type': { borderBottom: 'none' },
-            }}
-          >
-            <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted, width: 74, flexShrink: 0 }}>
-              {transaction.bookingDate
-                ? new Date(transaction.bookingDate).toLocaleDateString('ro-RO', {
-                    day: '2-digit',
-                    month: '2-digit',
-                  })
-                : '—'}
-            </Typography>
-            <Typography
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: TOKENS.ink,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {transaction.counterpartyName || transaction.remittanceInfo || 'Tranzacție'}
-            </Typography>
-            <Typography
-              sx={{
-                fontSize: '0.85rem',
-                fontWeight: 800,
-                flexShrink: 0,
-                color: transaction.amount >= 0 ? TOKENS.success : TOKENS.ink,
-              }}
-            >
+          <div key={transaction.id} className="o-tx">
+            <span className="o-tx__date">
+              {transaction.bookingDate ? new Date(transaction.bookingDate).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit' }) : '—'}
+            </span>
+            <span className="o-tx__who">{transaction.counterpartyName || transaction.remittanceInfo || 'Tranzacție'}</span>
+            <span className={`o-tx__amt${transaction.amount >= 0 ? ' is-pos' : ''}`}>
               {transaction.amount >= 0 ? '+' : ''}
-              {new Intl.NumberFormat('ro-RO', {
-                style: 'currency',
-                currency: transaction.currency || 'RON',
-                maximumFractionDigits: 2,
-              }).format(transaction.amount)}
-            </Typography>
-          </Stack>
+              {new Intl.NumberFormat('ro-RO', { style: 'currency', currency: transaction.currency || 'RON', maximumFractionDigits: 2 }).format(transaction.amount)}
+            </span>
+          </div>
         ))
       )}
-    </Box>
+    </div>
   )
 }
 
@@ -373,14 +255,10 @@ function OnboardingAdvanceSlot() {
   }
 
   return (
-    <Stack spacing={2}>
-      {error && (
-        <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
-      )}
+    <div className="o-stack" style={{ gap: 16 }}>
+      {error && <Note tone="neg">{error}</Note>}
       <CompanyFormationSummary state={state} onPay={() => void startPayment()} paying={paying} />
-    </Stack>
+    </div>
   )
 }
 
@@ -394,10 +272,12 @@ function OnboardingAdvanceSlot() {
  */
 function InsuranceOffer({ note, slugs }: { note: string; slugs: readonly string[] }) {
   return (
-    <Box>
-      <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted, mb: 1.5 }}>{note}</Typography>
+    <div>
+      <p className="o-small" style={{ marginBottom: 12 }}>
+        {note}
+      </p>
       <InsuranceLinksGrid compact only={slugs} />
-    </Box>
+    </div>
   )
 }
 
@@ -418,33 +298,19 @@ function CopyableRow({ label, value, copyValue }: { label: string; value: string
   }
 
   return (
-    <Stack
-      direction="row"
-      spacing={2}
-      sx={{
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        px: 2,
-        py: 1,
-        borderBottom: `1px solid ${TOKENS.border}`,
-        '&:last-of-type': { borderBottom: 'none' },
-      }}
-    >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: TOKENS.textMuted }}>{label}</Typography>
-        <Typography sx={{ fontSize: '0.9rem', fontWeight: 700, color: TOKENS.ink, wordBreak: 'break-word' }}>{value}</Typography>
-      </Box>
-      <Tooltip title={copied ? 'Copiat' : `Copiază ${label.toLowerCase()}`}>
-        <IconButton
-          size="small"
-          onClick={() => void copy()}
-          aria-label={`Copiază ${label.toLowerCase()}`}
-          sx={{ flexShrink: 0, color: copied ? TOKENS.success : TOKENS.textMuted }}
-        >
-          {copied ? <CheckRoundedIcon fontSize="small" /> : <ContentCopyRoundedIcon fontSize="small" />}
-        </IconButton>
-      </Tooltip>
-    </Stack>
+    <div className="o-copy">
+      <div style={{ minWidth: 0 }}>
+        <p className="o-copy__label">{label}</p>
+        <p className="o-copy__value">{value}</p>
+      </div>
+      <IconButton
+        size="sm"
+        icon={copied ? LuCheck : LuCopy}
+        label={copied ? 'Copiat' : `Copiază ${label.toLowerCase()}`}
+        className={copied ? 'is-copied' : undefined}
+        onClick={() => void copy()}
+      />
+    </div>
   )
 }
 
@@ -459,42 +325,31 @@ function ArrFleetPaymentSlot({ context }: { context: MicroStepContext }) {
   const agency = state.agency
 
   return (
-    <Stack spacing={1.5}>
-      <Box
-        sx={{
-          p: 2.5,
-          borderRadius: `${TOKENS.radius.lg}px`,
-          border: `1px solid ${TOKENS.primaryTint}`,
-          backgroundColor: TOKENS.primarySoft,
-        }}
-      >
-        <Typography sx={{ fontSize: '0.78rem', fontWeight: 800, color: TOKENS.textMuted }}>DE PLATĂ</Typography>
-        <Typography sx={{ fontSize: '2rem', fontWeight: 800, color: TOKENS.ink, lineHeight: 1.2 }}>
-          {lei(state.paymentAmountBani)}
-        </Typography>
-        <Typography sx={{ mt: 0.5, fontSize: '0.85rem', color: TOKENS.textMuted }}>
-          {state.paymentExplanation}
-        </Typography>
-      </Box>
+    <div className="o-stack" style={{ gap: 12 }}>
+      <div className="o-due">
+        <p className="o-due__cap">DE PLATĂ</p>
+        <p className="o-due__value">{lei(state.paymentAmountBani)}</p>
+        <p className="o-due__why">{state.paymentExplanation}</p>
+      </div>
 
       {agency ? (
-        <Box sx={{ borderRadius: `${TOKENS.radius.md}px`, border: `1px solid ${TOKENS.border}`, overflow: 'hidden' }}>
+        <div className="o-box">
           <CopyableRow label="Beneficiar" value={agency.beneficiaryName} />
           <CopyableRow label="CIF" value={agency.fiscalCode} />
           <CopyableRow label="IBAN" value={groupIban(agency.iban)} copyValue={agency.iban} />
           <CopyableRow label="Trezoreria" value={agency.treasury} />
-        </Box>
+        </div>
       ) : (
-        <Alert severity="error">{state.agencyError ?? 'Nu știm agenția ARR la care plătești. Scrie-ne la suport.'}</Alert>
+        <Note tone="neg">{state.agencyError ?? 'Nu știm agenția ARR la care plătești. Scrie-ne la suport.'}</Note>
       )}
 
       {state.paymentProofOutdated && (
-        <Alert severity="warning">
-          Ai schimbat platformele după ce ai încărcat dovada. Suma e acum {lei(state.paymentAmountBani)}: încarcă
-          dovada pentru suma nouă.
-        </Alert>
+        <Note tone="warn">
+          Ai schimbat platformele după ce ai încărcat dovada. Suma e acum {lei(state.paymentAmountBani)}: încarcă dovada pentru suma
+          nouă.
+        </Note>
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -505,16 +360,9 @@ function ArrFleetStatusSlot({ context }: { context: MicroStepContext }) {
   if (!state?.submittedAtUtc) return null
 
   return (
-    <Box
-      sx={{
-        p: 2.5,
-        borderRadius: `${TOKENS.radius.lg}px`,
-        border: `1px solid ${TOKENS.border}`,
-        backgroundColor: TOKENS.surface,
-      }}
-    >
-      <Typography sx={{ fontSize: '0.78rem', fontWeight: 800, color: TOKENS.textMuted }}>STATUS</Typography>
-      <Typography sx={{ fontSize: '1.15rem', fontWeight: 800, color: TOKENS.ink }}>{state.statusLabel}</Typography>
-    </Box>
+    <div className="o-statusbox">
+      <p className="o-due__cap">STATUS</p>
+      <p className="o-statusbox__value">{state.statusLabel}</p>
+    </div>
   )
 }

@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, CircularProgress, Dialog, IconButton, Stack, Typography } from '@mui/material'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
+import { LuDownload, LuExternalLink, LuX } from 'react-icons/lu'
 
 import { documentService } from '../../services/document.service'
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../panel/tokens'
+import { FullScreen, IconButton, Note, Spinner } from '../dashboard/pfa-ui'
 
 /**
  * Vizualizarea unui document, în aplicație.
@@ -76,87 +73,38 @@ function ViewerDialog({
   }, [target.id])
 
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      fullWidth
-      maxWidth="lg"
-      slotProps={{ paper: { sx: { height: { xs: '100%', sm: '90vh' }, borderRadius: { xs: 0, sm: `${TOKENS.radius.lg}px` } } } }}
-    >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: 'center',
-          px: 2,
-          py: 1.2,
-          borderBottom: `1px solid ${TOKENS.border}`,
-          flexShrink: 0,
-        }}
-      >
-        <Typography
-          sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: '0.95rem', color: TOKENS.ink }}
-          noWrap
-        >
-          {target.fileName}
-        </Typography>
+    <FullScreen open onClose={onClose} label={target.fileName} className="p-docview">
+      <div className="p-docview__backdrop" onMouseDown={onClose} aria-hidden />
+      <div className="p-docview__panel">
+        <div className="p-docview__head">
+          <strong className="p-ellipsis">{target.fileName}</strong>
 
-        {url && (
-          <>
-            <IconButton
-              size="small"
-              component="a"
-              href={url}
-              download={target.fileName}
-              title="Descarcă"
-            >
-              <DownloadRoundedIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
-              component="a"
-              href={url}
-              target="_blank"
-              rel="noopener"
-              title="Deschide în tab nou"
-            >
-              <OpenInNewRoundedIcon fontSize="small" />
-            </IconButton>
-          </>
-        )}
+          {url && (
+            <>
+              <a className="p-icon-btn p-icon-btn--sm" href={url} download={target.fileName} title="Descarcă" aria-label="Descarcă">
+                <LuDownload aria-hidden />
+              </a>
+              <a className="p-icon-btn p-icon-btn--sm" href={url} target="_blank" rel="noopener" title="Deschide în tab nou" aria-label="Deschide în tab nou">
+                <LuExternalLink aria-hidden />
+              </a>
+            </>
+          )}
 
-        <IconButton size="small" onClick={onClose} title="Închide">
-          <CloseRoundedIcon fontSize="small" />
-        </IconButton>
-      </Stack>
+          <IconButton icon={LuX} label="Închide" size="sm" onClick={onClose} />
+        </div>
 
-      <Box sx={{ flex: 1, minHeight: 0, display: 'grid', placeItems: 'center', bgcolor: TOKENS.surfaceAlt }}>
-        {loading && <CircularProgress sx={{ color: TOKENS.primary }} />}
+        <div className="p-docview__body">
+          {loading && <Spinner size="lg" />}
 
-        {error && (
-          <Alert severity="error" sx={{ m: 3, borderRadius: `${TOKENS.radius.md}px`, fontWeight: 600 }}>
-            {error}
-          </Alert>
-        )}
+          {error && (
+            <div style={{ margin: 24 }}>
+              <Note tone="neg">{error}</Note>
+            </div>
+          )}
 
-        {url && !loading && !error && (
-          isPdf ? (
-            <Box
-              component="iframe"
-              src={url}
-              title={target.fileName}
-              sx={{ width: '100%', height: '100%', border: 'none' }}
-            />
-          ) : (
-            <Box
-              component="img"
-              src={url}
-              alt={target.fileName}
-              sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-            />
-          )
-        )}
-      </Box>
-    </Dialog>
+          {url && !loading && !error && (isPdf ? <iframe src={url} title={target.fileName} /> : <img src={url} alt={target.fileName} />)}
+        </div>
+      </div>
+    </FullScreen>
   )
 }

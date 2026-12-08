@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { useRef, type KeyboardEvent } from 'react'
 
 import type { ChoiceDef } from '../microStepTypes'
@@ -15,8 +14,7 @@ const PREVIOUS = ['ArrowUp', 'ArrowLeft']
 const NEXT = ['ArrowDown', 'ArrowRight']
 
 /**
- * Grup de opțiuni sub formă de carduri. Nu `RadioGroup` din MUI: avem nevoie de suprafețe mari,
- * cu titlu și subtitlu, nu de un punct lângă o etichetă.
+ * Grup de opțiuni sub formă de carduri: suprafețe mari, nu un punct lângă o etichetă.
  *
  * Semantica rămâne însă de radiogroup, cu tot ce implică: săgețile mută selecția (nu doar focusul,
  * ca la radio-urile native), Space/Enter confirmă, iar `aria-checked` spune adevărul.
@@ -54,16 +52,12 @@ export function ChoiceGroup({ label, choices, value, onChange }: ChoiceGroupProp
   }
 
   return (
-    <Box
+    <div
       ref={containerRef}
       role="radiogroup"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      sx={{
-        display: 'grid',
-        gap: 2,
-        gridTemplateColumns: { xs: '1fr', sm: `repeat(${Math.min(choices.length, 2)}, 1fr)` },
-      }}
+      className={choices.length >= 2 ? 'o-choices o-choices--2' : 'o-choices'}
     >
       {choices.map((choice) => (
         <ChoiceOption
@@ -75,6 +69,6 @@ export function ChoiceGroup({ label, choices, value, onChange }: ChoiceGroupProp
           onSelect={() => onChange(choice.value)}
         />
       ))}
-    </Box>
+    </div>
   )
 }

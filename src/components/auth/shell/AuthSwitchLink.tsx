@@ -1,6 +1,4 @@
-import { Link } from '@mui/material'
-import { Link as RouterLink } from 'react-router-dom'
-import { AUTH_COLORS } from './authShellSx'
+import { AuthLink } from './authUi'
 
 interface AuthSwitchLinkProps {
   prompt: string
@@ -13,20 +11,9 @@ export function AuthSwitchLink({ prompt, linkLabel, to }: AuthSwitchLinkProps) {
   return (
     <>
       {prompt}{' '}
-      <Link
-        component={RouterLink}
-        to={to}
-        underline="always"
-        sx={{
-          color: AUTH_COLORS.primary,
-          fontWeight: 600,
-          textUnderlineOffset: 3,
-          textDecorationColor: 'rgba(92, 203, 245, 0.45)',
-          '&:hover': { textDecorationColor: AUTH_COLORS.primary },
-        }}
-      >
+      <AuthLink to={to} className="a-link--underline">
         {linkLabel}
-      </Link>
+      </AuthLink>
     </>
   )
 }

@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Box, ButtonBase, CircularProgress, Dialog, IconButton, Skeleton, Stack, Tooltip, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import InsertDriveFileRoundedIcon from '@mui/icons-material/InsertDriveFileRounded'
-import PictureAsPdfRoundedIcon from '@mui/icons-material/PictureAsPdfRounded'
-import BrokenImageRoundedIcon from '@mui/icons-material/BrokenImageRounded'
+import { LuDownload, LuFile, LuFileText, LuImageOff, LuX } from 'react-icons/lu'
+
+import { FullScreen, Skeleton, Spinner, cx } from '../dashboard/pfa-ui'
 
 import { chatService, type ChatAttachmentDto } from '../../services/chat.service'
 import { formatFileSize } from '../../utils/fileSize'
@@ -49,113 +45,57 @@ export function ChatAttachmentView({ messageId, attachment }: { messageId: strin
   if (isImage && !failed) {
     return (
       <>
-        <ButtonBase
+        <button
+          type="button"
+          className="p-chatimg"
           onClick={() => imageUrl && setOpen(true)}
           aria-label={`Deschide poza ${attachment.fileName}`}
-          sx={{ mt: 0.5, display: 'block', borderRadius: 1.5, overflow: 'hidden', width: 280, maxWidth: '100%' }}
         >
           {imageUrl ? (
-            <Box
-              component="img"
-              src={imageUrl}
-              alt={attachment.fileName}
-              data-testid="chat-image"
-              sx={{ display: 'block', width: '100%', height: 'auto', maxHeight: 360, objectFit: 'cover' }}
-            />
+            <img src={imageUrl} alt={attachment.fileName} data-testid="chat-image" />
           ) : (
-            <Skeleton variant="rectangular" animation="wave" sx={{ width: '100%', height: 'auto', aspectRatio: '4 / 3' }} />
+            <Skeleton h="auto" style={{ aspectRatio: '4 / 3' }} />
           )}
-        </ButtonBase>
+        </button>
 
-        <Dialog
-          open={open}
-          onClose={() => setOpen(false)}
-          fullScreen
-          slotProps={{
-            // Numele ferestrei stă pe elementul cu role="dialog", nu pe fundal.
-            paper: { 'aria-label': attachment.fileName, sx: { bgcolor: 'common.black', color: 'common.white' } },
-          }}
-        >
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: { xs: 1, sm: 2 }, py: 1 }}>
-            <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 600 }}>
-              {attachment.fileName}
-            </Typography>
-            <Tooltip title="Descarcă">
-              <IconButton onClick={() => void download()} disabled={downloading} aria-label="Descarcă poza" sx={{ color: 'inherit' }}>
-                {downloading ? <CircularProgress size={20} color="inherit" /> : <DownloadRoundedIcon />}
-              </IconButton>
-            </Tooltip>
-            <IconButton onClick={() => setOpen(false)} aria-label="Închide" sx={{ color: 'inherit' }}>
-              <CloseRoundedIcon />
-            </IconButton>
-          </Stack>
+        <FullScreen open={open} onClose={() => setOpen(false)} label={attachment.fileName} className="p-chatview">
+          <div className="p-chatview__bar">
+            <span className="p-ellipsis">{attachment.fileName}</span>
+            <button type="button" onClick={() => void download()} disabled={downloading} aria-label="Descarcă poza" title="Descarcă">
+              {downloading ? <Spinner size="sm" /> : <LuDownload aria-hidden />}
+            </button>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Închide">
+              <LuX aria-hidden />
+            </button>
+          </div>
           {/* Click pe fundal închide, ca pe telefon; pe poză nu. */}
-          <Box
-            onClick={() => setOpen(false)}
-            sx={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', p: { xs: 0, sm: 2 } }}
-          >
-            {imageUrl && (
-              <Box
-                component="img"
-                src={imageUrl}
-                alt={attachment.fileName}
-                onClick={(e) => e.stopPropagation()}
-                sx={{ display: 'block', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-              />
-            )}
-          </Box>
-        </Dialog>
+          <div className="p-chatview__stage" onClick={() => setOpen(false)}>
+            {imageUrl && <img src={imageUrl} alt={attachment.fileName} onClick={(e) => e.stopPropagation()} />}
+          </div>
+        </FullScreen>
       </>
     )
   }
 
   const isPdf = attachment.contentType.toLowerCase() === 'application/pdf'
-  const Icon = failed && isImage ? BrokenImageRoundedIcon : isPdf ? PictureAsPdfRoundedIcon : InsertDriveFileRoundedIcon
+  const Icon = failed && isImage ? LuImageOff : isPdf ? LuFileText : LuFile
 
   return (
-    <ButtonBase
+    <button
+      type="button"
+      className="p-chatfile"
       onClick={() => void download()}
       disabled={downloading}
       aria-label={`Descarcă ${attachment.fileName}`}
-      sx={(theme) => ({
-        mt: 0.75,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        p: 1,
-        pr: 1.5,
-        width: 260,
-        maxWidth: '100%',
-        textAlign: 'left',
-        borderRadius: 1.5,
-        border: `1px solid ${theme.palette.divider}`,
-        bgcolor: 'background.paper',
-        '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.05) },
-      })}
     >
-      <Box
-        sx={(theme) => ({
-          width: 36,
-          height: 36,
-          flexShrink: 0,
-          borderRadius: 1,
-          display: 'grid',
-          placeItems: 'center',
-          color: isPdf ? 'error.main' : 'primary.main',
-          bgcolor: alpha(isPdf ? theme.palette.error.main : theme.palette.primary.main, 0.1),
-        })}
-      >
-        <Icon sx={{ fontSize: 20 }} />
-      </Box>
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: 'text.primary' }}>
-          {attachment.fileName}
-        </Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {failed ? 'Nu am putut deschide fișierul. Încearcă din nou.' : formatFileSize(attachment.size)}
-        </Typography>
-      </Box>
-      {downloading ? <CircularProgress size={18} /> : <DownloadRoundedIcon sx={{ fontSize: 20, color: 'text.secondary' }} />}
-    </ButtonBase>
+      <span className={cx('p-chatfile__icon', isPdf && 'p-chatfile__icon--pdf')}>
+        <Icon aria-hidden />
+      </span>
+      <span className="p-chatfile__text">
+        <strong className="p-ellipsis">{attachment.fileName}</strong>
+        <small>{failed ? 'Nu am putut deschide fișierul. Încearcă din nou.' : formatFileSize(attachment.size)}</small>
+      </span>
+      {downloading ? <Spinner size="sm" /> : <LuDownload aria-hidden className="p-chatfile__dl" />}
+    </button>
   )
 }

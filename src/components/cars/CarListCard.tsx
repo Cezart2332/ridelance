@@ -1,11 +1,7 @@
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { useState } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { MdDirectionsCarFilled, MdPhotoLibrary } from 'react-icons/md'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { TOKENS } from '../../constants/tokens'
 import { getCarImageUrl, type Car } from '../../services/cars.service'
 import {
   formatCarOfferType,
@@ -19,7 +15,6 @@ import { formatLei } from '../../utils/vehiclePricing'
 import { CarOwnerBlock } from './CarOwnerBlock'
 import { FavoriteButton } from './FavoriteButton'
 import { StayAsterisk, StayPriceNote } from './StayPriceNote'
-import { VDP } from './vdp/vdpLayout'
 
 /**
  * Cardul public de mașină — unul singur, folosit în listă, pe landing și în dashboard.
@@ -58,8 +53,6 @@ interface CarListCardProps {
   to?: string
 }
 
-const COVER_RADIUS = `${VDP.radius.image}px`
-
 export default function CarListCard({ car, newTab = false, companySlug, to: toOverride }: CarListCardProps) {
   const navigate = useNavigate()
 
@@ -84,230 +77,90 @@ export default function CarListCard({ car, newTab = false, companySlug, to: toOv
   }
 
   return (
-    <Box
-      onClick={open}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        cursor: 'pointer',
-        backgroundColor: TOKENS.paper,
-        // Contur albastru, nu gri: pe fundalul cu tenta din logo un chenar de 6% negru se pierdea,
-        // iar anunțurile păreau lipite unul de altul. Albastrul deschis desenează marginea fără să
-        // concureze cu poza; la hover trece pe varianta tare, ca să se vadă care card e sub cursor.
-        border: `1px solid ${TOKENS.primary}`,
-        borderRadius: `${TOKENS.radius.lg}px`,
-        // Poza urcă până în marginea cardului; colțurile ei le dă cardul, prin `overflow`.
-        overflow: 'hidden',
-        boxShadow: TOKENS.shadow.sm,
-        transition: `transform ${TOKENS.duration} ${TOKENS.easing}, box-shadow ${TOKENS.duration} ${TOKENS.easing}, border-color ${TOKENS.duration} ${TOKENS.easing}`,
-        '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: TOKENS.shadow.lg,
-          borderColor: TOKENS.primaryStrong,
-        },
-        '&:hover .car-card-cover img': { transform: 'scale(1.04)' },
-        '&:hover .car-card-title': { textDecoration: 'underline' },
-      }}
-    >
-      <Box
-        className="car-card-cover"
-        sx={{
-          position: 'relative',
-          aspectRatio: '16 / 10',
-          overflow: 'hidden',
-          backgroundColor: TOKENS.surfaceAlt,
-          display: 'grid',
-          placeItems: 'center',
-        }}
-      >
+    // Cardul întreg e clicabil; titlul și butonul sunt linkuri reale (tab nou, tastatură).
+    <div className="s-car" onClick={open}>
+      <div className="s-car__cover">
         {cover && !coverFailed ? (
-          <Box
-            component="img"
-            src={getCarImageUrl(cover.imageUrl)}
-            alt={title}
-            loading="lazy"
-            onError={() => setCoverFailed(true)}
-            // Absolut, nu în grilă: rândul grilei creștea cât poza, iar `overflow` tăia doar partea
-            // de sus. Așa poza umple cutia și se vede mijlocul ei, ca în pagina mașinii.
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: 'center',
-              transition: `transform ${TOKENS.duration} ${TOKENS.easing}`,
-            }}
-          />
+          // Absolut, nu în grilă: poza umple cutia și se vede mijlocul ei.
+          <img src={getCarImageUrl(cover.imageUrl)} alt={title} loading="lazy" onError={() => setCoverFailed(true)} />
         ) : (
-          <DirectionsCarFilledRoundedIcon sx={{ fontSize: 48, color: TOKENS.textSubtle }} />
+          <MdDirectionsCarFilled className="s-car__placeholder" aria-hidden />
         )}
 
         {isStayOffer(car.offerType) ? (
-          <Box sx={{ position: 'absolute', top: 8, left: 8 }}>
+          <span className="s-car__corner">
             <StayPriceNote>
-              <Pill sx={{ position: 'static', cursor: 'help' }}>
+              <Pill static>
                 {formatCarOfferType(car.offerType)}
                 <StayAsterisk />
               </Pill>
             </StayPriceNote>
-          </Box>
+          </span>
         ) : (
-          <Pill sx={{ top: 8, left: 8 }}>{formatCarOfferType(car.offerType)}</Pill>
+          <Pill style={{ top: 8, left: 8 }}>{formatCarOfferType(car.offerType)}</Pill>
         )}
 
         {/* Colțul din dreapta-sus e al inimii; pastila de reducere/status stă sub ea. */}
-        <Box sx={{ position: 'absolute', top: 6, right: 6 }}>
+        <span className="s-car__fav">
           <FavoriteButton carId={car.id} carTitle={title} />
-        </Box>
+        </span>
 
         {discounted ? (
-          <Pill sx={{ top: 50, right: 8, backgroundColor: '#ef4444', color: '#FFFFFF' }}>
-            Reducere
-          </Pill>
+          <Pill style={{ top: 50, right: 8, background: '#ef4444', color: '#fff' }}>Reducere</Pill>
         ) : (
-          unavailable && (
-            <Pill sx={{ top: 50, right: 8, color: getCarStatusColor(car.status) }}>
-              {formatCarStatus(car.status)}
-            </Pill>
-          )
+          unavailable && <Pill style={{ top: 50, right: 8, color: getCarStatusColor(car.status) }}>{formatCarStatus(car.status)}</Pill>
         )}
 
         {photoCount > 1 && (
-          <Pill sx={{ bottom: 8, right: 8 }}>
-            <PhotoLibraryRoundedIcon sx={{ fontSize: 13 }} />
+          <Pill style={{ bottom: 8, right: 8 }}>
+            <MdPhotoLibrary aria-hidden />
             {photoCount} poze
           </Pill>
         )}
-      </Box>
+      </div>
 
-      <Stack spacing={0.4} sx={{ p: 1.5, flexGrow: 1 }}>
-        <Typography
-          className="car-card-title"
-          component={Link}
-          to={to}
-          {...linkProps}
-          onClick={(event: React.MouseEvent) => event.stopPropagation()}
-          sx={{
-            fontSize: '0.92rem',
-            fontWeight: 800,
-            color: TOKENS.ink,
-            lineHeight: 1.3,
-            textDecoration: 'none',
-          }}
-        >
+      <div className="s-car__body">
+        <Link to={to} {...linkProps} onClick={(event) => event.stopPropagation()} className="s-car__title">
           {title}
-        </Typography>
+        </Link>
 
-        <Typography noWrap sx={{ fontSize: '0.76rem', color: TOKENS.textMuted }}>
-          {[car.engine, car.transmission, car.location].filter(Boolean).join(' · ')}
-        </Typography>
+        <p className="s-car__meta">{[car.engine, car.transmission, car.location].filter(Boolean).join(' · ')}</p>
 
         {categories.length > 0 && (
-          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', pt: 0.25 }}>
+          <div className="s-car__cats">
             {categories.map((category) => (
-              <Box
-                key={category}
-                sx={{
-                  px: 0.75,
-                  py: 0.1,
-                  borderRadius: `${TOKENS.radius.full}px`,
-                  border: `1px solid ${TOKENS.border}`,
-                  fontSize: '0.64rem',
-                  fontWeight: 700,
-                  color: TOKENS.textMuted,
-                }}
-              >
-                {category}
-              </Box>
+              <span key={category}>{category}</span>
             ))}
-          </Stack>
+          </div>
         )}
 
-        <Box sx={{ pt: 0.6, mt: 'auto' }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-            {discounted && (
-              <Typography
-                sx={{
-                  fontSize: '0.72rem',
-                  color: TOKENS.textSubtle,
-                  textDecoration: 'line-through',
-                }}
-              >
-                {formatLei(car.oldPrice!)}
-              </Typography>
-            )}
-            <Typography sx={{ fontSize: '1rem', fontWeight: 900, color: TOKENS.ink }}>
-              {formatLei(car.pricePerWeek)} lei
-            </Typography>
-            <Typography sx={{ fontSize: '0.74rem', color: TOKENS.textMuted }}>
-              / săptămână
-            </Typography>
-          </Stack>
+        <div className="s-car__foot">
+          <div className="s-car__price">
+            {discounted && <s>{formatLei(car.oldPrice!)}</s>}
+            <strong>{formatLei(car.pricePerWeek)} lei</strong>
+            <span>/ săptămână</span>
+          </div>
 
           {car.owner && (
-            <Box sx={{ pt: 0.75 }}>
+            <div className="s-car__owner">
               <CarOwnerBlock owner={car.owner} />
-            </Box>
+            </div>
           )}
 
-          <Button
-            fullWidth
-            component={Link}
-            to={to}
-            {...linkProps}
-            onClick={(event: React.MouseEvent) => event.stopPropagation()}
-            variant="outlined"
-            sx={{
-              mt: 1,
-              height: 34,
-              fontSize: '0.8rem',
-              borderRadius: COVER_RADIUS,
-              fontWeight: 800,
-              textTransform: 'none',
-              color: TOKENS.ink,
-              borderColor: TOKENS.borderHover,
-              '&:hover': {
-                borderColor: TOKENS.ink,
-                backgroundColor: alpha(TOKENS.ink, 0.03),
-              },
-            }}
-          >
+          <Link to={to} {...linkProps} onClick={(event) => event.stopPropagation()} className="s-car__cta">
             Vezi detalii
-          </Button>
-        </Box>
-      </Stack>
-    </Box>
+          </Link>
+        </div>
+      </div>
+    </div>
   )
 }
 
-/**
- * Pastilă albă peste imagine — fundal opac, nu translucid: pozele sunt imprevizibile.
- *
- * `position` din `sx` bate valoarea implicită: pastila cu informare e așezată de părinte, ca
- * declanșatorul tooltipului să fie el cel poziționat.
- */
-function Pill({ children, sx }: { children: React.ReactNode; sx?: object }) {
+/** Pastilă albă peste imagine — fundal opac, nu translucid: pozele sunt imprevizibile. */
+function Pill({ children, style, static: inFlow }: { children: ReactNode; style?: CSSProperties; static?: boolean }) {
   return (
-    <Stack
-      direction="row"
-      spacing={0.5}
-      sx={{
-        position: 'absolute',
-        alignItems: 'center',
-        px: 0.9,
-        py: 0.3,
-        borderRadius: `${TOKENS.radius.full}px`,
-        backgroundColor: TOKENS.paper,
-        color: TOKENS.ink,
-        fontSize: '0.66rem',
-        fontWeight: 800,
-        boxShadow: TOKENS.shadow.sm,
-        ...sx,
-      }}
-    >
+    <span className={inFlow ? 's-car__pill s-car__pill--static' : 's-car__pill'} style={style}>
       {children}
-    </Stack>
+    </span>
   )
 }

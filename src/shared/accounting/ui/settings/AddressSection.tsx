@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Box, Button, Stack, TextField } from '@mui/material'
+
+import { Button, Field, Input } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { PfaAddress } from '../../api/types'
@@ -36,24 +37,21 @@ export function AddressSection({
   }
 
   const field = (key: keyof PfaAddress, label: string) => (
-    <TextField
-      label={label}
-      value={form[key] ?? ''}
-      onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
-      fullWidth
-    />
+    <Field label={label} htmlFor={`addr-${key}`}>
+      <Input id={`addr-${key}`} value={form[key] ?? ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} />
+    </Field>
   )
 
   return (
-    <Stack spacing={1.5} data-testid="pfa-address">
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+    <div className="ac-stack" data-testid="pfa-address">
+      <div className="ac-row ac-row--between ac-row--lg">
         <Fact label="Domiciliul fiscal">{addressText(address) || 'Necompletat'}</Fact>
         {!readOnly && (
-          <Button size="small" variant="outlined" onClick={edit}>
+          <Button size="sm" onClick={edit}>
             Modifică
           </Button>
         )}
-      </Stack>
+      </div>
 
       <ReasonDialog
         open={open}
@@ -67,13 +65,13 @@ export function AddressSection({
           onChanged()
         }}
       >
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: 2, pt: 1 }}>
+        <div className="ac-fields ac-fields--addr">
           {field('street', 'Stradă')}
           {field('number', 'Număr')}
           {field('city', 'Localitate')}
           {field('county', 'Județ')}
-        </Box>
+        </div>
       </ReasonDialog>
-    </Stack>
+    </div>
   )
 }

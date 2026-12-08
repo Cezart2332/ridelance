@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Autocomplete, TextField } from '@mui/material'
+import { useEffect, useId, useRef, useState } from 'react'
 
+import { Combobox, Field } from '../../dashboard/pfa-ui'
 import { MAPBOX_AVAILABLE } from '../../../lib/mapbox'
 import { searchAddress, type GeocodeResult } from '../../../lib/geocoding'
-import { dashboardInputSx } from '../../dashboard/dashboardTheme'
 
 /**
  * Căutarea unei adrese, cu sugestii de la Mapbox.
@@ -20,21 +19,19 @@ interface AddressSearchProps {
 }
 
 export function AddressSearch({ label = 'Caută adresa', value, onPick, helperText }: AddressSearchProps) {
+  const id = useId()
   const [input, setInput] = useState('')
   const [options, setOptions] = useState<GeocodeResult[]>([])
   const [loading, setLoading] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
-  // Sub trei litere nu se caută, iar lista se ascunde prin derivare, nu prin golirea stării:
-  // un `setOptions([])` în efect ar fi o randare în plus la fiecare tastă.
+  // Sub trei litere nu se caută, iar lista se ascunde prin derivare, nu prin golirea stării.
   const query = input.trim()
   const tooShort = query.length < 3
   const visible = tooShort ? [] : options
 
   useEffect(() => {
-    if (query.length < 3) {
-      return
-    }
+    if (query.length < 3) return
 
     // Debounce: fiecare tastă ar fi o cerere, iar Mapbox le numără.
     const timer = setTimeout(() => {
@@ -54,35 +51,20 @@ export function AddressSearch({ label = 'Caută adresa', value, onPick, helperTe
     return () => clearTimeout(timer)
   }, [query])
 
-  const placeholder = useMemo(
-    () => (MAPBOX_AVAILABLE ? 'Strada, numărul, orașul' : 'Căutarea are nevoie de harta configurată'),
-    [],
-  )
-
   return (
-    <Autocomplete
-      freeSolo
-      disabled={!MAPBOX_AVAILABLE}
-      options={visible}
-      filterOptions={(x) => x}
-      getOptionLabel={(option) => (typeof option === 'string' ? option : option.label)}
-      onInputChange={(_, next) => setInput(next)}
-      onChange={(_, picked) => {
-        if (picked && typeof picked !== 'string') onPick(picked)
-      }}
-      loading={loading}
-      loadingText="Se caută…"
-      noOptionsText={tooShort ? 'Scrie cel puțin 3 litere' : 'Nicio adresă găsită'}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          label={label}
-          placeholder={placeholder}
-          size="small"
-          sx={dashboardInputSx}
-          helperText={value ? `Selectat: ${value}` : helperText}
-        />
-      )}
-    />
+    <Field label={label} htmlFor={id} hint={value ? `Selectat: ${value}` : helperText}>
+      <Combobox
+        id={id}
+        value={input}
+        onInputChange={setInput}
+        options={visible}
+        getLabel={(option) => option.label}
+        onPick={onPick}
+        loading={loading}
+        emptyText={tooShort ? 'Scrie cel puțin 3 litere' : 'Nicio adresă găsită'}
+        placeholder={MAPBOX_AVAILABLE ? 'Strada, numărul, orașul' : 'Căutarea are nevoie de harta configurată'}
+        disabled={!MAPBOX_AVAILABLE}
+      />
+    </Field>
   )
 }

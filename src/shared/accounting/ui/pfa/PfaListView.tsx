@@ -1,21 +1,6 @@
 import { useDeferredValue, useState } from 'react'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
-import {
-  InputAdornment,
-  Paper,
-  Stack,
-  Tab,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Tabs,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Search, Tabs } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import { formatPeriod } from '../../format'
 import { CASH_REGISTER_STATUS, PFA_MONTH_STATUS, PLATFORM_LABEL } from '../../statusLabels'
@@ -34,59 +19,43 @@ export function PfaListView() {
   const period = list.data?.[0]?.currentPeriod ?? all.data?.[0]?.currentPeriod
 
   return (
-    <Stack spacing={3}>
-      <Typography variant="h1">PFA</Typography>
+    <div className="ac-stack ac-stack--lg">
+      <h1 className="ac-pagetitle">PFA</h1>
 
-      <Paper>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          sx={{ px: 2, pt: 1, gap: 2, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider' }}
-        >
-          <Tabs value={nav.listTab} onChange={(_, value) => nav.openPfaList(value)}>
-            <Tab value="active" label={`Active${count('ACTIVE') !== undefined ? ` (${count('ACTIVE')})` : ''}`} />
-            <Tab value="inactive" label={`Inactive${count('INACTIVE') !== undefined ? ` (${count('INACTIVE')})` : ''}`} />
-          </Tabs>
-          <TextField
-            placeholder="Caută după nume sau CUI"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            sx={{ minWidth: { sm: 280 }, pb: { xs: 1.5, sm: 0 } }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchRoundedIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-              },
-            }}
+      <section className="ac-surface">
+        <div className="ac-toolbar ac-toolbar--split">
+          <Tabs
+            label="Liste PFA"
+            value={nav.listTab}
+            onChange={(value) => nav.openPfaList(value)}
+            items={[
+              { value: 'active', label: 'Active', count: count('ACTIVE') },
+              { value: 'inactive', label: 'Inactive', count: count('INACTIVE') },
+            ]}
           />
-        </Stack>
+          <Search value={search} onChange={setSearch} placeholder="Caută după nume sau CUI" style={{ minWidth: 280 }} />
+        </div>
 
         {list.error && <ErrorBlock message={list.error} onRetry={list.reload} />}
         {!list.data && !list.error && <LoadingBlock />}
-        {list.data && list.data.length === 0 && (
-          <Stack sx={{ px: 2.5 }}>
-            <EmptyText>{query ? 'Niciun PFA nu corespunde căutării.' : 'Niciun PFA în această listă.'}</EmptyText>
-          </Stack>
-        )}
+        {list.data && list.data.length === 0 && <EmptyText>{query ? 'Niciun PFA nu corespunde căutării.' : 'Niciun PFA în această listă.'}</EmptyText>}
         {list.data && list.data.length > 0 && (
-          <TableContainer sx={{ overflowX: 'auto', opacity: list.loading ? 0.6 : 1 }}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>PFA</TableCell>
-                  <TableCell>Cod art. 317</TableCell>
-                  <TableCell>Platforme</TableCell>
-                  <TableCell>{period ? `Status ${formatPeriod(period)}` : 'Status lună curentă'}</TableCell>
-                  <TableCell>Cash</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+          <div className={`ac-tablewrap ac-tablewrap--flat${list.loading ? ' ac-dim' : ''}`}>
+            <table className="p-table">
+              <thead>
+                <tr>
+                  <th>PFA</th>
+                  <th>Cod art. 317</th>
+                  <th>Platforme</th>
+                  <th>{period ? `Status ${formatPeriod(period)}` : 'Status lună curentă'}</th>
+                  <th>Cash</th>
+                </tr>
+              </thead>
+              <tbody>
                 {list.data.map((pfa) => (
-                  <TableRow
+                  <tr
                     key={pfa.id}
-                    hover
+                    className="ac-tr-link"
                     tabIndex={0}
                     role="link"
                     aria-label={`Deschide dosarul ${pfa.name}`}
@@ -94,37 +63,24 @@ export function PfaListView() {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') nav.openPfa(pfa.id)
                     }}
-                    sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {pfa.name}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        CUI {pfa.cui}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>{pfa.art317 ? 'Da' : 'Nu'}</TableCell>
-                    <TableCell>{pfa.platforms.map((platform) => PLATFORM_LABEL[platform]).join(', ')}</TableCell>
-                    <TableCell>
-                      {pfa.engagementStatus === 'INACTIVE' ? (
-                        <Typography variant="body2" color="text.secondary">
-                          Inactiv
-                        </Typography>
-                      ) : (
-                        <AccountingBadge descriptor={PFA_MONTH_STATUS[pfa.currentMonthStatus]} />
-                      )}
-                    </TableCell>
-                    <TableCell>
+                    <td>
+                      <span className="ac-name">{pfa.name}</span>
+                      <span className="ac-caption">CUI {pfa.cui}</span>
+                    </td>
+                    <td>{pfa.art317 ? 'Da' : 'Nu'}</td>
+                    <td>{pfa.platforms.map((platform) => PLATFORM_LABEL[platform]).join(', ')}</td>
+                    <td>{pfa.engagementStatus === 'INACTIVE' ? <span className="ac-muted">Inactiv</span> : <AccountingBadge descriptor={PFA_MONTH_STATUS[pfa.currentMonthStatus]} />}</td>
+                    <td>
                       <AccountingBadge descriptor={CASH_REGISTER_STATUS[pfa.cashStatus]} />
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         )}
-      </Paper>
-    </Stack>
+      </section>
+    </div>
   )
 }

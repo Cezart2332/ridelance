@@ -1,21 +1,8 @@
 import { useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 
 import type { Car } from '../../../services/cars.service'
 import { maintenanceService } from '../../../services/maintenance.service'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, Dialog, Field, Input, Note, Select, Textarea } from '../pfa-ui'
 import { DateField } from '../../common/DateField'
 
 /**
@@ -91,124 +78,59 @@ export function MaintenanceEntryDialog({ open, cars, fixedCarId, onClose, onSave
   }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 800 }}>
-        Adaugă intervenție
-        {selectedCar && fixedCarId && (
-          <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: DASHBOARD_TOKENS.textMuted, mt: 0.2 }}>
-            {selectedCar.brand} {selectedCar.model}, {selectedCar.year}
-          </Typography>
-        )}
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-              {error}
-            </Alert>
-          )}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      width={600}
+      title="Adaugă intervenție"
+      subtitle={selectedCar && fixedCarId ? `${selectedCar.brand} ${selectedCar.model}, ${selectedCar.year}` : undefined}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Renunță
+          </Button>
+          <Button variant="primary" loading={saving} disabled={saving} onClick={() => void save()}>
+            Salvează
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 16 }}>
+        {error && <Note tone="neg">{error}</Note>}
 
-          {!fixedCarId && (
-            <TextField
-              select
-              label="Mașină"
+        {!fixedCarId && (
+          <Field label="Mașină">
+            <Select
               value={carId}
-              onChange={(e) => setPickedCarId(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            >
-              {cars.map((car) => (
-                <MenuItem key={car.id} value={car.id}>
-                  {car.brand} {car.model}, {car.year}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
+              onValueChange={setPickedCarId}
+              options={cars.map((car) => ({ value: car.id, label: `${car.brand} ${car.model}, ${car.year}` }))}
+              aria-label="Mașină"
+            />
+          </Field>
+        )}
 
-          <TextField
-            label="Ce s-a făcut"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-            placeholder="Schimb filtre habitaclu"
-          />
+        <Field label="Ce s-a făcut">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Schimb filtre habitaclu" />
+        </Field>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-            <DateField
-              label="Data"
-              value={date}
-              onChange={setDate}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              helperText="O dată viitoare o marchează drept programare."
-            />
-            <TextField
-              label="Kilometraj"
-              type="number"
-              value={mileage}
-              onChange={(e) => setMileage(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Cost (lei)"
-              type="number"
-              value={cost}
-              onChange={(e) => setCost(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Reminder la km"
-              type="number"
-              value={reminderMileage}
-              onChange={(e) => setReminderMileage(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <DateField
-              label="Reminder la dată"
-              value={reminderDate}
-              onChange={setReminderDate}
-              fullWidth
-              size="small"
-              sx={{ ...dashboardInputSx, gridColumn: { xs: 'auto', sm: '1 / -1' } }}
-            />
-          </Box>
+        <div className="p-fields">
+          <DateField label="Data" value={date} onChange={setDate} />
+          <Field label="Kilometraj">
+            <Input type="number" value={mileage} onChange={(e) => setMileage(e.target.value)} />
+          </Field>
+          <Field label="Cost (lei)">
+            <Input type="number" value={cost} onChange={(e) => setCost(e.target.value)} />
+          </Field>
+          <Field label="Reminder la km">
+            <Input type="number" value={reminderMileage} onChange={(e) => setReminderMileage(e.target.value)} />
+          </Field>
+          <DateField label="Reminder la dată" value={reminderDate} onChange={setReminderDate} style={{ gridColumn: '1 / -1' }} />
+        </div>
 
-          <TextField
-            label="Observații"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            fullWidth
-            multiline
-            minRows={2}
-            size="small"
-            sx={dashboardInputSx}
-          />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
-          Renunță
-        </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          disabled={saving}
-          onClick={() => void save()}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
-          {saving ? 'Se salvează…' : 'Salvează'}
-        </Button>
-      </DialogActions>
+        <Field label="Observații">
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        </Field>
+      </div>
     </Dialog>
   )
 }

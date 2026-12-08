@@ -1,28 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import { LuRefreshCw } from 'react-icons/lu'
 
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
-import { fade } from '../../../panel/tokens'
+import { Badge, Button, Card, Loading, Note, Search, Segmented } from '../../pfa-ui'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import {
   adminCompanyPageService,
@@ -127,190 +106,99 @@ export function CompanyPagesAdminView() {
   const pendingCount = items.filter((item) => item.status === 'Pending').length
 
   return (
-    <Stack spacing={2.5}>
-      <Box>
-        <Typography sx={{ fontWeight: 650, fontSize: '1.3rem', color: TOKENS.ink }}>
-          Pagini firme
-        </Typography>
-        <Typography sx={{ mt: 0.4, fontSize: '0.9rem', color: fade(TOKENS.ink, 0.62) }}>
-          Mini-site-urile publice ale flotelor. Nimic din ce scrie o firmă nu ajunge public fără o
-          aprobare de aici.
-        </Typography>
-      </Box>
+    <div className="p-stack" style={{ gap: 20 }}>
+      <header className="p-head">
+        <h1>Pagini firme</h1>
+      </header>
 
-      <Paper
-        elevation={0}
-        sx={{
-          p: 2,
-          borderRadius: `${TOKENS.radius.lg}px`,
-          border: `1px solid ${fade(TOKENS.ink, 0.08)}`,
-        }}
-      >
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={1.5}
-          sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
-        >
-          <ToggleButtonGroup
-            exclusive
-            size="small"
+      <Card>
+        <div className="p-cpfilters">
+          <Segmented
             value={filter}
-            onChange={(_, next: Filter | null) => next && setFilter(next)}
-          >
-            {FILTERS.map((entry) => (
-              <ToggleButton
-                key={entry.id}
-                value={entry.id}
-                sx={{ textTransform: 'none', fontWeight: 700, px: 1.8 }}
-              >
-                {entry.label}
-                {entry.id === 'Pending' && pendingCount > 0 && ` (${pendingCount})`}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
+            onChange={setFilter}
+            label="Filtru pagini"
+            options={FILTERS.map((entry) => ({
+              value: entry.id,
+              label: `${entry.label}${entry.id === 'Pending' && pendingCount > 0 ? ` (${pendingCount})` : ''}`,
+            }))}
+          />
 
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <TextField
-              size="small"
-              placeholder="Denumire, CUI, adresă publică sau e-mail"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <SearchRoundedIcon sx={{ mr: 1, fontSize: 18, color: fade(TOKENS.ink, 0.45) }} />
-                  ),
-                },
-              }}
-              sx={{ minWidth: { xs: '100%', md: 320 } }}
-            />
-            <Button
-              variant="outlined"
-              startIcon={<RefreshRoundedIcon />}
-              onClick={reload}
-              sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-            >
+          <div className="p-row" style={{ gap: 12 }}>
+            <Search value={search} onChange={setSearch} placeholder="Denumire, CUI, adresă publică sau e-mail" style={{ minWidth: 0, flex: 1, width: 320 }} />
+            <Button variant="secondary" icon={LuRefreshCw} onClick={reload}>
               Reîncarcă
             </Button>
-          </Stack>
-        </Stack>
-      </Paper>
+          </div>
+        </div>
+      </Card>
 
-      {error && (
-        <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      )}
+      {error && <Note tone="neg">{error}</Note>}
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
-        </Box>
+        <Loading />
       ) : visible.length === 0 ? (
-        <Alert severity="success" sx={{ borderRadius: `${TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {filter === 'Pending'
-            ? 'Nicio pagină nu așteaptă verificarea.'
-            : 'Nicio pagină care să corespundă filtrului.'}
-        </Alert>
+        <Note tone="pos">{filter === 'Pending' ? 'Nicio pagină nu așteaptă verificarea.' : 'Nicio pagină care să corespundă filtrului.'}</Note>
       ) : (
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ borderRadius: `${TOKENS.radius.lg}px`, border: `1px solid ${fade(TOKENS.ink, 0.08)}` }}
-        >
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                {['Firmă', 'Adresă publică', 'Stare', 'Secțiuni oprite', 'Trimisă', ''].map((heading, index) => (
-                  <TableCell key={heading || index} sx={{ fontWeight: 650, fontSize: '0.75rem' }}>
-                    {heading}
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {visible.map((item) => (
-                <TableRow key={item.profileId} hover>
-                  <TableCell>
-                    <Typography sx={{ fontWeight: 700, fontSize: '0.88rem' }}>
-                      {item.legalName}
-                    </Typography>
-                    <Typography sx={{ fontSize: '0.78rem', color: fade(TOKENS.ink, 0.6) }}>
-                      {item.ownerEmail}
-                      {item.cui && ` · CUI ${item.cui}`}
-                      {` · ${item.publicCarCount} ${item.publicCarCount === 1 ? 'mașină' : 'mașini'}`}
-                    </Typography>
-                  </TableCell>
+        <Card flush>
+          <div className="p-table-wrap">
+            <table className="p-table">
+              <thead>
+                <tr>
+                  {['Firmă', 'Adresă publică', 'Stare', 'Secțiuni oprite', 'Trimisă', ''].map((heading, index) => (
+                    <th key={heading || index}>{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((item) => (
+                  <tr key={item.profileId}>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>{item.legalName}</div>
+                      <div className="p-xs p-muted">
+                        {item.ownerEmail}
+                        {item.cui && ` · CUI ${item.cui}`}
+                        {` · ${item.publicCarCount} ${item.publicCarCount === 1 ? 'mașină' : 'mașini'}`}
+                      </div>
+                    </td>
 
-                  <TableCell>
-                    <Typography
-                      component="a"
-                      href={`${PUBLIC_SITE_URL}/${item.slug}`}
-                      target="_blank"
-                      rel="noopener"
-                      sx={{
-                        fontFamily: 'monospace',
-                        fontSize: '0.8rem',
-                        color: TOKENS.primary,
-                        textDecoration: 'none',
-                      }}
-                    >
-                      /{item.slug}
-                    </Typography>
-                  </TableCell>
+                    <td>
+                      <a href={`${PUBLIC_SITE_URL}/${item.slug}`} target="_blank" rel="noopener" className="p-link" style={{ fontFamily: 'monospace', fontSize: 13 }}>
+                        /{item.slug}
+                      </a>
+                    </td>
 
-                  <TableCell>
-                    <Stack direction="row" spacing={0.8} sx={{ alignItems: 'center' }}>
-                      {statusChip(item.status)}
-                      {/* Statutul singur nu spune dacă publicul vede ceva: o pagină „de verificat"
-                          poate fi online cu versiunea aprobată data trecută. */}
-                      {item.publishedAtUtc && item.status !== 'Approved' && (
-                        <Chip
-                          label="online"
-                          size="small"
-                          sx={{ fontSize: '0.64rem', fontWeight: 700, height: 20 }}
-                        />
+                    <td>
+                      <div className="p-row" style={{ gap: 6 }}>
+                        {statusChip(item.status)}
+                        {/* Statutul singur nu spune dacă publicul vede ceva: o pagină „de verificat"
+                            poate fi online cu versiunea aprobată data trecută. */}
+                        {item.publishedAtUtc && item.status !== 'Approved' && <Badge>online</Badge>}
+                      </div>
+                    </td>
+
+                    <td className="p-small">
+                      {item.blockedSections.length === 0 ? (
+                        <span className="p-subtle">—</span>
+                      ) : (
+                        item.blockedSections.map((id) => BLOCKABLE_SECTIONS.find((s) => s.id === id)?.label ?? id).join(', ')
                       )}
-                    </Stack>
-                  </TableCell>
+                    </td>
 
-                  <TableCell>
-                    {item.blockedSections.length === 0 ? (
-                      <Typography sx={{ fontSize: '0.8rem', color: fade(TOKENS.ink, 0.45) }}>—</Typography>
-                    ) : (
-                      <Typography sx={{ fontSize: '0.8rem' }}>
-                        {item.blockedSections
-                          .map((id) => BLOCKABLE_SECTIONS.find((s) => s.id === id)?.label ?? id)
-                          .join(', ')}
-                      </Typography>
-                    )}
-                  </TableCell>
+                    <td className="p-small p-muted">{formatDate(item.submittedAtUtc)}</td>
 
-                  <TableCell>
-                    <Typography sx={{ fontSize: '0.8rem', color: fade(TOKENS.ink, 0.62) }}>
-                      {formatDate(item.submittedAtUtc)}
-                    </Typography>
-                  </TableCell>
-
-                  <TableCell align="right">
-                    <Button
-                      size="small"
-                      variant="contained"
-                      disableElevation
-                      disabled={opening === item.profileId}
-                      onClick={() => void open(item.profileId)}
-                      sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-                    >
-                      {opening === item.profileId ? 'Se deschide…' : 'Verifică'}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                    <td style={{ textAlign: 'right' }}>
+                      <Button variant="primary" size="sm" loading={opening === item.profileId} disabled={opening === item.profileId} onClick={() => void open(item.profileId)}>
+                        Verifică
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
-    </Stack>
+    </div>
   )
 }
 

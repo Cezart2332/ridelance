@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
+
+import { Button, Dialog, Field, Input, Note } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import { formatDateTime } from '../../format'
 import { ErrorBlock, LoadingBlock } from '../components'
 import { errorMessage, useApi } from '../useApi'
 import { Panel, StatusPill } from './parts'
-import { HAIRLINE, INK, MUTED, type Cell } from './status'
+import type { Cell } from './status'
 
-const DARK = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
 const STALE_DAYS = 7
 
 /** Aplicația desktop RIDElance SPV, pentru admin: ultima sincronizare și cheile ei. */
@@ -41,45 +41,41 @@ export function SpvAppCard() {
   }
 
   return (
-    <Panel sx={{ px: 2.5, py: 2 }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-        <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
-          Aplicația SPV
-        </Typography>
+    <Panel style={{ padding: '16px 20px' }}>
+      <div className="ac-row ac-row--between" style={{ marginBottom: 8 }}>
+        <h2 className="ac-cardtitle">Aplicația SPV</h2>
         <StatusPill cell={cell} />
-      </Stack>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', py: 1, borderTop: `1px solid ${HAIRLINE}` }}>
-        <Typography sx={{ fontSize: 14, color: MUTED }}>Ultima sincronizare</Typography>
-        <Typography sx={{ fontSize: 14 }}>{lastSuccessAtUtc ? formatDateTime(lastSuccessAtUtc) : '—'}</Typography>
-      </Stack>
+      </div>
+      <div className="ac-kv">
+        <span>Ultima sincronizare</span>
+        <span>{lastSuccessAtUtc ? formatDateTime(lastSuccessAtUtc) : '—'}</span>
+      </div>
       {needsAttention > 0 && (
-        <Stack direction="row" sx={{ justifyContent: 'space-between', py: 1, borderTop: `1px solid ${HAIRLINE}` }}>
-          <Typography sx={{ fontSize: 14, color: MUTED }}>Mesaje de verificat</Typography>
-          <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{needsAttention}</Typography>
-        </Stack>
+        <div className="ac-kv">
+          <span>Mesaje de verificat</span>
+          <span style={{ fontWeight: 600 }}>{needsAttention}</span>
+        </div>
       )}
-      {lastError && <Alert severity="warning" sx={{ mt: 1 }}>{lastError}</Alert>}
-      {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+      {lastError && <Note tone="warn">{lastError}</Note>}
+      {error && <Note tone="neg">{error}</Note>}
 
       {keys.map((key) => (
-        <Stack key={key.id} direction="row" sx={{ alignItems: 'center', gap: 2, py: 1, borderTop: `1px solid ${HAIRLINE}` }}>
-          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{key.name}</Typography>
-            <Typography sx={{ fontSize: 13, color: MUTED }}>
+        <div key={key.id} className="ac-keyrow">
+          <div className="ac-grow">
+            <span className="ac-name">{key.name}</span>
+            <span className="ac-caption">
               {key.prefix}… · {key.lastUsedAtUtc ? formatDateTime(key.lastUsedAtUtc) : 'nefolosită'}
-            </Typography>
-          </Box>
-          <Button size="small" color="error" disabled={busy !== null} onClick={() => void revoke(key.id)}>
+            </span>
+          </div>
+          <Button size="sm" variant="danger" disabled={busy !== null} onClick={() => void revoke(key.id)}>
             Revocă
           </Button>
-        </Stack>
+        </div>
       ))}
 
-      <Box sx={{ pt: 1.5 }}>
-        <Button variant="outlined" onClick={() => setCreating(true)}>
-          Cheie nouă
-        </Button>
-      </Box>
+      <div style={{ paddingTop: 12 }}>
+        <Button onClick={() => setCreating(true)}>Cheie nouă</Button>
+      </div>
 
       {creating && (
         <NewKeyDialog
@@ -113,23 +109,13 @@ function NewKeyDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog open onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Cheie nouă</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          {secret ? (
-            <>
-              <Alert severity="info">Cheia apare o singură dată. Copiaz-o în aplicația RIDElance SPV.</Alert>
-              <TextField value={secret} fullWidth slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Cheia' } }} />
-            </>
-          ) : (
-            <TextField label="Nume" placeholder="Laptop birou" value={name} onChange={(event) => setName(event.target.value)} fullWidth autoFocus />
-          )}
-          {error && <Alert severity="error">{error}</Alert>}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        {secret ? (
+    <Dialog
+      open
+      onClose={busy ? () => undefined : onClose}
+      title="Cheie nouă"
+      width={600}
+      footer={
+        secret ? (
           <>
             <Button
               onClick={() => {
@@ -138,7 +124,7 @@ function NewKeyDialog({ onClose }: { onClose: () => void }) {
             >
               {copied ? 'Copiată' : 'Copiază'}
             </Button>
-            <Button variant="contained" onClick={onClose} sx={DARK}>
+            <Button variant="ink" onClick={onClose}>
               Gata
             </Button>
           </>
@@ -147,12 +133,26 @@ function NewKeyDialog({ onClose }: { onClose: () => void }) {
             <Button onClick={onClose} disabled={busy}>
               Renunță
             </Button>
-            <Button variant="contained" onClick={() => void create()} disabled={busy || !name.trim()} sx={DARK}>
+            <Button variant="ink" onClick={() => void create()} disabled={busy || !name.trim()}>
               {busy ? 'Se creează…' : 'Creează'}
             </Button>
           </>
+        )
+      }
+    >
+      <div className="ac-stack">
+        {secret ? (
+          <>
+            <Note tone="accent">Cheia apare o singură dată. Copiaz-o în aplicația RIDElance SPV.</Note>
+            <Input value={secret} readOnly aria-label="Cheia" className="ac-mono" style={{ width: '100%' }} />
+          </>
+        ) : (
+          <Field label="Nume" htmlFor="spv-key-name">
+            <Input id="spv-key-name" placeholder="Laptop birou" value={name} onChange={(event) => setName(event.target.value)} autoFocus style={{ width: '100%' }} />
+          </Field>
         )}
-      </DialogActions>
+        {error && <Note tone="neg">{error}</Note>}
+      </div>
     </Dialog>
   )
 }

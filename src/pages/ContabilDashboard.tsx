@@ -1,10 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded'
-import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded'
-import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded'
-import RuleRoundedIcon from '@mui/icons-material/RuleRounded'
-import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded'
+import { LuBadgeCheck, LuFileText, LuListChecks, LuScale, LuUsers } from 'react-icons/lu'
 
 import { RouteFallback } from '../components/common/RouteFallback'
 import { PanelLayout, type PanelNavItem } from '../components/panel/PanelLayout'
@@ -53,11 +49,11 @@ export function ContabilDashboard() {
   }
 
   const navItems: PanelNavItem[] = [
-    { id: ACCOUNTING_TABS.today, label: 'Rezumat', group: 'Contabilitate', icon: <ChecklistRoundedIcon /> },
-    { id: ACCOUNTING_TABS.pfa, label: 'Clienți PFA', group: 'Contabilitate', icon: <GroupsRoundedIcon /> },
-    { id: ACCOUNTING_TABS.declarations, label: 'Declarații', group: 'Contabilitate', icon: <DescriptionRoundedIcon /> },
-    { id: ACCOUNTING_TABS.vat, label: 'Cod TVA', group: 'Contabilitate', icon: <VerifiedRoundedIcon /> },
-    { id: ACCOUNTING_TABS.rules, label: 'Reguli fiscale', group: 'Contabilitate', icon: <RuleRoundedIcon /> },
+    { id: ACCOUNTING_TABS.today, label: 'Rezumat', group: 'Contabilitate', icon: <LuListChecks /> },
+    { id: ACCOUNTING_TABS.pfa, label: 'Clienți PFA', group: 'Contabilitate', icon: <LuUsers /> },
+    { id: ACCOUNTING_TABS.declarations, label: 'Declarații', group: 'Contabilitate', icon: <LuFileText /> },
+    { id: ACCOUNTING_TABS.vat, label: 'Cod TVA', group: 'Contabilitate', icon: <LuBadgeCheck /> },
+    { id: ACCOUNTING_TABS.rules, label: 'Reguli fiscale', group: 'Contabilitate', icon: <LuScale /> },
   ]
 
   return (

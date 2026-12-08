@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Box, Button, Link, Stack, Typography } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import { LuCircleCheck } from 'react-icons/lu'
 
 import { authService } from '../../services/auth.service'
 import { userService } from '../../services/user.service'
@@ -9,7 +8,7 @@ import { getErrorMessage } from '../../utils/errorHandler'
 import { AuthFormHeader } from './shell/AuthFormHeader'
 import { AuthLayout } from './shell/AuthLayout'
 import { CodeInput } from './shell/CodeInput'
-import { AUTH_COLORS, AUTH_DENSITY, authPrimaryButtonSx } from './shell/authShellSx'
+import { AuthButton } from './shell/authUi'
 import { EMAIL_VERIFICATION, PHONE_VERIFICATION } from './emailVerification'
 import { useVerificationPolicy } from './verificationPolicy'
 import { loadPendingVerification, resetPendingVerification } from './verificationGate'
@@ -119,33 +118,17 @@ function StepIndicator({ step, emailConfirmed, hasPhone }: { step: Step; emailCo
   ]
 
   return (
-    <Stack direction="row" spacing={1} sx={{ mb: 3, alignItems: 'center' }}>
-      {items.map((item, index) => {
-        const current = item.key === step
-        return (
-          <Stack key={item.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            {index > 0 && <Box sx={{ width: 28, height: 1, backgroundColor: AUTH_COLORS.borderStrong }} />}
-            <Box
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 0.75,
-                px: 1.25,
-                py: 0.5,
-                borderRadius: 999,
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: current ? AUTH_COLORS.onPrimary : AUTH_COLORS.textMuted,
-                backgroundColor: current ? AUTH_COLORS.primary : AUTH_COLORS.input,
-              }}
-            >
-              {item.done && <CheckCircleRoundedIcon sx={{ fontSize: 15, color: AUTH_COLORS.primary }} />}
-              {index + 1}. {item.label}
-            </Box>
-          </Stack>
-        )
-      })}
-    </Stack>
+    <ol className="a-steps">
+      {items.map((item, index) => (
+        <li key={item.key} className={item.key === step ? 'a-steps__item is-current' : 'a-steps__item'}>
+          {index > 0 && <span className="a-steps__line" aria-hidden />}
+          <span className="a-steps__pill">
+            {item.done && <LuCircleCheck aria-hidden />}
+            {index + 1}. {item.label}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -211,25 +194,19 @@ function EmailStep({ email, required, canSkip, onDone }: StepPolicy & { email: s
         error={error}
       />
 
-      <Box component="form" onSubmit={handleSubmit} noValidate>
+      <form className="a-form" onSubmit={handleSubmit} noValidate>
         <CodeInput digits={digits} onChange={setDigits} disabled={isLoading} autoFocus />
 
         {notice && (
-          <Typography variant="body2" sx={{ mt: 2, color: AUTH_COLORS.textMuted }} role="status">
+          <p className="a-status a-mt-sm" role="status">
             {notice}
-          </Typography>
+          </p>
         )}
 
-        <Button
-          type="submit"
-          variant="contained"
-          fullWidth
-          loading={isLoading}
-          sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}
-        >
+        <AuthButton type="submit" loading={isLoading} className="a-gap-cta">
           Confirmă adresa
-        </Button>
-      </Box>
+        </AuthButton>
+      </form>
 
       <ResendRow cooldown={cooldown} onResend={() => void handleResend()} />
 
@@ -294,25 +271,19 @@ function PhoneStep({ phone, required, canSkip, onDone }: StepPolicy & { phone: s
         error={error}
       />
 
-      <Box component="form" onSubmit={handleSubmit} noValidate>
+      <form className="a-form" onSubmit={handleSubmit} noValidate>
         <CodeInput digits={digits} onChange={setDigits} disabled={isLoading} autoFocus labelPrefix="Cifra SMS" />
 
         {notice && (
-          <Typography variant="body2" sx={{ mt: 2, color: AUTH_COLORS.textMuted }} role="status">
+          <p className="a-status a-mt-sm" role="status">
             {notice}
-          </Typography>
+          </p>
         )}
 
-        <Button
-          type="submit"
-          variant="contained"
-          fullWidth
-          loading={isLoading}
-          sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}
-        >
+        <AuthButton type="submit" loading={isLoading} className="a-gap-cta">
           Confirmă telefonul
-        </Button>
-      </Box>
+        </AuthButton>
+      </form>
 
       <ResendRow cooldown={cooldown} onResend={() => void send()} />
 
@@ -323,38 +294,21 @@ function PhoneStep({ phone, required, canSkip, onDone }: StepPolicy & { phone: s
 
 function ResendRow({ cooldown, onResend }: { cooldown: number; onResend: () => void }) {
   return (
-    <Box sx={{ ...AUTH_DENSITY.ctaToFooter, textAlign: 'center' }}>
-      <Typography variant="body2" component="span" sx={{ color: AUTH_COLORS.textMuted }}>
-        Nu ai primit codul?{' '}
-      </Typography>
-      <Link
-        component="button"
-        type="button"
-        onClick={onResend}
-        disabled={cooldown > 0}
-        underline="hover"
-        variant="body2"
-        sx={{ fontWeight: 600, color: cooldown > 0 ? AUTH_COLORS.textSubtle : AUTH_COLORS.primary }}
-      >
+    <p className="a-resend">
+      Nu ai primit codul?{' '}
+      <button type="button" className="a-link" onClick={onResend} disabled={cooldown > 0}>
         {cooldown > 0 ? `Retrimite în ${cooldown}s` : 'Retrimite'}
-      </Link>
-    </Box>
+      </button>
+    </p>
   )
 }
 
 function SkipLink({ onClick }: { onClick: () => void }) {
   return (
-    <Box sx={{ mt: 1.5, textAlign: 'center' }}>
-      <Link
-        component="button"
-        type="button"
-        onClick={onClick}
-        underline="hover"
-        variant="body2"
-        sx={{ color: AUTH_COLORS.textSubtle }}
-      >
+    <div className="a-skip">
+      <button type="button" className="a-link a-link--muted" onClick={onClick}>
         Continuă
-      </Link>
-    </Box>
+      </button>
+    </div>
   )
 }

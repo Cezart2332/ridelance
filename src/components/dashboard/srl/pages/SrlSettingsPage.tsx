@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, Checkbox, FormControlLabel, Link as MuiLink, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 
 import { SRL_PATHS } from '../../../../config/srlNavigation'
 import { rentalsService, type RentalDefaults } from '../../../../services/rentals.service'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
+import { Button, Check, Field, Input, Note, Select, Skeleton, Textarea } from '../../pfa-ui'
 import { PageHeader, Panel } from '../../ui'
 
 /**
@@ -62,20 +61,18 @@ export function SrlSettingsPage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Skeleton variant="rounded" height={340} />
-      </Stack>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} />
+        <Skeleton h={340} />
+      </div>
     )
   }
 
   if (error || !defaults) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error ?? 'Nu am putut încărca setările.'}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error ?? 'Nu am putut încărca setările.'}</Note>
+      </div>
     )
   }
 
@@ -102,156 +99,93 @@ export function SrlSettingsPage() {
   }
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
       <PageHeader
         title="Setări"
-        subtitle="Valorile cu care pornește fiecare închiriere nouă."
         actions={
-          <Button
-            variant="contained"
-            disableElevation
-            onClick={save}
-            disabled={saving}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
-            {saving ? 'Se salvează…' : 'Salvează'}
+          <Button variant="primary" onClick={save} loading={saving} disabled={saving}>
+            Salvează
           </Button>
         }
       />
 
-      {saved && (
-        <Alert severity="success" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          Setările au fost salvate. Se aplică închirierilor create de acum înainte.
-        </Alert>
-      )}
+      {saved && <Note tone="pos">Setările au fost salvate. Se aplică închirierilor create de acum înainte.</Note>}
 
-      <Panel title="Datele firmei" subtitle="Denumire, CUI, reprezentant legal și sediu.">
-        <Typography sx={{ fontSize: '0.88rem', color: DASHBOARD_TOKENS.textMuted }}>
+      <Panel title="Datele firmei">
+        <p className="p-small p-muted" style={{ margin: 0 }}>
           Se editează în{' '}
-          <MuiLink component={RouterLink} to={SRL_PATHS.profile} sx={{ fontWeight: 700 }}>
+          <RouterLink to={SRL_PATHS.profile} className="p-link" style={{ fontWeight: 700 }}>
             Profilul firmei
-          </MuiLink>
-          , ca să existe un singur loc de unde intră în contracte și facturi.
-        </Typography>
+          </RouterLink>
+          .
+        </p>
       </Panel>
 
-      <Panel
-        title="Valori implicite pentru închiriere"
-        subtitle="Precompletate la fiecare închiriere nouă. Rămân editabile înainte de generarea documentelor."
-      >
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
-          <TextField
-            label="Chirie standard / săptămână (lei)"
-            type="number"
-            value={lei(settings.weeklyRentBani)}
-            onChange={(event) => update('weeklyRentBani', bani(event.target.value))}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          />
-          <TextField
-            label="Garanție standard (lei)"
-            type="number"
-            value={lei(settings.depositBani)}
-            onChange={(event) => update('depositBani', bani(event.target.value))}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          />
-          <TextField
-            select
-            label="Perioadă minimă"
-            value={settings.minPeriodDays ?? ''}
-            onChange={(event) => update('minPeriodDays', event.target.value === '' ? null : Number(event.target.value))}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          >
-            {MIN_PERIODS.map((period) => (
-              <MenuItem key={period.label} value={period.value ?? ''}>
-                {period.label}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label="Regulă combustibil / energie"
-            value={settings.fuelRule ?? ''}
-            onChange={(event) => update('fuelRule', event.target.value || null)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          >
-            <MenuItem value="">Fără regulă</MenuItem>
-            {FUEL_RULES.map((rule) => (
-              <MenuItem key={rule} value={rule}>
-                {rule}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Box>
+      <Panel title="Valori implicite pentru închiriere">
+        <div className="p-fields">
+          <Field label="Chirie standard / săptămână (lei)">
+            <Input type="number" value={lei(settings.weeklyRentBani)} onChange={(event) => update('weeklyRentBani', bani(event.target.value))} />
+          </Field>
+          <Field label="Garanție standard (lei)">
+            <Input type="number" value={lei(settings.depositBani)} onChange={(event) => update('depositBani', bani(event.target.value))} />
+          </Field>
+          <Field label="Perioadă minimă">
+            <Select
+              value={settings.minPeriodDays == null ? '' : String(settings.minPeriodDays)}
+              onValueChange={(value) => update('minPeriodDays', value === '' ? null : Number(value))}
+              options={MIN_PERIODS.map((period) => ({ value: period.value == null ? '' : String(period.value), label: period.label }))}
+              aria-label="Perioadă minimă"
+            />
+          </Field>
+          <Field label="Regulă combustibil / energie">
+            <Select
+              value={settings.fuelRule ?? ''}
+              onValueChange={(value) => update('fuelRule', value || null)}
+              options={[{ value: '', label: 'Fără regulă' }, ...FUEL_RULES.map((rule) => ({ value: rule, label: rule }))]}
+              aria-label="Regulă combustibil / energie"
+            />
+          </Field>
+        </div>
 
         {/* Bifa și cifrele stau împreună: „cu limită" fără număr de km nu spune nimic, iar cifrele
             fără bifă rămân în formular fără să se aplice vreodată. */}
-        <Box sx={{ mt: 2 }}>
-          <FormControlLabel
-            control={
-              <Checkbox
-                size="small"
-                checked={settings.hasKmLimit}
-                onChange={(event) => {
-                  const next = event.target.checked
-                  setDefaults({
-                    ...settings,
-                    hasKmLimit: next,
-                    mileageLimit: next ? settings.mileageLimit : null,
-                  })
-                  setSaved(false)
-                }}
-              />
-            }
-            label="Închirierile pornesc cu limită de kilometri"
-            slotProps={{ typography: { sx: { fontSize: '0.88rem', fontWeight: 700 } } }}
-          />
+        <div style={{ marginTop: 16 }}>
+          <Check
+            checked={settings.hasKmLimit}
+            onChange={(next) => {
+              setDefaults({
+                ...settings,
+                hasKmLimit: next,
+                mileageLimit: next ? settings.mileageLimit : null,
+              })
+              setSaved(false)
+            }}
+          >
+            <strong>Închirierile pornesc cu limită de kilometri</strong>
+          </Check>
 
           {settings.hasKmLimit && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, mt: 1 }}>
-              <TextField
-                label="Km incluși"
-                type="number"
-                value={settings.mileageLimit ?? ''}
-                onChange={(event) =>
-                  update('mileageLimit', event.target.value === '' ? null : Number(event.target.value))
-                }
-                fullWidth
-                size="small"
-                sx={dashboardInputSx}
-              />
-              <TextField
-                label="Cost km extra (lei)"
-                type="number"
-                value={lei(settings.extraKmCostBani)}
-                onChange={(event) => update('extraKmCostBani', bani(event.target.value))}
-                fullWidth
-                size="small"
-                sx={dashboardInputSx}
-              />
-            </Box>
+            <div className="p-fields" style={{ marginTop: 12 }}>
+              <Field label="Km incluși">
+                <Input
+                  type="number"
+                  value={settings.mileageLimit ?? ''}
+                  onChange={(event) => update('mileageLimit', event.target.value === '' ? null : Number(event.target.value))}
+                />
+              </Field>
+              <Field label="Cost km extra (lei)">
+                <Input type="number" value={lei(settings.extraKmCostBani)} onChange={(event) => update('extraKmCostBani', bani(event.target.value))} />
+              </Field>
+            </div>
           )}
-        </Box>
+        </div>
 
-        <TextField
-          label="Condiții implicite"
-          value={settings.defaultConditions ?? ''}
-          onChange={(event) => update('defaultConditions', event.target.value || null)}
-          fullWidth
-          multiline
-          minRows={2}
-          size="small"
-          sx={{ ...dashboardInputSx, mt: 2 }}
-          helperText="Intră în contract ca punct de plecare. Se pot modifica la fiecare închiriere."
-        />
+        <div style={{ marginTop: 16 }}>
+          <Field label="Condiții implicite">
+            <Textarea value={settings.defaultConditions ?? ''} onChange={(event) => update('defaultConditions', event.target.value || null)} rows={2} />
+          </Field>
+        </div>
       </Panel>
-    </Stack>
+    </div>
   )
 }

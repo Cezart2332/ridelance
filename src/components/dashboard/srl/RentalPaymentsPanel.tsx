@@ -1,21 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  MenuItem,
-  Skeleton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import { LuPlus, LuTrash2 } from 'react-icons/lu'
 
 import {
   PAYMENT_METHOD_LABELS,
@@ -24,7 +8,7 @@ import {
   type RentalPayments,
 } from '../../../services/payments.service'
 import { type Rental } from '../../../services/rentals.service'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, Dialog, Field, IconButton, Input, Note, Select, Skeleton } from '../pfa-ui'
 import { Amount, Panel } from '../ui'
 import { DateField } from '../../common/DateField'
 
@@ -67,77 +51,51 @@ export function RentalPaymentsPanel({ rental }: { rental: Rental }) {
   return (
     <Panel
       title="Plăți"
-      subtitle="Încasările înregistrate pentru închirierea asta."
       action={
-        <Button
-          size="small"
-          startIcon={<AddRoundedIcon sx={{ fontSize: 16 }} />}
-          onClick={() => setAdding(true)}
-          sx={{ textTransform: 'none', fontWeight: 700 }}
-        >
+        <Button size="sm" variant="ghost" icon={LuPlus} onClick={() => setAdding(true)}>
           Înregistrează plată
         </Button>
       }
     >
       {error && (
-        <Alert severity="error" sx={{ mb: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
 
-      {!data && !error && <Skeleton variant="rounded" height={120} />}
+      {!data && !error && <Skeleton h={120} />}
 
       {data && (
         <>
-          <Stack spacing={0.8} sx={{ mb: 2 }}>
+          <div className="p-stack" style={{ gap: 6, marginBottom: 16 }}>
             <SummaryLine label="Contract" bani={data.contractValueBani} />
             <SummaryLine label="Plăți înregistrate" bani={data.recordedBani} />
-            <Box sx={{ borderTop: `1px solid ${DASHBOARD_TOKENS.border}`, pt: 0.8 }}>
-              <SummaryLine
-                label={data.remainingBani < 0 ? 'Încasat în plus' : 'Rămas'}
-                bani={Math.abs(data.remainingBani)}
-                strong
-              />
-            </Box>
-          </Stack>
+            <div style={{ borderTop: '1px solid var(--line)', paddingTop: 6 }}>
+              <SummaryLine label={data.remainingBani < 0 ? 'Încasat în plus' : 'Rămas'} bani={Math.abs(data.remainingBani)} strong />
+            </div>
+          </div>
 
           {data.payments.length === 0 ? (
-            <Typography sx={{ fontSize: '0.88rem', color: DASHBOARD_TOKENS.textMuted }}>
+            <p className="p-small p-muted" style={{ margin: 0 }}>
               Nicio plată înregistrată.
-            </Typography>
+            </p>
           ) : (
-            <Stack>
-              {data.payments.map((payment, index) => (
-                <Stack
-                  key={payment.id}
-                  direction="row"
-                  spacing={1}
-                  sx={{
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    py: 1.1,
-                    borderTop: index === 0 ? 'none' : `1px solid ${DASHBOARD_TOKENS.border}`,
-                  }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography sx={{ fontSize: '0.86rem', fontWeight: 700, color: DASHBOARD_TOKENS.ink }}>
+            <div className="p-paylist">
+              {data.payments.map((payment) => (
+                <div key={payment.id} className="p-paylist__row">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="p-small" style={{ fontWeight: 700 }}>
                       {formatDate(payment.paidOnUtc)} · {PAYMENT_METHOD_LABELS[payment.method]}
-                    </Typography>
-                    {payment.notes && (
-                      <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
-                        {payment.notes}
-                      </Typography>
-                    )}
-                  </Box>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+                    </div>
+                    {payment.notes && <div className="p-xs p-muted">{payment.notes}</div>}
+                  </div>
+                  <div className="p-row" style={{ gap: 8, flexShrink: 0 }}>
                     <Amount value={payment.amountBani / 100} size="row" />
-                    <IconButton size="small" onClick={() => void remove(payment.id)} title="Șterge">
-                      <DeleteOutlineRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                </Stack>
+                    <IconButton size="sm" icon={LuTrash2} label="Șterge" onClick={() => void remove(payment.id)} />
+                  </div>
+                </div>
               ))}
-            </Stack>
+            </div>
           )}
         </>
       )}
@@ -159,18 +117,12 @@ export function RentalPaymentsPanel({ rental }: { rental: Rental }) {
 
 function SummaryLine({ label, bani, strong }: { label: string; bani: number; strong?: boolean }) {
   return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 2 }}>
-      <Typography
-        sx={{
-          fontSize: '0.88rem',
-          fontWeight: strong ? 800 : 400,
-          color: strong ? DASHBOARD_TOKENS.ink : DASHBOARD_TOKENS.textMuted,
-        }}
-      >
+    <div className="p-row p-row--between" style={{ alignItems: 'baseline', gap: 16 }}>
+      <span className={strong ? 'p-small' : 'p-small p-muted'} style={{ fontWeight: strong ? 800 : 400 }}>
         {label}
-      </Typography>
+      </span>
       <Amount value={bani / 100} size={strong ? 'card' : 'row'} />
-    </Stack>
+    </div>
   )
 }
 
@@ -213,65 +165,40 @@ function AddPaymentDialog({
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>Înregistrează plată</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-              {error}
-            </Alert>
-          )}
-          <TextField
-            label="Sumă (lei)"
-            type="number"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-            autoFocus
-          />
-          <DateField label="Data încasării" value={date} onChange={setDate} fullWidth size="small" sx={dashboardInputSx} />
-          <TextField
-            select
-            label="Metodă"
+    <Dialog
+      open
+      onClose={onClose}
+      width={440}
+      title="Înregistrează plată"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Anulează
+          </Button>
+          <Button variant="primary" onClick={() => void save()} loading={saving} disabled={saving || Number(amount) <= 0}>
+            Înregistrează
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 16 }}>
+        {error && <Note tone="neg">{error}</Note>}
+        <Field label="Sumă (lei)">
+          <Input type="number" value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus />
+        </Field>
+        <DateField label="Data încasării" value={date} onChange={setDate} />
+        <Field label="Metodă">
+          <Select
             value={method}
-            onChange={(event) => setMethod(event.target.value as PaymentMethod)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
-          >
-            {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((key) => (
-              <MenuItem key={key} value={key}>
-                {PAYMENT_METHOD_LABELS[key]}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            label="Observații"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            fullWidth
-            size="small"
-            sx={dashboardInputSx}
+            onValueChange={(value) => setMethod(value as PaymentMethod)}
+            options={(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((key) => ({ value: key, label: PAYMENT_METHOD_LABELS[key] }))}
+            aria-label="Metodă"
           />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          Anulează
-        </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          onClick={() => void save()}
-          disabled={saving || Number(amount) <= 0}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
-          {saving ? 'Se salvează…' : 'Înregistrează'}
-        </Button>
-      </DialogActions>
+        </Field>
+        <Field label="Observații">
+          <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
+        </Field>
+      </div>
     </Dialog>
   )
 }

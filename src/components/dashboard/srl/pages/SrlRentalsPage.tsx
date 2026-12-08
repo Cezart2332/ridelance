@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Button, Skeleton, Stack, Tab, Tabs, Typography } from '@mui/material'
 
 import { srlCarPath } from '../../../../config/srlNavigation'
 import { rentalsService, type Rental, type RentalOverview, type RentalStatus } from '../../../../services/rentals.service'
-import { DASHBOARD_TOKENS, responsiveTableContainerSx } from '../../dashboardTheme'
+import { Button, Note, Skeleton, Tabs } from '../../pfa-ui'
 import { Amount, PageHeader, Panel, StatCard, StatGrid, StatusChip } from '../../ui'
 import type { StatusTone } from '../../ui'
 
@@ -80,25 +78,23 @@ export function SrlRentalsPage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} />
         <StatGrid columns={4}>
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} variant="rounded" height={110} />
+            <Skeleton key={i} h={110} />
           ))}
         </StatGrid>
-        <Skeleton variant="rounded" height={280} />
-      </Stack>
+        <Skeleton h={280} />
+      </div>
     )
   }
 
   if (error && !overview) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error}</Note>
+      </div>
     )
   }
 
@@ -112,33 +108,26 @@ export function SrlRentalsPage() {
   ) as Record<TabId, number>
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-      <PageHeader
-        title="Închirieri"
-        subtitle="Istoricul contractelor flotei. O închiriere nouă se deschide din pagina mașinii."
-      />
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+      <PageHeader title="Închirieri" />
 
       {summary && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+        <div className="p-srl-stats4">
           <StatCard label="Închirieri active" value={String(summary.activeCount)} variant="accent" />
           <Panel dense>
-            <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
+            <div className="p-xs p-muted" style={{ fontWeight: 700 }}>
               Valoare contractuală
-            </Typography>
-            <Box sx={{ mt: 0.8 }}>
+            </div>
+            <div style={{ marginTop: 6 }}>
               <Amount value={summary.monthlyContractValueBani / 100} unit="lei" size="card" decimals={0} />
-            </Box>
-            <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textSubtle, mt: 0.6 }}>
-              pe lună, din contractele deschise
-            </Typography>
+            </div>
+            <div className="p-xs p-subtle" style={{ marginTop: 5 }}>
+              pe lună
+            </div>
           </Panel>
-          <StatCard
-            label="Predări apropiate"
-            value={String(summary.upcomingHandoverCount)}
-            helper="în următoarele 7 zile"
-          />
+          <StatCard label="Predări apropiate" value={String(summary.upcomingHandoverCount)} helper="în următoarele 7 zile" />
           <StatCard label="Mașini libere" value={String(summary.availableCars)} />
-        </Box>
+        </div>
       )}
 
       <Panel
@@ -146,124 +135,64 @@ export function SrlRentalsPage() {
         action={
           <Tabs
             value={tab}
-            onChange={(_, value: TabId) => setTab(value)}
-            sx={{
-              minHeight: 0,
-              '& .MuiTab-root': {
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '0.85rem',
-                minHeight: 36,
-                color: DASHBOARD_TOKENS.textMuted,
-                '&.Mui-selected': { color: DASHBOARD_TOKENS.primaryStrong },
-              },
-            }}
-          >
-            {TABS.map((t) => (
-              <Tab
-                key={t.id}
-                value={t.id}
-                label={counts[t.id] > 0 ? `${t.label} (${counts[t.id]})` : t.label}
-              />
-            ))}
-          </Tabs>
+            onChange={(value) => setTab(value as TabId)}
+            items={TABS.map((t) => ({ value: t.id, label: t.label, count: counts[t.id] > 0 ? counts[t.id] : undefined }))}
+            label="Filtru închirieri"
+          />
         }
       >
         {visible.length === 0 ? (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 2 }}>
-            {allRentals.length > 0
-              ? 'Nicio închiriere aici. Sunt în celelalte categorii — vezi cifrele de pe taburi.'
-              : 'Nicio închiriere încă. Prima se deschide din pagina unei mașini.'}
-          </Typography>
+          <p className="p-muted" style={{ margin: 0, padding: '16px 0' }}>
+            {allRentals.length > 0 ? 'Nicio închiriere aici.' : 'Nicio închiriere încă. Prima se deschide din pagina unei mașini.'}
+          </p>
         ) : (
-          <Box sx={responsiveTableContainerSx}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 800 }}>
-              <Box component="thead">
-                <Box component="tr">
+          <div className="p-table-wrap">
+            <table className="p-table" style={{ minWidth: 800 }}>
+              <thead>
+                <tr>
                   {['Mașină', 'Chiriaș', 'Perioadă', 'Chirie', 'Garanție', 'Status', ''].map((h, i) => (
-                    <Box component="th" key={h || i} sx={headSx}>
-                      {h}
-                    </Box>
+                    <th key={h || i}>{h}</th>
                   ))}
-                </Box>
-              </Box>
-              <Box component="tbody">
+                </tr>
+              </thead>
+              <tbody>
                 {visible.map((rental) => (
-                  <Box component="tr" key={rental.id}>
-                    <Box component="td" sx={cellSx}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.86rem', color: DASHBOARD_TOKENS.ink }}>
-                        {rental.carLabel}
-                      </Typography>
-                    </Box>
-                    <Box component="td" sx={cellSx}>
-                      <Typography sx={{ fontSize: '0.85rem', fontWeight: 700 }}>{rental.tenant.name}</Typography>
-                      {rental.tenant.phone && (
-                        <Typography sx={{ fontSize: '0.76rem', color: DASHBOARD_TOKENS.textMuted }}>
-                          {rental.tenant.phone}
-                        </Typography>
-                      )}
-                      <Typography sx={{ fontSize: '0.72rem', color: DASHBOARD_TOKENS.textSubtle, fontWeight: 700 }}>
+                  <tr key={rental.id} style={{ verticalAlign: 'top' }}>
+                    <td style={{ fontWeight: 750 }}>{rental.carLabel}</td>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>{rental.tenant.name}</div>
+                      {rental.tenant.phone && <div className="p-xs p-muted">{rental.tenant.phone}</div>}
+                      <div className="p-xs p-subtle" style={{ fontWeight: 700 }}>
                         {rental.publicCode}
-                      </Typography>
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.8rem' }}>
+                      </div>
+                    </td>
+                    <td className="p-small">
                       {formatDate(rental.startAtUtc)} – {formatDate(rental.endAtUtc)}
-                      {rental.closedAtUtc && (
-                        <Typography sx={{ fontSize: '0.74rem', color: DASHBOARD_TOKENS.textMuted }}>
-                          predată {formatDate(rental.closedAtUtc)}
-                        </Typography>
-                      )}
-                    </Box>
-                    <Box component="td" sx={cellSx}>
+                      {rental.closedAtUtc && <div className="p-xs p-muted">predată {formatDate(rental.closedAtUtc)}</div>}
+                    </td>
+                    <td>
                       <Amount value={rental.weeklyRentBani / 100} unit="lei/săpt." size="row" decimals={0} />
-                    </Box>
-                    <Box component="td" sx={cellSx}>
+                    </td>
+                    <td>
                       <Amount value={rental.depositBani / 100} unit="lei" size="row" decimals={0} />
-                    </Box>
-                    <Box component="td" sx={cellSx}>
-                      <StatusChip
-                        label={STATUS_PRESENTATION[rental.status].label}
-                        tone={STATUS_PRESENTATION[rental.status].tone}
-                        size="sm"
-                        outlined
-                      />
-                    </Box>
+                    </td>
+                    <td>
+                      <StatusChip label={STATUS_PRESENTATION[rental.status].label} tone={STATUS_PRESENTATION[rental.status].tone} size="sm" outlined />
+                    </td>
                     {/* Singurul lucru care pleacă de aici e drumul spre mașină: documentele,
                         încheierea și predarea se fac acolo. */}
-                    <Box component="td" sx={{ ...cellSx, textAlign: 'right' }}>
-                      <Button
-                        component={RouterLink}
-                        to={srlCarPath(rental.carId)}
-                        size="small"
-                        sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-                      >
+                    <td style={{ textAlign: 'right' }}>
+                      <Button to={srlCarPath(rental.carId)} size="sm" variant="ghost">
                         Vezi mașina
                       </Button>
-                    </Box>
-                  </Box>
+                    </td>
+                  </tr>
                 ))}
-              </Box>
-            </Box>
-          </Box>
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
-    </Stack>
+    </div>
   )
-}
-
-const headSx = {
-  textAlign: 'left' as const,
-  py: 1,
-  px: 1.2,
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  color: DASHBOARD_TOKENS.textMuted,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-}
-
-const cellSx = {
-  py: 1.3,
-  px: 1.2,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-  verticalAlign: 'top' as const,
 }

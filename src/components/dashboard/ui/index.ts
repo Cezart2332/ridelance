@@ -28,4 +28,3 @@ export type { ComingSoonProps } from './ComingSoon'
 
 export { formatLei, formatNumber } from './formatLei'
 
-export { pillToggleSx } from './toggleSx'

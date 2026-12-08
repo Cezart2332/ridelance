@@ -1,21 +1,24 @@
-import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
-import BuildRoundedIcon from '@mui/icons-material/BuildRounded'
-import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded'
-import CampaignRoundedIcon from '@mui/icons-material/CampaignRounded'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded'
-import HeadsetMicRoundedIcon from '@mui/icons-material/HeadsetMicRounded'
-import FolderRoundedIcon from '@mui/icons-material/FolderRounded'
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
-import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded'
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
-import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
-import RedeemRoundedIcon from '@mui/icons-material/RedeemRounded'
-import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded'
-import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
+import type { IconType } from 'react-icons'
+import {
+  LuBuilding2,
+  LuCalendarCheck,
+  LuCar,
+  LuFilePenLine,
+  LuFileUp,
+  LuFolder,
+  LuGift,
+  LuGlobe,
+  LuHeadset,
+  LuHouse,
+  LuLandmark,
+  LuLayoutGrid,
+  LuLink,
+  LuMegaphone,
+  LuReceipt,
+  LuSettings,
+  LuUserPlus,
+  LuWrench,
+} from 'react-icons/lu'
 
 import { IS_NATIVE_APP } from '../native/platform'
 import { withIntent, type DashboardNavConfig, type NavEntry, type QuickActionsMenu } from './dashboardNav'
@@ -97,7 +100,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'link',
     id: 'home',
     label: 'Acasă',
-    icon: HomeRoundedIcon,
+    icon: LuHouse,
     path: SRL_PATHS.home,
     hint: 'Cum merge flota',
   },
@@ -106,7 +109,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'group',
     id: 'fleet',
     label: 'Mașini',
-    icon: DirectionsCarFilledRoundedIcon,
+    icon: LuCar,
     children: [
       { id: 'cars', label: 'Mașinile mele', path: SRL_PATHS.cars, hint: 'Flota și acțiunile pe fiecare mașină' },
       // Cele două de mai jos sunt istoric la nivel de flotă: se operează din pagina mașinii.
@@ -119,7 +122,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'group',
     id: 'company',
     label: 'Firmă',
-    icon: BusinessRoundedIcon,
+    icon: LuBuilding2,
     children: [
       { id: 'profile', label: 'Profil', path: SRL_PATHS.profile, hint: 'Datele și identitatea firmei' },
       { id: 'company-page', label: 'Pagina firmei', path: SRL_PATHS.companyPage, hint: 'Mini-site-ul public: text, culori, secțiuni' },
@@ -135,7 +138,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'group',
     id: 'finance',
     label: 'Financiar',
-    icon: AccountBalanceRoundedIcon,
+    icon: LuLandmark,
     children: [
       { id: 'bank-account', label: 'Cont bancar', path: SRL_PATHS.bankAccount, hint: 'Cont conectat și tranzacții' },
     ],
@@ -147,7 +150,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'link',
     id: 'connections',
     label: 'Conexiuni',
-    icon: LinkRoundedIcon,
+    icon: LuLink,
     path: SRL_PATHS.connections,
     hint: 'Bancă'
   },
@@ -155,7 +158,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'link',
     id: 'benefits',
     label: 'Beneficii',
-    icon: RedeemRoundedIcon,
+    icon: LuGift,
     path: SRL_PATHS.benefits,
     hint: 'Oferte de la partenerii RIDElance',
   },
@@ -163,7 +166,7 @@ export const SRL_NAV: NavEntry[] = [
     kind: 'link',
     id: 'referrals',
     label: 'Recomandări',
-    icon: GroupAddRoundedIcon,
+    icon: LuUserPlus,
     path: SRL_PATHS.referrals,
     hint: 'Codul tău și invitațiile trimise',
   },
@@ -178,7 +181,7 @@ const SRL_BOTTOM_NAV: NavEntry[] = [
     kind: 'link',
     id: 'support',
     label: 'Suport',
-    icon: HeadsetMicRoundedIcon,
+    icon: LuHeadset,
     path: SRL_PATHS.support,
     hint: 'Ajutor din partea RIDElance',
   },
@@ -186,20 +189,20 @@ const SRL_BOTTOM_NAV: NavEntry[] = [
     kind: 'link',
     id: 'settings',
     label: 'Setări',
-    icon: SettingsRoundedIcon,
+    icon: LuSettings,
     path: SRL_PATHS.settings,
     hint: 'Preferințe operaționale',
   },
 ]
 
 /** Iconițele per pagină, pentru antet și pentru hub-ul mobil. */
-export const SRL_LEAF_ICONS: Record<string, typeof HomeRoundedIcon> = {
-  [SRL_PATHS.cars]: DirectionsCarFilledRoundedIcon,
-  [SRL_PATHS.rentals]: ReceiptLongRoundedIcon,
-  [SRL_PATHS.maintenance]: BuildRoundedIcon,
-  [SRL_PATHS.services]: GridViewRoundedIcon,
-  [SRL_PATHS.bankAccount]: AccountBalanceRoundedIcon,
-  [SRL_PATHS.invoices]: ReceiptLongRoundedIcon,
+export const SRL_LEAF_ICONS: Record<string, IconType> = {
+  [SRL_PATHS.cars]: LuCar,
+  [SRL_PATHS.rentals]: LuReceipt,
+  [SRL_PATHS.maintenance]: LuWrench,
+  [SRL_PATHS.services]: LuLayoutGrid,
+  [SRL_PATHS.bankAccount]: LuLandmark,
+  [SRL_PATHS.invoices]: LuReceipt,
 }
 
 /** Mașina deschisă acum, dacă ești pe pagina uneia. `masini/adauga` e formularul, nu o mașină. */
@@ -217,13 +220,13 @@ function carIdIn(pathname: string): string | null {
 const SRL_QUICK_ACTIONS: QuickActionsMenu = {
   title: 'Dashboard SRL',
   subtitle: 'Administrarea mașinilor firmei',
-  icon: BusinessRoundedIcon,
+  icon: LuBuilding2,
   items: [
     {
       id: 'add-car',
       label: 'Adaugă mașină',
       hint: 'Înregistrează un vehicul nou',
-      icon: DirectionsCarFilledRoundedIcon,
+      icon: LuCar,
       primary: true,
       to: () => SRL_PATHS.addCar,
     },
@@ -231,14 +234,14 @@ const SRL_QUICK_ACTIONS: QuickActionsMenu = {
       id: 'publish',
       label: 'Publică anunț',
       hint: 'Listează o mașină în marketplace',
-      icon: CampaignRoundedIcon,
+      icon: LuMegaphone,
       to: () => withIntent(SRL_PATHS.cars, 'anunt'),
     },
     {
       id: 'contract',
       label: 'Generează contract',
       hint: 'Pregătește un contract de închiriere',
-      icon: EditNoteRoundedIcon,
+      icon: LuFilePenLine,
       to: (pathname) => {
         const carId = carIdIn(pathname)
         return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.cars, 'contract')
@@ -248,7 +251,7 @@ const SRL_QUICK_ACTIONS: QuickActionsMenu = {
       id: 'rental',
       label: 'Înregistrează închiriere',
       hint: 'Asociază clientul, mașina și perioada',
-      icon: EventAvailableRoundedIcon,
+      icon: LuCalendarCheck,
       to: (pathname) => {
         const carId = carIdIn(pathname)
         return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.cars, 'inchiriere')
@@ -258,7 +261,7 @@ const SRL_QUICK_ACTIONS: QuickActionsMenu = {
       id: 'document',
       label: 'Încarcă document',
       hint: 'Documente auto, firmă sau colaboratori',
-      icon: UploadFileRoundedIcon,
+      icon: LuFileUp,
       // Pe o mașină: dosarul ei. Altfel: actele firmei.
       to: (pathname) => {
         const carId = carIdIn(pathname)
@@ -276,21 +279,21 @@ export const SRL_NAV_CONFIG: DashboardNavConfig = {
   bottomEntries: SRL_BOTTOM_NAV,
   storageKey: 'ridelance.srl.nav.v1',
   mobileTabs: [
-    { path: SRL_PATHS.home, label: 'Acasă', icon: HomeRoundedIcon },
+    { path: SRL_PATHS.home, label: 'Acasă', icon: LuHouse },
     // Pagina unei mașini și adăugarea stau sub `masini/`: tab-ul rămâne aprins pe ele.
-    { path: SRL_PATHS.cars, label: 'Mașini', icon: DirectionsCarFilledRoundedIcon, matchPrefix: SRL_PATHS.cars },
-    { path: SRL_PATHS.rentals, label: 'Închirieri', icon: ReceiptLongRoundedIcon },
+    { path: SRL_PATHS.cars, label: 'Mașini', icon: LuCar, matchPrefix: SRL_PATHS.cars },
+    { path: SRL_PATHS.rentals, label: 'Închirieri', icon: LuReceipt },
   ],
   leafIcons: {
     ...SRL_LEAF_ICONS,
-    [SRL_PATHS.profile]: BusinessRoundedIcon,
-    [SRL_PATHS.companyPage]: LanguageRoundedIcon,
-    [SRL_PATHS.companyDocuments]: FolderRoundedIcon,
-    [SRL_PATHS.support]: HeadsetMicRoundedIcon,
-    [SRL_PATHS.settings]: SettingsRoundedIcon,
-    [SRL_PATHS.connections]: LinkRoundedIcon,
-    [SRL_PATHS.benefits]: RedeemRoundedIcon,
-    [SRL_PATHS.referrals]: GroupAddRoundedIcon,
+    [SRL_PATHS.profile]: LuBuilding2,
+    [SRL_PATHS.companyPage]: LuGlobe,
+    [SRL_PATHS.companyDocuments]: LuFolder,
+    [SRL_PATHS.support]: LuHeadset,
+    [SRL_PATHS.settings]: LuSettings,
+    [SRL_PATHS.connections]: LuLink,
+    [SRL_PATHS.benefits]: LuGift,
+    [SRL_PATHS.referrals]: LuUserPlus,
   },
   fallbackTitle: 'Dashboard SRL',
   quickActions: SRL_QUICK_ACTIONS,

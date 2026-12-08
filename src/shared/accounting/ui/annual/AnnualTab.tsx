@@ -1,22 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import {
-  Alert,
-  Button,
-  Checkbox,
-  FormControlLabel,
-  MenuItem,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Button, Check, Note } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type {
   AnnualDeclaration,
@@ -30,7 +14,7 @@ import type {
 } from '../../api/types'
 import { formatDate, formatLei } from '../../format'
 import { DECLARATION_STATUS, DECLARATION_TYPE_LABEL } from '../../statusLabels'
-import { AccountingBadge, EmptyText, ErrorBlock, Fact, LoadingBlock, ReasonDialog } from '../components'
+import { AccountingBadge, EmptyText, ErrorBlock, Fact, FilePick, LoadingBlock, ReasonDialog, SelectField, TextInput } from '../components'
 import { DeclarationCard } from '../declarations/DeclarationCard'
 import { useAction } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
@@ -55,27 +39,27 @@ function yearsOf(startDate: string, currentPeriod: string): number[] {
 function Problems({ blockers, review }: { blockers: string[]; review: string[] }) {
   if (blockers.length === 0 && review.length === 0) return null
   return (
-    <Stack spacing={1}>
+    <div className="ac-stack ac-stack--sm">
       {blockers.map((text) => (
-        <Alert key={text} severity="error">
+        <Note key={text} tone="neg">
           {text}
-        </Alert>
+        </Note>
       ))}
       {review.map((text) => (
-        <Alert key={text} severity="warning">
+        <Note key={text} tone="warn">
           {text}
-        </Alert>
+        </Note>
       ))}
-    </Stack>
+    </div>
   )
 }
 
 function Section({ title, row, children }: { title: string; row: AnnualDeclaration<unknown>; children: ReactNode }) {
   return (
-    <Paper component="section" aria-label={title} sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Typography variant="h2">{title}</Typography>
+    <section className="ac-card" aria-label={title}>
+      <div className="ac-stack">
+        <div className="ac-row ac-row--between">
+          <h2 className="ac-title">{title}</h2>
           <AccountingBadge
             descriptor={
               row.record
@@ -87,11 +71,11 @@ function Section({ title, row, children }: { title: string; row: AnnualDeclarati
                     : { label: 'Nu se depune', tone: 'neutral' }
             }
           />
-        </Stack>
+        </div>
         <Problems blockers={row.blockers} review={row.review} />
         {children}
-      </Stack>
-    </Paper>
+      </div>
+    </section>
   )
 }
 
@@ -102,52 +86,42 @@ function D207Section({ row }: { row: AnnualDeclarations['d207'] }) {
       {model.beneficiaries.length === 0 ? (
         <EmptyText>Nicio plată către nerezidenți în an.</EmptyText>
       ) : (
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Beneficiar</TableCell>
-                <TableCell>Țară</TableCell>
-                <TableCell align="right">Venit brut</TableCell>
-                <TableCell align="right">Scutit</TableCell>
-                <TableCell align="right">Impozit</TableCell>
-                <TableCell align="right">În D100</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
+        <div className="ac-tablewrap">
+          <table className="p-table ac-table--dense">
+            <thead>
+              <tr>
+                <th>Beneficiar</th>
+                <th>Țară</th>
+                <th className="p-r">Venit brut</th>
+                <th className="p-r">Scutit</th>
+                <th className="p-r">Impozit</th>
+                <th className="p-r">În D100</th>
+              </tr>
+            </thead>
+            <tbody>
               {model.beneficiaries.map((item) => (
-                <TableRow key={`${item.taxId}-${item.incomeType}`}>
-                  <TableCell>
+                <tr key={`${item.taxId}-${item.incomeType}`}>
+                  <td>
                     {item.supplierName}
-                    <Typography variant="caption" color="text.secondary" component="div">
-                      {item.taxId}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>{item.country}</TableCell>
-                  <TableCell align="right">{formatLei(item.grossIncome)}</TableCell>
-                  <TableCell align="right">{formatLei(item.exemptIncome)}</TableCell>
-                  <TableCell align="right">{formatLei(item.taxWithheld)}</TableCell>
-                  <TableCell align="right" sx={{ color: item.declaredInD100 === item.taxWithheld ? undefined : 'error.main' }}>
-                    {formatLei(item.declaredInD100)}
-                  </TableCell>
-                </TableRow>
+                    <span className="ac-caption">{item.taxId}</span>
+                  </td>
+                  <td>{item.country}</td>
+                  <td className="p-r ac-num">{formatLei(item.grossIncome)}</td>
+                  <td className="p-r ac-num">{formatLei(item.exemptIncome)}</td>
+                  <td className="p-r ac-num">{formatLei(item.taxWithheld)}</td>
+                  <td className={`p-r ac-num${item.declaredInD100 === item.taxWithheld ? '' : ' ac-neg'}`}>{formatLei(item.declaredInD100)}</td>
+                </tr>
               ))}
-              <TableRow>
-                <TableCell colSpan={2} sx={{ fontWeight: 600 }}>
-                  Total
-                </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600 }}>
-                  {formatLei(model.totalGross)}
-                </TableCell>
-                <TableCell />
-                <TableCell align="right" sx={{ fontWeight: 600 }}>
-                  {formatLei(model.totalTax)}
-                </TableCell>
-                <TableCell />
-              </TableRow>
-            </TableBody>
-          </Table>
-        </TableContainer>
+              <tr className="p-table__total">
+                <td colSpan={2}>Total</td>
+                <td className="p-r ac-num">{formatLei(model.totalGross)}</td>
+                <td />
+                <td className="p-r ac-num">{formatLei(model.totalTax)}</td>
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
     </Section>
   )
@@ -159,46 +133,44 @@ function D205Section({ row, contracts, onChanged }: { row: NonNullable<AnnualDec
   const [amount, setAmount] = useState('')
   return (
     <Section title={DECLARATION_TYPE_LABEL.D205} row={row}>
-      <TableContainer>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Proprietar</TableCell>
-              <TableCell>Contract</TableCell>
-              <TableCell align="right">Chirie brută</TableCell>
-              <TableCell align="right">Impozit reținut</TableCell>
-              <TableCell align="right">Plăți</TableCell>
-              <TableCell />
-            </TableRow>
-          </TableHead>
-          <TableBody>
+      <div className="ac-tablewrap">
+        <table className="p-table ac-table--dense">
+          <thead>
+            <tr>
+              <th>Proprietar</th>
+              <th>Contract</th>
+              <th className="p-r">Chirie brută</th>
+              <th className="p-r">Impozit reținut</th>
+              <th className="p-r">Plăți</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
             {contracts.map((contract) => {
               const owner = row.model.beneficiaries.find((item) => item.contractNumber === contract.contractNumber)
               return (
-                <TableRow key={contract.id}>
-                  <TableCell>
+                <tr key={contract.id}>
+                  <td>
                     {contract.ownerName}
-                    <Typography variant="caption" color="text.secondary" component="div">
-                      {contract.ownerCnpMasked}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
+                    <span className="ac-caption">{contract.ownerCnpMasked}</span>
+                  </td>
+                  <td>
                     {contract.contractNumber} / {formatDate(contract.contractDate)}
-                  </TableCell>
-                  <TableCell align="right">{formatLei(owner?.grossIncome ?? 0)}</TableCell>
-                  <TableCell align="right">{formatLei(owner?.taxWithheld ?? 0)}</TableCell>
-                  <TableCell align="right">{owner?.payments ?? 0}</TableCell>
-                  <TableCell align="right">
-                    <Button size="small" onClick={() => setPaymentFor(contract)}>
+                  </td>
+                  <td className="p-r ac-num">{formatLei(owner?.grossIncome ?? 0)}</td>
+                  <td className="p-r ac-num">{formatLei(owner?.taxWithheld ?? 0)}</td>
+                  <td className="p-r ac-num">{owner?.payments ?? 0}</td>
+                  <td className="p-r">
+                    <Button size="sm" variant="ghost" onClick={() => setPaymentFor(contract)}>
                       Adaugă plată
                     </Button>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               )
             })}
-          </TableBody>
-        </Table>
-      </TableContainer>
+          </tbody>
+        </table>
+      </div>
       <ReasonDialog
         open={paymentFor !== null}
         title={`Plată chirie ${paymentFor?.ownerName ?? ''}`}
@@ -215,10 +187,8 @@ function D205Section({ row, contracts, onChanged }: { row: NonNullable<AnnualDec
           onChanged()
         }}
       >
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <DateField label="Data plății" value={date} onChange={(value) => setDate(value)} />
-          <TextField type="number" label="Suma brută (lei)" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </Stack>
+        <DateField label="Data plății" value={date} onChange={(value) => setDate(value)} />
+        <TextInput type="number" label="Suma brută (lei)" value={amount} onChange={setAmount} />
       </ReasonDialog>
     </Section>
   )
@@ -246,54 +216,60 @@ function D212Section({ pfaId, year, row, onChanged }: { pfaId: string; year: num
 
   return (
     <Section title={DECLARATION_TYPE_LABEL.D212} row={row}>
-      <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, alignItems: { md: 'center' }, flexWrap: 'wrap' }}>
-        <TextField select size="small" label="Alte venituri în afara RIDElance" value={external} onChange={(event) => setExternal(event.target.value as typeof external)} sx={{ minWidth: 260 }}>
-          <MenuItem value="">Fără răspuns</MenuItem>
-          <MenuItem value="yes">Da</MenuItem>
-          <MenuItem value="no">Nu</MenuItem>
-        </TextField>
+      <div className="ac-toolbar" style={{ padding: 0 }}>
+        <div style={{ minWidth: 260 }}>
+          <SelectField
+            label="Alte venituri în afara RIDElance"
+            value={external}
+            onChange={(value: typeof external) => setExternal(value)}
+            options={[
+              { value: '', label: 'Fără răspuns' },
+              { value: 'yes', label: 'Da' },
+              { value: 'no', label: 'Nu' },
+            ]}
+          />
+        </div>
         {external === 'yes' && (
-          <FormControlLabel control={<Checkbox checked={supplement} onChange={(event) => setSupplement(event.target.checked)} />} label="Formular suplimentar completat" />
+          <div style={{ alignSelf: 'center' }}>
+            <Check checked={supplement} onChange={setSupplement}>
+              Formular suplimentar completat
+            </Check>
+          </div>
         )}
-        <TextField
-          size="small"
-          type="number"
-          label="Venit net din precompletarea ANAF"
-          value={prefilled}
-          onChange={(event) => setPrefilled(event.target.value)}
-          sx={{ minWidth: 260 }}
-        />
-        <Button variant="outlined" disabled={busy !== null} onClick={save}>
+        <div style={{ minWidth: 260 }}>
+          <TextInput type="number" label="Venit net din precompletarea ANAF" value={prefilled} onChange={setPrefilled} />
+        </div>
+        <Button disabled={busy !== null} onClick={save}>
           Salvează
         </Button>
-      </Stack>
+      </div>
       {view.model && (
         <>
-          <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
+          <div className="ac-row" style={{ gap: 32 }}>
             <Fact label="Venit net">{formatLei(view.model.netIncome)}</Fact>
             <Fact label="CAS">{formatLei(view.model.casDue)}</Fact>
             <Fact label="CASS">{formatLei(view.model.cassDue)}</Fact>
             <Fact label="Impozit">{formatLei(view.model.incomeTaxDue)}</Fact>
             <Fact label="Precompletare ANAF">{view.prefill === 'MATCH' ? 'Egal' : view.prefill === 'NEEDS_REVIEW' ? 'Diferit' : '—'}</Fact>
-          </Stack>
-          <TableContainer>
-            <Table size="small" aria-label={view.formVersion ?? 'D212'}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{view.formVersion}</TableCell>
-                  <TableCell align="right">Valoare</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+          </div>
+          <div className="ac-tablewrap">
+            <table className="p-table ac-table--dense" aria-label={view.formVersion ?? 'D212'}>
+              <thead>
+                <tr>
+                  <th>{view.formVersion}</th>
+                  <th className="p-r">Valoare</th>
+                </tr>
+              </thead>
+              <tbody>
                 {view.form.map((field) => (
-                  <TableRow key={`${field.section}-${field.label}`}>
-                    <TableCell>{field.label}</TableCell>
-                    <TableCell align="right">{formatLei(field.value)}</TableCell>
-                  </TableRow>
+                  <tr key={`${field.section}-${field.label}`}>
+                    <td>{field.label}</td>
+                    <td className="p-r ac-num">{formatLei(field.value)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </Section>
@@ -306,45 +282,43 @@ function NonResidentQueue({ pfaId, onChanged }: { pfaId: string; onChanged: () =
   const items = queue.data ?? []
   if (items.length === 0) return null
   return (
-    <Paper component="section" aria-label="Reguli de nerezident de confirmat" sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Typography variant="h2">Reguli de nerezident de confirmat</Typography>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Data plății</TableCell>
-                <TableCell>Beneficiar</TableCell>
-                <TableCell align="right">Venit brut</TableCell>
-                <TableCell align="right">Cotă</TableCell>
-                <TableCell align="right">Impozit</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
+    <section className="ac-card" aria-label="Reguli de nerezident de confirmat">
+      <div className="ac-stack">
+        <h2 className="ac-title">Reguli de nerezident de confirmat</h2>
+        <div className="ac-tablewrap">
+          <table className="p-table ac-table--dense">
+            <thead>
+              <tr>
+                <th>Data plății</th>
+                <th>Beneficiar</th>
+                <th className="p-r">Venit brut</th>
+                <th className="p-r">Cotă</th>
+                <th className="p-r">Impozit</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
               {items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>{formatDate(item.paymentDate)}</TableCell>
-                  <TableCell>
+                <tr key={item.id}>
+                  <td>{formatDate(item.paymentDate)}</td>
+                  <td>
                     {item.supplierLegalName}
-                    <Typography variant="caption" color="text.secondary" component="div">
-                      {item.explanation}
-                    </Typography>
-                  </TableCell>
-                  <TableCell align="right">{formatLei(item.grossIncomeRon)}</TableCell>
-                  <TableCell align="right">{item.taxRate}%</TableCell>
-                  <TableCell align="right">{formatLei(item.taxDue)}</TableCell>
-                  <TableCell align="right">
-                    <Button size="small" onClick={() => setConfirming(item)}>
+                    <span className="ac-caption">{item.explanation}</span>
+                  </td>
+                  <td className="p-r ac-num">{formatLei(item.grossIncomeRon)}</td>
+                  <td className="p-r ac-num">{item.taxRate}%</td>
+                  <td className="p-r ac-num">{formatLei(item.taxDue)}</td>
+                  <td className="p-r">
+                    <Button size="sm" variant="ghost" onClick={() => setConfirming(item)}>
                       Confirmă
                     </Button>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Stack>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <ReasonDialog
         open={confirming !== null}
         title={`Confirmă regula pentru ${confirming?.supplierLegalName ?? ''}`}
@@ -358,7 +332,7 @@ function NonResidentQueue({ pfaId, onChanged }: { pfaId: string; onChanged: () =
           onChanged()
         }}
       />
-    </Paper>
+    </section>
   )
 }
 
@@ -385,44 +359,42 @@ function C801Form({ pfaId, data, busy, run, onSaved }: { pfaId: string; data: C8
       'C801 a fost salvată.',
     )
   return (
-    <Paper component="section" aria-label="C801" sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-          <Typography variant="h2">C801 – casa de marcat</Typography>
+    <section className="ac-card" aria-label="C801">
+      <div className="ac-stack">
+        <div className="ac-row ac-row--between">
+          <h2 className="ac-title">C801 – casa de marcat</h2>
           <AccountingBadge descriptor={{ label: C801_LABEL[data.status], tone: data.status === 'NUI_RECEIVED' ? 'success' : data.status === 'NOT_STARTED' ? 'neutral' : 'warning' }} />
-        </Stack>
-        <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
+        </div>
+        <div className="ac-row" style={{ gap: 32 }}>
           <Fact label="CUI">{data.cui ?? '—'}</Fact>
           <Fact label="Tip activitate">{data.activityType ?? '—'}</Fact>
-        </Stack>
-        {data.missing.length > 0 && <Alert severity="warning">{data.missing.join(', ')}</Alert>}
-        <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, alignItems: { md: 'center' }, flexWrap: 'wrap' }}>
-          <TextField select size="small" label="Stare" value={status} onChange={(event) => setStatus(event.target.value as C801Status)} sx={{ minWidth: 200 }}>
-            {(Object.keys(C801_LABEL) as C801Status[]).map((value) => (
-              <MenuItem key={value} value={value}>
-                {C801_LABEL[value]}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField size="small" label="Nr. înmatriculare" value={plate} onChange={(event) => setPlate(event.target.value)} />
-          <TextField size="small" label="NUI" value={nui} onChange={(event) => setNui(event.target.value)} />
-          <Button variant="outlined" component="label">
-            {file ? file.name : data.documentId ? 'Document încărcat' : 'Document'}
-            <input hidden type="file" accept="application/pdf,image/*" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-          </Button>
-          <Button variant="contained" disabled={busy} onClick={save}>
+        </div>
+        {data.missing.length > 0 && <Note tone="warn">{data.missing.join(', ')}</Note>}
+        <div className="ac-toolbar" style={{ padding: 0 }}>
+          <div style={{ minWidth: 200 }}>
+            <SelectField
+              label="Stare"
+              value={status}
+              onChange={(value: C801Status) => setStatus(value)}
+              options={(Object.keys(C801_LABEL) as C801Status[]).map((value) => ({ value, label: C801_LABEL[value] }))}
+            />
+          </div>
+          <TextInput label="Nr. înmatriculare" value={plate} onChange={setPlate} />
+          <TextInput label="NUI" value={nui} onChange={setNui} />
+          <FilePick label={data.documentId ? 'Document încărcat' : 'Document'} file={file} accept="application/pdf,image/*" onPick={setFile} />
+          <Button variant="primary" disabled={busy} onClick={save}>
             Salvează
           </Button>
-        </Stack>
-      </Stack>
-    </Paper>
+        </div>
+      </div>
+    </section>
   )
 }
 
 function RentalContractDialog({ pfaId, open, onClose, onCreated }: { pfaId: string; open: boolean; onClose: () => void; onCreated: () => void }) {
   const rules = useApi(() => (open ? accountingApi.annual.rentRules() : Promise.resolve([])), [open])
   const [form, setForm] = useState({ ownerName: '', ownerCnp: '', contractNumber: '', contractDate: '', grossRent: '', paymentFrequency: 'MONTHLY' })
-  const set = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm((value) => ({ ...value, [key]: event.target.value }))
+  const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }))
   const ruleId = rules.data?.[0]?.id ?? ''
   const complete = form.ownerName && /^\d{13}$/.test(form.ownerCnp) && form.contractNumber && form.contractDate && Number(form.grossRent) > 0 && ruleId
   return (
@@ -439,18 +411,21 @@ function RentalContractDialog({ pfaId, open, onClose, onCreated }: { pfaId: stri
         onCreated()
       }}
     >
-      <Stack spacing={2} sx={{ pt: 1 }}>
-        <TextField label="Proprietar" value={form.ownerName} onChange={set('ownerName')} />
-        <TextField label="CNP proprietar" value={form.ownerCnp} onChange={set('ownerCnp')} />
-        <TextField label="Nr. contract" value={form.contractNumber} onChange={set('contractNumber')} />
-        <DateField label="Data contractului" value={form.contractDate} onChange={(value) => set('contractDate')({ target: { value } })} />
-        <TextField type="number" label="Chirie brută (lei)" value={form.grossRent} onChange={set('grossRent')} />
-        <TextField select label="Plată" value={form.paymentFrequency} onChange={set('paymentFrequency')}>
-          <MenuItem value="MONTHLY">Lunar</MenuItem>
-          <MenuItem value="QUARTERLY">Trimestrial</MenuItem>
-          <MenuItem value="YEARLY">Anual</MenuItem>
-        </TextField>
-      </Stack>
+      <TextInput label="Proprietar" value={form.ownerName} onChange={set('ownerName')} />
+      <TextInput label="CNP proprietar" value={form.ownerCnp} onChange={set('ownerCnp')} />
+      <TextInput label="Nr. contract" value={form.contractNumber} onChange={set('contractNumber')} />
+      <DateField label="Data contractului" value={form.contractDate} onChange={set('contractDate')} />
+      <TextInput type="number" label="Chirie brută (lei)" value={form.grossRent} onChange={set('grossRent')} />
+      <SelectField
+        label="Plată"
+        value={form.paymentFrequency}
+        onChange={set('paymentFrequency')}
+        options={[
+          { value: 'MONTHLY', label: 'Lunar' },
+          { value: 'QUARTERLY', label: 'Trimestrial' },
+          { value: 'YEARLY', label: 'Anual' },
+        ]}
+      />
     </ReasonDialog>
   )
 }
@@ -484,27 +459,33 @@ export function AnnualTab({ summary }: DossierTabProps) {
   })
 
   return (
-    <Stack spacing={3}>
-      <Stack direction="row" sx={{ gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+    <div className="ac-stack ac-stack--lg">
+      <div className="ac-row ac-row--lg">
         <YearSelect years={years} year={year} onChange={setYear} />
         {!readOnly && (
           <>
             <Button
-              variant="contained"
+              variant="primary"
               disabled={!canGenerate || busy !== null}
-              onClick={() => run('generate', async () => {
-                await accountingApi.annual.generate(summary.id, year)
-                changed()
-              }, 'Declarațiile au fost generate.')}
+              onClick={() =>
+                run(
+                  'generate',
+                  async () => {
+                    await accountingApi.annual.generate(summary.id, year)
+                    changed()
+                  },
+                  'Declarațiile au fost generate.',
+                )
+              }
             >
               Generează declarațiile
             </Button>
-            <Button variant="text" onClick={() => setContractOpen(true)}>
+            <Button variant="ghost" onClick={() => setContractOpen(true)}>
               Contract de chirie
             </Button>
           </>
         )}
-      </Stack>
+      </div>
 
       {annual.loading && !data && <LoadingBlock />}
       {annual.error && <ErrorBlock message={annual.error} onRetry={annual.reload} />}
@@ -522,7 +503,15 @@ export function AnnualTab({ summary }: DossierTabProps) {
         </>
       )}
       <C801Card pfaId={summary.id} />
-      <RentalContractDialog pfaId={summary.id} open={contractOpen} onClose={() => setContractOpen(false)} onCreated={() => { setContractOpen(false); changed() }} />
-    </Stack>
+      <RentalContractDialog
+        pfaId={summary.id}
+        open={contractOpen}
+        onClose={() => setContractOpen(false)}
+        onCreated={() => {
+          setContractOpen(false)
+          changed()
+        }}
+      />
+    </div>
   )
 }

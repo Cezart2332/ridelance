@@ -1,6 +1,6 @@
-import { Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
+import { cx } from '../dashboard/pfa-ui'
 import { isEmptyValue } from './emptyValue'
 
 export interface FieldSpec {
@@ -19,23 +19,12 @@ export function Field({ label, value, numeric, action }: FieldSpec & { action?: 
   const empty = isEmptyValue(value)
 
   return (
-    <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-        <Typography
-          variant="body1"
-          color={empty ? 'text.disabled' : 'text.primary'}
-          sx={{
-            wordBreak: 'break-word',
-            ...(numeric ? { fontVariantNumeric: 'tabular-nums' } : {}),
-          }}
-        >
-          {empty ? '—' : value}
-        </Typography>
+    <div className="p-kv">
+      <span className="p-kv__label">{label}</span>
+      <div className="p-kv__row">
+        <span className={cx('p-kv__value', empty && 'is-empty', numeric && 'p-num')}>{empty ? '—' : value}</span>
         {action}
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }

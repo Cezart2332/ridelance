@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react'
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Stack,
-} from '@mui/material'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
 import { isAxiosError } from 'axios'
+
+import { Button, Dialog, Note, Spinner } from '../../components/dashboard/pfa-ui'
+import '../accounting/ui/accounting.css'
 
 import {
   announceFiscalProfileChanged,
@@ -102,18 +93,27 @@ function FiscalProfileDialog({ mode, taxYear, pfaId, onClose, onSaved }: FiscalP
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="fiscal-profile-title">
-      <DialogTitle id="fiscal-profile-title" sx={{ pr: 6, fontWeight: 700 }}>
-        {mode === 'pfa' ? 'Situația ta fiscală' : 'Situația fiscală'} {taxYear}
-        <IconButton aria-label="Închide" onClick={onClose} sx={{ position: 'absolute', right: 8, top: 8 }}>
-          <CloseRoundedIcon />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent>
+    <Dialog
+      open
+      onClose={onClose}
+      title={`${mode === 'pfa' ? 'Situația ta fiscală' : 'Situația fiscală'} ${taxYear}`}
+      width={460}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={saving}>
+            Renunță
+          </Button>
+          <Button variant="primary" onClick={() => void save()} disabled={!profile || !ready || saving}>
+            {mode === 'pfa' && profile?.status !== 'COMPLETED' ? 'Confirmă' : 'Salvează'}
+          </Button>
+        </>
+      }
+    >
+      <div className="ac-stack">
         {!profile && !error && (
-          <Stack sx={{ alignItems: 'center', py: 3 }}>
-            <CircularProgress size={24} />
-          </Stack>
+          <div className="ac-loading">
+            <Spinner />
+          </div>
         )}
         {profile && (
           <SituationPicker
@@ -126,20 +126,8 @@ function FiscalProfileDialog({ mode, taxYear, pfaId, onClose, onSaved }: FiscalP
             }}
           />
         )}
-        {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {error}
-          </Alert>
-        )}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={saving}>
-          Renunță
-        </Button>
-        <Button variant="contained" onClick={() => void save()} disabled={!profile || !ready || saving}>
-          {mode === 'pfa' && profile?.status !== 'COMPLETED' ? 'Confirmă' : 'Salvează'}
-        </Button>
-      </DialogActions>
+        {error && <Note tone="neg">{error}</Note>}
+      </div>
     </Dialog>
   )
 }

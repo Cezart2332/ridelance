@@ -1,17 +1,9 @@
-import { Box, ClickAwayListener, Tooltip, Typography } from '@mui/material'
-import { useState, type ReactElement } from 'react'
-
-import { TOKENS } from '../../constants/tokens'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 
 /**
- * Informarea de la prețurile „La Rămânere”.
- *
- * Textul e o condiție contractuală, nu un slogan: prețul redus ține cât ține abonamentul PRO. E
- * prea important ca să lipsească și prea lung ca să stea desfășurat peste tot unde apare o mașină
- * — deci stă sub un asterisc, care se deschide la hover sau la click.
- *
- * Click-ul e oprit din propagare fiindcă declanșatorul stă peste un card care navighează: cine
- * cere explicația vrea explicația, nu pagina mașinii.
+ * Informarea de la prețurile „La Rămânere”: o condiție contractuală, sub un asterisc care se
+ * deschide la hover sau la click. Click-ul e oprit din propagare fiindcă declanșatorul stă peste
+ * un card care navighează.
  */
 
 const TITLE = 'Prețurile „La Rămânere”'
@@ -25,9 +17,9 @@ const PARAGRAPHS = [
 /** Asteriscul de pus lângă etichetă. Ridicat ca exponent, în aceeași culoare cu textul. */
 export function StayAsterisk() {
   return (
-    <Box component="span" aria-hidden sx={{ ml: '1px', fontSize: '0.85em', verticalAlign: 'super' }}>
+    <span aria-hidden className="s-stay-star">
       *
-    </Box>
+    </span>
   )
 }
 
@@ -38,73 +30,52 @@ interface StayPriceNoteProps {
 
 export function StayPriceNote({ children }: StayPriceNoteProps) {
   const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const id = useId()
+
+  useEffect(() => {
+    if (!open) return undefined
+    const away = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
 
   return (
-    <ClickAwayListener onClickAway={() => setOpen(false)}>
-      <Tooltip
-        open={open}
-        // Controlat, deci ascultătorii proprii ai lui Tooltip nu se aplică: le punem noi pe copil,
-        // ca aceeași informare să meargă și cu mouse-ul, și la atingere.
-        onClose={() => setOpen(false)}
-        title={
-          <Box sx={{ p: 0.5 }}>
-            <Typography sx={{ fontSize: '0.82rem', fontWeight: 800, color: TOKENS.ink, mb: 1 }}>
-              {TITLE}
-            </Typography>
-            {PARAGRAPHS.map((paragraph) => (
-              <Typography
-                key={paragraph}
-                sx={{
-                  fontSize: '0.78rem',
-                  color: TOKENS.textMuted,
-                  lineHeight: 1.6,
-                  '& + &': { mt: 1 },
-                }}
-              >
-                {paragraph}
-              </Typography>
-            ))}
-          </Box>
-        }
-        placement="bottom-start"
-        slotProps={{
-          tooltip: {
-            sx: {
-              maxWidth: 340,
-              p: 1.5,
-              backgroundColor: TOKENS.paper,
-              border: `1px solid ${TOKENS.border}`,
-              boxShadow: TOKENS.shadow.xl,
-              borderRadius: `${TOKENS.radius.lg}px`,
-            },
-          },
-        }}
-      >
-        <Box
-          component="span"
-          role="button"
-          tabIndex={0}
-          aria-label={`${TITLE} — condiții`}
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={() => setOpen(false)}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
-          onClick={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            setOpen((value) => !value)
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return
-            event.preventDefault()
-            event.stopPropagation()
-            setOpen((value) => !value)
-          }}
-          sx={{ display: 'inline-flex', cursor: 'help' }}
-        >
-          {children}
-        </Box>
-      </Tooltip>
-    </ClickAwayListener>
+    <span
+      ref={ref}
+      className="s-stay"
+      role="button"
+      tabIndex={0}
+      aria-label={`${TITLE} — condiții`}
+      aria-expanded={open}
+      aria-describedby={open ? id : undefined}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        setOpen((value) => !value)
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        event.stopPropagation()
+        setOpen((value) => !value)
+      }}
+    >
+      {children}
+      {open && (
+        <span role="tooltip" id={id} className="s-stay__pop">
+          <strong>{TITLE}</strong>
+          {PARAGRAPHS.map((paragraph) => (
+            <span key={paragraph}>{paragraph}</span>
+          ))}
+        </span>
+      )}
+    </span>
   )
 }

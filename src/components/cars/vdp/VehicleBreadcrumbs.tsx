@@ -1,15 +1,7 @@
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import { Box, Stack, Typography } from '@mui/material'
+import { LuArrowRight } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 
-import { TOKENS } from '../../../constants/tokens'
-import { VDP, fullBleed } from './vdpLayout'
-
-/**
- * Banda de breadcrumbs (spec §10): full-bleed, dar cu conținutul aliniat la grila paginii.
- *
- * Ultimul item nu e link — duce unde ești deja.
- */
+/** Banda de breadcrumbs: full-bleed, cu conținutul aliniat la grila paginii. Ultimul item nu e link. */
 export function VehicleBreadcrumbs({ current }: { current: string }) {
   const trail = [
     { label: 'Acasă', to: '/' },
@@ -17,46 +9,16 @@ export function VehicleBreadcrumbs({ current }: { current: string }) {
   ]
 
   return (
-    <Box
-      component="nav"
-      aria-label="Firimituri"
-      sx={{ ...fullBleed, backgroundColor: TOKENS.surfaceAlt, py: 2 }}
-    >
-      <Stack
-        direction="row"
-        spacing={1}
-        useFlexGap
-        sx={{
-          maxWidth: VDP.maxWidth,
-          mx: 'auto',
-          px: `${VDP.gutter}px`,
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
-      >
+    <nav aria-label="Firimituri" className="s-vdp-crumbs">
+      <div className="s-vdp__shell s-vdp-crumbs__row">
         {trail.map((item) => (
-          <Stack key={item.to} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Box
-              component={Link}
-              to={item.to}
-              sx={{
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: TOKENS.textMuted,
-                textDecoration: 'none',
-                '&:hover': { color: TOKENS.ink, textDecoration: 'underline' },
-              }}
-            >
-              {item.label}
-            </Box>
-            <ArrowForwardRoundedIcon sx={{ fontSize: 14, color: TOKENS.textSubtle }} />
-          </Stack>
+          <span key={item.to} className="s-vdp-crumbs__item">
+            <Link to={item.to}>{item.label}</Link>
+            <LuArrowRight aria-hidden />
+          </span>
         ))}
-
-        <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: TOKENS.ink }}>
-          {current}
-        </Typography>
-      </Stack>
-    </Box>
+        <strong>{current}</strong>
+      </div>
+    </nav>
   )
 }

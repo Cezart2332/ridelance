@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import DrawRoundedIcon from '@mui/icons-material/DrawRounded'
+import { LuPenLine } from 'react-icons/lu'
 
 import { SignaturePad, type SignatureResult } from '../../../onboarding/companyFormation/SignaturePad'
 import { companyService } from '../../../../services/company.service'
 import { documentService } from '../../../../services/document.service'
-import { DASHBOARD_TOKENS } from '../../dashboardTheme'
+import { Button } from '../../pfa-ui'
 import { Panel } from '../../ui'
 
 /**
@@ -100,108 +99,64 @@ export function CompanySignaturePanel({
   }
 
   return (
-    <Panel
-      title="Semnătura firmei"
-      subtitle="Se tipărește pe linia proprietarului, pe fiecare contract și proces-verbal generat de aici înainte."
-    >
-      <Stack spacing={2.5}>
-        {!hasProfile && (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-            Salvează întâi datele firmei — semnătura se atașează profilului.
-          </Typography>
-        )}
+    <Panel title="Semnătura firmei">
+      <div className="p-stack" style={{ gap: 20 }}>
+        {!hasProfile && <p className="p-small p-muted" style={{ margin: 0 }}>Salvează întâi datele firmei.</p>}
 
         {!drawing && (
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1.5 }}>
-            <Box
-              sx={{
-                width: 220,
-                height: 84,
-                display: 'grid',
-                placeItems: 'center',
-                border: `1px dashed ${DASHBOARD_TOKENS.border}`,
-                borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                px: 1.5,
-              }}
-            >
+          <div className="p-row p-row--wrap" style={{ gap: 16 }}>
+            <div className="p-sigbox">
               {preview?.id === signatureDocumentId ? (
-                <Box
-                  component="img"
-                  src={preview.url}
-                  alt="Semnătura firmei"
-                  sx={{ maxWidth: '100%', maxHeight: 68, objectFit: 'contain' }}
-                />
+                <img src={preview.url} alt="Semnătura firmei" />
               ) : (
-                <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.8rem' }}>
-                  Nicio semnătură
-                </Typography>
+                <span className="p-xs p-muted">Nicio semnătură</span>
               )}
-            </Box>
+            </div>
 
-            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-              <Button
-                variant="contained"
-                disableElevation
-                disabled={saving || !hasProfile}
-                startIcon={<DrawRoundedIcon />}
-                onClick={() => setDrawing(true)}
-                sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-              >
+            <div className="p-row p-row--wrap" style={{ gap: 8 }}>
+              <Button variant="primary" icon={LuPenLine} disabled={saving || !hasProfile} onClick={() => setDrawing(true)}>
                 {signatureDocumentId ? 'Schimbă semnătura' : 'Adaugă semnătura'}
               </Button>
               {signatureDocumentId && (
-                <Button
-                  variant="text"
-                  disabled={saving}
-                  onClick={() => void remove()}
-                  sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}
-                >
+                <Button variant="ghost" disabled={saving} onClick={() => void remove()}>
                   Șterge
                 </Button>
               )}
-            </Stack>
-          </Stack>
+            </div>
+          </div>
         )}
 
         {drawing && (
-          <Stack spacing={1.5}>
+          <div className="p-stack" style={{ gap: 12 }}>
             <SignaturePad onChange={setSignature} disabled={saving} />
-            <Stack direction="row" spacing={1}>
-              <Button
-                variant="contained"
-                disableElevation
-                disabled={saving || signature === null}
-                onClick={() => void save()}
-                sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-              >
-                {saving ? 'Se salvează…' : 'Salvează semnătura'}
+            <div className="p-row" style={{ gap: 8 }}>
+              <Button variant="primary" loading={saving} disabled={saving || signature === null} onClick={() => void save()}>
+                Salvează semnătura
               </Button>
               <Button
-                variant="text"
+                variant="ghost"
                 disabled={saving}
                 onClick={() => {
                   setDrawing(false)
                   setSignature(null)
                 }}
-                sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}
               >
                 Renunță
               </Button>
-            </Stack>
-          </Stack>
+            </div>
+          </div>
         )}
 
         {error && (
-          <Typography role="alert" sx={{ color: DASHBOARD_TOKENS.stateError, fontSize: '0.85rem', fontWeight: 600 }}>
+          <p role="alert" className="p-small p-neg" style={{ margin: 0, fontWeight: 600 }}>
             {error}
-          </Typography>
+          </p>
         )}
 
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.8rem' }}>
-          Documentele deja generate nu se schimbă. Semnătura nouă intră pe cele generate de acum
-          înainte.
-        </Typography>
-      </Stack>
+        <p className="p-xs p-muted" style={{ margin: 0 }}>
+          Documentele deja generate nu se schimbă.
+        </p>
+      </div>
     </Panel>
   )
 }

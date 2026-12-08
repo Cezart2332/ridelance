@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Box, Button, Link, Stack } from '@mui/material'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 
 import { ROUTES } from '../../constants/routes'
 import { authService, type TwoFactorChallenge } from '../../services/auth.service'
@@ -8,7 +7,7 @@ import { getErrorMessage } from '../../utils/errorHandler'
 import { AuthLayout } from './shell/AuthLayout'
 import { AuthFormHeader } from './shell/AuthFormHeader'
 import { PasswordField } from './shell/PasswordField'
-import { AUTH_DENSITY, authPrimaryButtonSx } from './shell/authShellSx'
+import { AuthButton, AuthLink } from './shell/authUi'
 import { TwoFactorStep } from './TwoFactorStep'
 
 const MIN_PASSWORD = 10
@@ -76,9 +75,7 @@ export default function StaffInvitationPage() {
     return (
       <AuthLayout accountForm>
         <AuthFormHeader title="Invitație expirată" subtitle="Linkul a fost folosit, a expirat sau a fost retras. Cere o invitație nouă." />
-        <Link component={RouterLink} to={ROUTES.login} underline="hover" sx={{ fontWeight: 600 }}>
-          Mergi la autentificare
-        </Link>
+        <AuthLink to={ROUTES.login}>Mergi la autentificare</AuthLink>
       </AuthLayout>
     )
   }
@@ -91,8 +88,8 @@ export default function StaffInvitationPage() {
         subtitle={invitation ? `Cont de ${role} pentru ${invitation.email}` : 'Se verifică invitația…'}
         error={error ?? undefined}
       />
-      <Box component="form" onSubmit={submit} noValidate>
-        <Stack sx={AUTH_DENSITY.betweenFields}>
+      <form className="a-form" onSubmit={submit} noValidate>
+        <div className="a-fields">
           <PasswordField
             label="Parolă"
             placeholder="Parolă nouă"
@@ -114,11 +111,11 @@ export default function StaffInvitationPage() {
             disabled={busy || !invitation}
             error={confirmError}
           />
-        </Stack>
-        <Button type="submit" variant="contained" fullWidth loading={busy} disabled={!invitation} sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}>
+        </div>
+        <AuthButton type="submit" loading={busy} disabled={!invitation} className="a-gap-cta">
           Continuă
-        </Button>
-      </Box>
+        </AuthButton>
+      </form>
     </AuthLayout>
   )
 }

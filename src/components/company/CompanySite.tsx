@@ -1,23 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import EmailRoundedIcon from '@mui/icons-material/EmailRounded'
-import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded'
-import DirectionsRoundedIcon from '@mui/icons-material/DirectionsRounded'
-import LocationOnRoundedIcon from '@mui/icons-material/LocationOnRounded'
-import PhoneRoundedIcon from '@mui/icons-material/PhoneRounded'
-import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded'
-import WhatsAppIcon from '@mui/icons-material/WhatsApp'
+import type { IconType } from 'react-icons'
+import { FaWhatsapp } from 'react-icons/fa'
+import { LuArrowLeft, LuArrowRight, LuGlobe, LuMail, LuMapPin, LuNavigation, LuPhone } from 'react-icons/lu'
+import { MdVerified } from 'react-icons/md'
 
 import CarListCard from '../cars/CarListCard'
 import { FleetMap, PlaceMap } from '../cars/map/LazyMaps'
 import type { FleetMapPoint } from '../cars/map/FleetMap'
 import { OwnerAvatar } from '../common/OwnerAvatar'
+import '../site/site.css'
+import { cx } from '../dashboard/pfa-ui'
 import { uploadUrl } from '../../lib/api'
-import { TOKENS } from '../../constants/tokens'
 import type { Car } from '../../services/cars.service'
 import type { PublicCompany } from '../../services/company.service'
 import { formatCarStatus } from '../../utils/carLabels'
@@ -53,19 +47,9 @@ interface CompanySiteProps {
   preview?: boolean
 }
 
-/**
- * Bara de sus a mini-site-ului: un rând pe ecran lat, două pe îngust (firma și butonul înapoi,
- * apoi banda de secțiuni). Titlurile și harta lipită se feresc de ea la scroll.
- */
-const TOP_BAR = { narrow: 60, wide: 68 }
-const SECTION_NAV = 50
-/** Cât acoperă bara lipită: pe îngust cele două rânduri, pe lat unul. */
-const NARROW_COVER = TOP_BAR.narrow + SECTION_NAV
-
-/** Pragurile mini-site-ului, pe lățimea containerului `site`. */
-const WIDE = '@container site (min-width: 960px)'
-const MEDIUM = '@container site (min-width: 620px)'
-const XWIDE = '@container site (min-width: 1240px)'
+/** Inițialele iau culoarea firmei când nu există logo: altfel o pastilă albastră stă într-un antet verde. */
+const avatarStyle = (company: PublicCompany): CSSProperties | undefined =>
+  company.logoUrl ? undefined : { background: 'var(--cs-accent)', color: 'var(--cs-button-text)' }
 
 export function CompanySite({ company, preview = false }: CompanySiteProps) {
   const theme = normalizeTheme(company.theme)
@@ -73,9 +57,8 @@ export function CompanySite({ company, preview = false }: CompanySiteProps) {
   const sections = visibleSections({ ...company, content })
   const [active, setActive] = useState<SectionId | null>(null)
 
-  // Lista de secțiuni se recalculează la fiecare randare, deci ca dependență ar fi repornit
-  // observatorul de fiecare dată. Cheia de mai jos se schimbă doar când chiar apare sau dispare
-  // o secțiune — adică exact când observatorul trebuie refăcut.
+  // Cheia se schimbă doar când chiar apare sau dispare o secțiune — exact când observatorul
+  // trebuie refăcut.
   const sectionKey = sections.map((section) => section.id).join(',')
 
   useEffect(() => {
@@ -110,313 +93,133 @@ export function CompanySite({ company, preview = false }: CompanySiteProps) {
   }, [preview, sectionKey])
 
   const hasContact = Boolean(company.phone || company.email || company.whatsAppEnabled)
+  const has = (id: SectionId) => sections.some((section) => section.id === id)
 
   return (
-    <Box
-      sx={{
-        ...themeVars(theme),
-        containerType: 'inline-size',
-        containerName: 'site',
-        bgcolor: 'var(--cs-bg)',
-        color: 'var(--cs-text)',
-        // Previzualizarea trăiește într-un panou de dashboard, nu într-o fereastră: fără asta,
-        // fundalul firmei s-ar termina la ultima secțiune și ar arăta ca o eroare de randare.
-        minHeight: preview ? 'auto' : '100%',
-      }}
-    >
+    <div className={cx('cs', preview && 'cs--preview')} style={themeVars(theme) as CSSProperties}>
       <SiteTopBar company={company} sections={sections} active={active} preview={preview} />
 
-      <Box
-        sx={{
-          minWidth: 0,
-          px: 2,
-          pt: 2,
-          pb: { xs: 6, md: 9 },
-          [MEDIUM]: { px: 3, pt: 3 },
-          [WIDE]: { px: 4, pt: 3.5 },
-        }}
-      >
-        <Box sx={{ maxWidth: 1376, mx: 'auto' }}>
+      <div className="cs__body">
+        <div className="cs__inner">
           <Hero company={company} preview={preview} />
 
-          <Stack spacing={{ xs: 7, md: 10 }} sx={{ mt: { xs: 7, md: 9 } }}>
-            {sections.some((s) => s.id === 'despre') && (
-              <Section id="despre" title="Despre noi" preview={preview}>
-                <Box
-                  sx={{
-                    p: 3,
-                    borderRadius: '21px',
-                    bgcolor: 'var(--cs-surface)',
-                    border: '1px solid var(--cs-border)',
-                    [MEDIUM]: { p: 5 },
-                  }}
-                >
-                  <Typography
-                    sx={{
-                      color: 'var(--cs-text-muted)',
-                      fontSize: '1.05rem',
-                      lineHeight: 1.85,
-                      maxWidth: 820,
-                      whiteSpace: 'pre-line',
-                    }}
-                  >
-                    {company.publicDescription}
-                  </Typography>
-                </Box>
+          <div className="cs__sections">
+            {has('despre') && (
+              <Section id="despre" title="Despre noi">
+                <div className="cs-about">
+                  <p>{company.publicDescription}</p>
+                </div>
               </Section>
             )}
 
-            {sections.some((s) => s.id === 'avantaje') && (
-              <Section id="avantaje" title="De ce noi" preview={preview}>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr',
-                    gap: 2,
-                    [MEDIUM]: { gridTemplateColumns: 'repeat(2, 1fr)' },
-                    [WIDE]: { gridTemplateColumns: 'repeat(3, 1fr)' },
-                  }}
-                >
+            {has('avantaje') && (
+              <Section id="avantaje" title="De ce noi">
+                <div className="cs-highlights">
                   {content.highlights.map((highlight, index) => {
                     const Icon = highlightIcon(highlight.iconKey)
                     return (
-                      <Box
-                        key={`${highlight.title}-${index}`}
-                        sx={{
-                          p: 3.2,
-                          borderRadius: `${TOKENS.radius.xl}px`,
-                          bgcolor: 'var(--cs-bg)',
-                          border: '1px solid var(--cs-border)',
-                        }}
-                      >
-                        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.2 }}>
-                          <Box
-                            sx={{
-                              width: 44,
-                              height: 44,
-                              borderRadius: `${TOKENS.radius.lg}px`,
-                              display: 'grid',
-                              placeItems: 'center',
-                              bgcolor: 'var(--cs-accent-soft)',
-                            }}
-                          >
-                            <Icon sx={{ fontSize: 22, color: 'var(--cs-accent)' }} />
-                          </Box>
-                          <Typography sx={{ fontSize: '0.8rem', fontWeight: 900, color: 'var(--cs-accent)' }}>
-                            {String(index + 1).padStart(2, '0')}
-                          </Typography>
-                        </Stack>
-                        <Typography sx={{ fontWeight: 900, fontSize: '1.15rem', letterSpacing: '-0.02em', mb: 0.8 }}>
-                          {highlight.title}
-                        </Typography>
-                        {highlight.text && (
-                          <Typography sx={{ color: 'var(--cs-text-muted)', fontSize: '0.9rem', lineHeight: 1.7 }}>
-                            {highlight.text}
-                          </Typography>
-                        )}
-                      </Box>
+                      <div key={`${highlight.title}-${index}`} className="cs-highlight">
+                        <div className="cs-highlight__top">
+                          <span className="cs-highlight__icon">
+                            <Icon aria-hidden />
+                          </span>
+                          <span className="cs-highlight__no">{String(index + 1).padStart(2, '0')}</span>
+                        </div>
+                        <strong>{highlight.title}</strong>
+                        {highlight.text && <p>{highlight.text}</p>}
+                      </div>
                     )
                   })}
-                </Box>
+                </div>
               </Section>
             )}
 
-            <Section
-              id="flota"
-              title={company.cars.length === 0 ? 'Flota' : `Flota (${company.cars.length})`}
-              preview={preview}
-            >
+            <Section id="flota" title={company.cars.length === 0 ? 'Flota' : `Flota (${company.cars.length})`}>
               <FleetCatalogue company={company} preview={preview} />
             </Section>
 
-            {sections.some((s) => s.id === 'program') && (
-              <Section id="program" title="Program și zone de predare" preview={preview}>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr',
-                    gap: 3,
-                    [MEDIUM]: { gridTemplateColumns: content.schedule.length > 0 ? '1fr 1fr' : '1fr', gap: 4 },
-                  }}
-                >
+            {has('program') && (
+              <Section id="program" title="Program și zone de predare">
+                <div className={cx('cs-schedule', content.schedule.length > 0 && 'cs-schedule--2')}>
                   {content.schedule.length > 0 && (
-                    <Box>
-                      <Stack
-                        divider={<Box sx={{ height: '1px', bgcolor: 'var(--cs-border)' }} />}
-                        sx={{
-                          borderRadius: `${TOKENS.radius.xl}px`,
-                          border: '1px solid var(--cs-border)',
-                          bgcolor: 'var(--cs-surface)',
-                          px: 2.4,
-                        }}
-                      >
-                        {content.schedule.map((row, index) => (
-                          <Stack
-                            key={`${row.day}-${index}`}
-                            direction="row"
-                            spacing={2}
-                            sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1.6 }}
-                          >
-                            <Typography sx={{ fontWeight: 800, fontSize: '0.92rem' }}>{row.day}</Typography>
-                            <Typography sx={{ color: 'var(--cs-text-muted)', fontSize: '0.92rem', fontWeight: 600 }}>
-                              {row.hours}
-                            </Typography>
-                          </Stack>
-                        ))}
-                      </Stack>
-                    </Box>
+                    <div className="cs-hours">
+                      {content.schedule.map((row, index) => (
+                        <div key={`${row.day}-${index}`}>
+                          <strong>{row.day}</strong>
+                          <span>{row.hours}</span>
+                        </div>
+                      ))}
+                    </div>
                   )}
 
                   {(content.coverageAreas.length > 0 || content.coverageNote) && (
-                    <Box>
+                    <div>
                       {content.coverageAreas.length > 0 && (
-                        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, mb: 1.8 }}>
+                        <div className="cs-areas">
                           {content.coverageAreas.map((area) => (
-                            <Box
-                              key={area}
-                              sx={{
-                                px: 1.6,
-                                py: 0.7,
-                                borderRadius: `${TOKENS.radius.full}px`,
-                                bgcolor: 'var(--cs-accent-soft)',
-                                border: '1px solid var(--cs-accent-line)',
-                                fontSize: '0.85rem',
-                                fontWeight: 700,
-                              }}
-                            >
-                              {area}
-                            </Box>
+                            <span key={area}>{area}</span>
                           ))}
-                        </Stack>
+                        </div>
                       )}
-                      {content.coverageNote && (
-                        <Typography
-                          sx={{
-                            color: 'var(--cs-text-muted)',
-                            fontSize: '0.95rem',
-                            lineHeight: 1.7,
-                            whiteSpace: 'pre-line',
-                          }}
-                        >
-                          {content.coverageNote}
-                        </Typography>
-                      )}
-                    </Box>
+                      {content.coverageNote && <p className="cs-muted cs-pre">{content.coverageNote}</p>}
+                    </div>
                   )}
-                </Box>
+                </div>
               </Section>
             )}
 
-            {sections.some((s) => s.id === 'intrebari') && (
-              <Section id="intrebari" title="Întrebări frecvente" preview={preview}>
-                <Box sx={{ maxWidth: 880, borderTop: '1px solid var(--cs-border)' }}>
+            {has('intrebari') && (
+              <Section id="intrebari" title="Întrebări frecvente">
+                <div className="cs-faq">
                   {content.faq.map((entry, index) => (
-                    <Box
-                      key={`${entry.question}-${index}`}
-                      component="details"
-                      sx={{
-                        borderBottom: '1px solid var(--cs-border)',
-                        '& summary': {
-                          listStyle: 'none',
-                          py: 2.4,
-                          px: 0.5,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 2,
-                          cursor: 'pointer',
-                          fontWeight: 900,
-                          fontSize: '1rem',
-                        },
-                        '& summary::-webkit-details-marker': { display: 'none' },
-                        '& summary::after': {
-                          content: '"+"',
-                          fontSize: '1.5rem',
-                          fontWeight: 500,
-                          lineHeight: 1,
-                          color: 'var(--cs-accent)',
-                        },
-                        '&[open] summary::after': { content: '"−"' },
-                      }}
-                    >
+                    <details key={`${entry.question}-${index}`}>
                       <summary>{entry.question}</summary>
-                      <Typography
-                        sx={{
-                          color: 'var(--cs-text-muted)',
-                          fontSize: '0.94rem',
-                          lineHeight: 1.75,
-                          whiteSpace: 'pre-line',
-                          px: 0.5,
-                          pb: 2.6,
-                          pr: 4,
-                        }}
-                      >
-                        {entry.answer}
-                      </Typography>
-                    </Box>
+                      <p>{entry.answer}</p>
+                    </details>
                   ))}
-                </Box>
+                </div>
               </Section>
             )}
 
-            {sections.some((s) => s.id === 'locatie') && (
-              <Section id="locatie" title="Unde ne găsiți" preview={preview}>
+            {has('locatie') && (
+              <Section id="locatie" title="Unde ne găsiți">
                 <PickupBlock company={company} accent={theme.accent} preview={preview} />
               </Section>
             )}
 
-            <Section id="contact" title="Contact" preview={preview}>
-              <Box
-                sx={{
-                  p: 3,
-                  borderRadius: '21px',
-                  bgcolor: 'var(--cs-accent-soft)',
-                  [MEDIUM]: { p: 5 },
-                }}
-              >
+            <Section id="contact" title="Contact">
+              <div className="cs-contact">
                 {hasContact || company.location || company.website ? (
-                  <Stack spacing={3}>
-                    <Stack spacing={1.6}>
-                      {company.location && (
-                        <ContactLine icon={LocationOnRoundedIcon}>{company.location}</ContactLine>
-                      )}
+                  <div className="cs-contact__stack">
+                    <div className="cs-contact__lines">
+                      {company.location && <ContactLine icon={LuMapPin}>{company.location}</ContactLine>}
                       {company.website && (
-                        <ContactLine icon={LanguageRoundedIcon}>
-                          <Box
-                            component="a"
-                            href={normalizeUrl(company.website)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            sx={{ color: 'var(--cs-accent)', textDecoration: 'none' }}
-                          >
+                        <ContactLine icon={LuGlobe}>
+                          <a href={normalizeUrl(company.website)} target="_blank" rel="noopener noreferrer">
                             {company.website}
-                          </Box>
+                          </a>
                         </ContactLine>
                       )}
-                    </Stack>
+                    </div>
                     {hasContact && <ContactButtons company={company} />}
-                  </Stack>
+                  </div>
                 ) : (
-                  <Typography sx={{ color: 'var(--cs-text-muted)' }}>
-                    Firma nu a făcut publice date de contact. Poți trimite o cerere direct de pe anunțul
-                    mașinii care te interesează.
-                  </Typography>
+                  <p className="cs-muted">
+                    Firma nu a făcut publice date de contact. Poți trimite o cerere direct de pe anunțul mașinii care te interesează.
+                  </p>
                 )}
-              </Box>
+              </div>
             </Section>
-          </Stack>
-        </Box>
-      </Box>
-    </Box>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 
 /**
- * Antetul: textul firmei într-un panou, fotografia în celălalt.
- *
- * Fără cover, fotografia e prima mașină din flotă — o pagină de flotă care arată o mașină spune
- * mai mult decât un dreptunghi gri care așteaptă un upload. Fără niciuna, panoul de text ocupă
- * tot rândul.
+ * Antetul: textul firmei într-un panou, fotografia în celălalt. Fără cover, fotografia e prima
+ * mașină din flotă; fără niciuna, panoul de text ocupă tot rândul.
  */
 function Hero({ company, preview }: { company: PublicCompany; preview: boolean }) {
   const theme = normalizeTheme(company.theme)
@@ -425,218 +228,59 @@ function Hero({ company, preview }: { company: PublicCompany; preview: boolean }
   const photo = uploadUrl(company.coverImageUrl ?? firstCar?.images[0]?.imageUrl)
   const hasPhoto = photo.length > 0
   const photoCaption = company.coverImageUrl ? null : firstCar ? `${firstCar.brand} ${firstCar.model}, ${firstCar.year}` : null
+  const Action = preview ? 'span' : 'a'
 
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: '1fr',
-        gap: 2,
-        [XWIDE]: { gridTemplateColumns: hasPhoto ? '1.04fr 0.96fr' : '1fr' },
-      }}
-    >
-      <Box
-        sx={{
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: '21px',
-          bgcolor: 'var(--cs-accent-soft)',
-          px: 3,
-          py: 4.5,
-          minHeight: preview ? 300 : 360,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'flex-start',
-          [MEDIUM]: { px: 6, py: 6, minHeight: preview ? 340 : 440 },
-        }}
-      >
-        <Stack direction="row" spacing={1.6} sx={{ alignItems: 'center', mb: 3 }}>
-          <OwnerAvatar
-            name={company.legalName}
-            logoUrl={company.logoUrl}
-            size={52}
-            sx={{
-              border: '3px solid var(--cs-bg)',
-              boxShadow: TOKENS.shadow.md,
-              // Inițialele iau culoarea firmei, nu pe cea a platformei: altfel o pastilă albastră
-              // rămâne în mijlocul unui antet verde, la fiecare flotă care n-a urcat încă un logo.
-              ...(company.logoUrl ? {} : { bgcolor: 'var(--cs-accent)', color: 'var(--cs-button-text)' }),
-            }}
-          />
+    <div className={cx('cs-hero', hasPhoto && 'cs-hero--photo')}>
+      <div className="cs-hero__text">
+        <div className="cs-hero__brand">
+          <OwnerAvatar name={company.legalName} logoUrl={company.logoUrl} size={52} className="cs-hero__avatar" style={avatarStyle(company)} />
           {company.location && (
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Box sx={{ width: 22, height: 2, bgcolor: 'var(--cs-accent)' }} />
-              <Typography
-                sx={{
-                  fontSize: '0.72rem',
-                  fontWeight: 900,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--cs-accent)',
-                }}
-              >
-                {company.location}
-              </Typography>
-            </Stack>
+            <span className="cs-hero__place">
+              <i aria-hidden />
+              {company.location}
+            </span>
           )}
-        </Stack>
+        </div>
 
-        <Typography
-          component="h1"
-          sx={{
-            fontSize: 'clamp(2.1rem, 4.6cqi, 4.1rem)',
-            fontWeight: 900,
-            lineHeight: 1.06,
-            letterSpacing: '-0.045em',
-            color: 'var(--cs-text)',
-          }}
-        >
+        <h1 className="cs-hero__title">
           {company.legalName}
-          {/* În titlu, nu lângă el: bifa rămâne lipită de ultimul cuvânt când numele trece pe două rânduri. */}
-          {company.isVerified && (
-            <VerifiedRoundedIcon
-              titleAccess="Flotă verificată RIDElance"
-              sx={{ fontSize: '0.5em', ml: '0.25em', verticalAlign: 'middle', color: 'var(--cs-accent)' }}
-            />
-          )}
-        </Typography>
+          {/* În titlu, nu lângă el: bifa rămâne lipită de ultimul cuvânt. */}
+          {company.isVerified && <MdVerified className="cs-hero__verified" title="Flotă verificată RIDElance" />}
+        </h1>
 
-        {company.tagline && (
-          <Typography
-            sx={{
-              mt: 2.2,
-              fontSize: { xs: '1rem', md: '1.08rem' },
-              fontWeight: 600,
-              lineHeight: 1.7,
-              maxWidth: 520,
-              color: 'var(--cs-text-muted)',
-            }}
-          >
-            {company.tagline}
-          </Typography>
-        )}
+        {company.tagline && <p className="cs-hero__tagline">{company.tagline}</p>}
 
-        <Stack direction="row" spacing={1.2} sx={{ mt: 3.5, flexWrap: 'wrap', rowGap: 1.2 }}>
-          <Button
-            component={preview ? 'span' : 'a'}
-            href={preview ? undefined : '#sectiune-flota'}
-            variant="contained"
-            disableElevation
-            endIcon={<ArrowForwardRoundedIcon />}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 800,
-              px: 2.6,
-              py: 1.4,
-              borderRadius: `${TOKENS.radius.lg}px`,
-              bgcolor: 'var(--cs-text)',
-              color: 'var(--cs-bg)',
-              '&:hover': { bgcolor: 'var(--cs-text)', filter: 'brightness(1.15)' },
-            }}
-          >
+        <div className="cs-hero__actions">
+          <Action href={preview ? undefined : '#sectiune-flota'} className="cs-btn cs-btn--ink">
             Vezi mașinile
-          </Button>
-          <Button
-            component={preview ? 'span' : 'a'}
-            href={preview ? undefined : '#sectiune-contact'}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 800,
-              px: 2.6,
-              py: 1.4,
-              borderRadius: `${TOKENS.radius.lg}px`,
-              bgcolor: 'var(--cs-bg)',
-              color: 'var(--cs-text)',
-              '&:hover': { bgcolor: 'var(--cs-bg)', filter: 'brightness(0.97)' },
-            }}
-          >
+            <LuArrowRight aria-hidden />
+          </Action>
+          <Action href={preview ? undefined : '#sectiune-contact'} className="cs-btn cs-btn--bg">
             Contact
-          </Button>
-        </Stack>
+          </Action>
+        </div>
 
-        <Box
-          aria-hidden
-          sx={{
-            position: 'absolute',
-            right: -105,
-            bottom: -115,
-            width: 260,
-            height: 260,
-            borderRadius: '50%',
-            border: '35px solid var(--cs-accent-soft)',
-            pointerEvents: 'none',
-          }}
-        />
-      </Box>
+        <span aria-hidden className="cs-hero__ring" />
+      </div>
 
       {hasPhoto && (
-        <Box
-          sx={{
-            position: 'relative',
-            overflow: 'hidden',
-            borderRadius: '21px',
-            minHeight: preview ? 240 : 300,
-            bgcolor: 'var(--cs-hero-overlay)',
-            backgroundImage: `url(${photo})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        >
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              background: `linear-gradient(0deg, ${withAlpha(theme.heroOverlay, Math.max(theme.heroOverlayOpacity, 40) / 100)}, transparent 55%)`,
-            }}
+        <div className="cs-hero__photo" style={{ backgroundImage: `url(${photo})` }}>
+          <span
+            className="cs-hero__shade"
+            style={{ background: `linear-gradient(0deg, ${withAlpha(theme.heroOverlay, Math.max(theme.heroOverlayOpacity, 40) / 100)}, transparent 55%)` }}
           />
-          {company.isVerified && (
-            <Box
-              sx={{
-                position: 'absolute',
-                top: 20,
-                left: 20,
-                px: 1.6,
-                py: 0.9,
-                borderRadius: `${TOKENS.radius.full}px`,
-                bgcolor: 'rgba(255,255,255,0.93)',
-                color: TOKENS.ink,
-                fontSize: '0.72rem',
-                fontWeight: 900,
-              }}
-            >
-              Partener verificat RIDElance
-            </Box>
-          )}
-          {photoCaption && (
-            <Typography
-              sx={{
-                position: 'absolute',
-                left: 28,
-                right: 28,
-                bottom: 26,
-                color: '#FFFFFF',
-                fontSize: '1.4rem',
-                fontWeight: 900,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              {photoCaption}
-            </Typography>
-          )}
-        </Box>
+          {company.isVerified && <span className="cs-hero__badge">Partener verificat RIDElance</span>}
+          {photoCaption && <p className="cs-hero__caption">{photoCaption}</p>}
+        </div>
       )}
-    </Box>
+    </div>
   )
 }
 
 /**
- * Bara de sus a mini-site-ului, în locul barei RIDElance.
- *
- * În stânga, firma: logo-ul și numele, care duc la începutul paginii. Pe ecran lat secțiunile stau
- * în mijlocul barei; pe îngust coboară într-o bandă care se derulează lateral, ca să nu se
- * înghesuie pe două rânduri. În dreapta, un buton mic înapoi spre RIDElance, în culorile firmei:
- * e singurul semn al platformei de sus, fără să concureze cu marca firmei.
+ * Bara de sus a mini-site-ului, în locul barei RIDElance: firma în stânga, secțiunile (în bară pe
+ * ecran lat, într-o bandă derulabilă pe îngust) și un buton mic înapoi spre RIDElance.
  */
 function SiteTopBar({
   company,
@@ -654,149 +298,54 @@ function SiteTopBar({
     ...(company.cars.some(hasCarPin) ? [{ id: 'harta' as const, label: 'Hartă', href: '#harta-flotei' }] : []),
   ]
   const showLinks = links.length > 1
-
-  const linkSx = (isActive: boolean) => ({
-    flexShrink: 0,
-    px: 1.5,
-    py: 0.8,
-    borderRadius: `${TOKENS.radius.full}px`,
-    fontSize: '0.86rem',
-    fontWeight: 700,
-    textDecoration: 'none',
-    whiteSpace: 'nowrap',
-    cursor: preview ? 'default' : 'pointer',
-    color: isActive ? 'var(--cs-accent)' : 'var(--cs-text-muted)',
-    bgcolor: isActive ? 'var(--cs-accent-soft)' : 'transparent',
-    transition: `background-color ${TOKENS.duration} ${TOKENS.easing}, color ${TOKENS.duration} ${TOKENS.easing}`,
-    '&:hover': preview ? undefined : { color: 'var(--cs-text)', bgcolor: 'var(--cs-accent-soft)' },
-  })
+  const Anchor = preview ? 'span' : 'a'
 
   const renderLinks = () =>
-    links.map((link) => {
-      const isActive = active === link.id
-      return (
-        <Box
-          key={link.id}
-          component={preview ? 'span' : 'a'}
-          href={preview ? undefined : link.href}
-          aria-current={isActive ? 'location' : undefined}
-          sx={linkSx(isActive)}
-        >
-          {link.label}
-        </Box>
-      )
-    })
+    links.map((link) => (
+      <Anchor
+        key={link.id}
+        href={preview ? undefined : link.href}
+        aria-current={active === link.id ? 'location' : undefined}
+        className={cx('cs-bar__link', active === link.id && 'is-on')}
+      >
+        {link.label}
+      </Anchor>
+    ))
 
   return (
-    <Box
-      component="header"
-      sx={{
-        // `html` are deja `scroll-behavior: smooth`, deci ancorele derulează lin fără cod.
-        position: preview ? 'static' : 'sticky',
-        top: 0,
-        zIndex: 10,
-        bgcolor: 'var(--cs-bg)',
-        borderBottom: '1px solid var(--cs-border)',
-      }}
-    >
-      <Box
-        sx={{
-          maxWidth: 1376,
-          mx: 'auto',
-          px: 2,
-          minHeight: TOP_BAR.narrow,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          [MEDIUM]: { px: 3 },
-          [WIDE]: { px: 4, minHeight: TOP_BAR.wide },
-        }}
-      >
-        <Box
-          component={preview ? 'span' : 'a'}
-          href={preview ? undefined : '#'}
-          aria-label={preview ? undefined : `${company.legalName} — începutul paginii`}
-          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, minWidth: 0, textDecoration: 'none', color: 'var(--cs-text)' }}
-        >
-          <OwnerAvatar
-            name={company.legalName}
-            logoUrl={company.logoUrl}
-            size={36}
-            sx={company.logoUrl ? undefined : { bgcolor: 'var(--cs-accent)', color: 'var(--cs-button-text)' }}
-          />
-          <Typography noWrap sx={{ fontWeight: 900, fontSize: '1rem', letterSpacing: '-0.02em' }}>
-            {company.legalName}
-          </Typography>
-        </Box>
+    // `html` are deja `scroll-behavior: smooth`, deci ancorele derulează lin fără cod.
+    <header className="cs-bar">
+      <div className="cs-bar__row">
+        <Anchor href={preview ? undefined : '#'} aria-label={preview ? undefined : `${company.legalName} — începutul paginii`} className="cs-bar__brand">
+          <OwnerAvatar name={company.legalName} logoUrl={company.logoUrl} size={36} style={avatarStyle(company)} />
+          <span>{company.legalName}</span>
+        </Anchor>
 
         {showLinks && (
-          <Stack
-            component="nav"
-            aria-label="Secțiunile paginii"
-            direction="row"
-            spacing={0.5}
-            sx={{
-              display: 'none',
-              [WIDE]: { display: 'flex', flex: 1, justifyContent: 'center', minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' },
-            }}
-          >
+          <nav aria-label="Secțiunile paginii" className="cs-bar__links cs-bar__links--wide">
             {renderLinks()}
-          </Stack>
+          </nav>
         )}
 
-        <Box
-          component={preview ? 'span' : RouterLink}
-          {...(preview ? {} : { to: '/' })}
-          aria-label="Înapoi la RIDElance"
-          sx={{
-            ml: 'auto',
-            flexShrink: 0,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 0.6,
-            height: 32,
-            px: 1.3,
-            borderRadius: `${TOKENS.radius.full}px`,
-            border: '1px solid var(--cs-border)',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            textDecoration: 'none',
-            color: 'var(--cs-text-muted)',
-            cursor: preview ? 'default' : 'pointer',
-            transition: `color ${TOKENS.duration} ${TOKENS.easing}, border-color ${TOKENS.duration} ${TOKENS.easing}`,
-            '& svg': { fontSize: 16 },
-            '&:hover': preview ? undefined : { color: 'var(--cs-text)', borderColor: 'var(--cs-accent)' },
-            [WIDE]: { ml: 0 },
-          }}
-        >
-          <ArrowBackRoundedIcon />
-          RIDElance
-        </Box>
-      </Box>
+        {preview ? (
+          <span className="cs-bar__back" aria-label="Înapoi la RIDElance">
+            <LuArrowLeft aria-hidden />
+            RIDElance
+          </span>
+        ) : (
+          <RouterLink to="/" className="cs-bar__back" aria-label="Înapoi la RIDElance">
+            <LuArrowLeft aria-hidden />
+            RIDElance
+          </RouterLink>
+        )}
+      </div>
 
       {showLinks && (
-        <Stack
-          component="nav"
-          aria-label="Secțiunile paginii"
-          direction="row"
-          spacing={0.5}
-          sx={{
-            minHeight: SECTION_NAV,
-            px: 1.5,
-            alignItems: 'center',
-            borderTop: '1px solid var(--cs-border)',
-            // Pe telefon secțiunile nu încap; se derulează lateral, nu se înghesuie pe două rânduri.
-            overflowX: 'auto',
-            scrollbarWidth: 'none',
-            '&::-webkit-scrollbar': { display: 'none' },
-            [WIDE]: { display: 'none' },
-          }}
-        >
+        <nav aria-label="Secțiunile paginii" className="cs-bar__links cs-bar__links--narrow">
           {renderLinks()}
-        </Stack>
+        </nav>
       )}
-    </Box>
+    </header>
   )
 }
 
@@ -858,411 +407,165 @@ function FleetCatalogue({ company, preview }: { company: PublicCompany; preview:
 
   if (company.cars.length === 0) {
     return (
-      <Box
-        sx={{
-          p: 4,
-          borderRadius: `${TOKENS.radius.xl}px`,
-          border: '1px dashed var(--cs-border)',
-          bgcolor: 'var(--cs-surface)',
-        }}
-      >
-        <Typography sx={{ color: 'var(--cs-text-muted)' }}>
-          {preview
-            ? 'Aici apar mașinile publicate ale flotei.'
-            : 'Firma nu are anunțuri active acum. Revino mai târziu.'}
-        </Typography>
-      </Box>
+      <div className="cs-empty">
+        <p className="cs-muted">{preview ? 'Aici apar mașinile publicate ale flotei.' : 'Firma nu are anunțuri active acum. Revino mai târziu.'}</p>
+      </div>
     )
   }
 
-  // Harta are nevoie de cel puțin o mașină cu pin în flota întreagă, nu în filtrul curent: altfel
-  // coloana ar apărea și ar dispărea la fiecare apăsare pe un filtru.
+  // Harta are nevoie de cel puțin o mașină cu pin în flota întreagă, nu în filtrul curent.
   const showMap = company.cars.some(hasCarPin)
   const filterOptions = ['toate', ...engines]
 
   return (
-    <Box>
-      <Stack
-        direction="row"
-        sx={{ mb: 2.2, gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}
-      >
+    <div>
+      <div className="cs-fleet__tools">
         {engines.length > 1 ? (
-          <Box
-            role="group"
-            aria-label="Motorizare"
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 0.6,
-              p: 0.6,
-              borderRadius: `${TOKENS.radius.lg}px`,
-              bgcolor: 'var(--cs-surface)',
-              border: '1px solid var(--cs-border)',
-            }}
-          >
-            {filterOptions.map((option) => {
-              const selected = engine === option
-              return (
-                <Box
-                  key={option}
-                  component="button"
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setEngine(option)}
-                  sx={{
-                    border: 0,
-                    cursor: 'pointer',
-                    font: 'inherit',
-                    px: 1.6,
-                    py: 1,
-                    borderRadius: '9px',
-                    fontSize: '0.78rem',
-                    fontWeight: 850,
-                    whiteSpace: 'nowrap',
-                    color: selected ? 'var(--cs-text)' : 'var(--cs-text-muted)',
-                    bgcolor: selected ? 'var(--cs-bg)' : 'transparent',
-                    boxShadow: selected ? TOKENS.shadow.md : 'none',
-                  }}
-                >
-                  {option === 'toate' ? 'Toate mașinile' : option}
-                </Box>
-              )
-            })}
-          </Box>
+          <div role="group" aria-label="Motorizare" className="cs-fleet__filters">
+            {filterOptions.map((option) => (
+              <button key={option} type="button" aria-pressed={engine === option} onClick={() => setEngine(option)}>
+                {option === 'toate' ? 'Toate mașinile' : option}
+              </button>
+            ))}
+          </div>
         ) : (
-          <Box />
+          <span />
         )}
 
         {company.cars.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label="Sortare"
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            sx={{
-              minWidth: 180,
-              '& .MuiInputBase-root': {
-                borderRadius: `${TOKENS.radius.lg}px`,
-                bgcolor: 'var(--cs-bg)',
-                color: 'var(--cs-text)',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-              },
-              '& .MuiInputLabel-root': { color: 'var(--cs-text-muted)' },
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--cs-border)' },
-              '& .MuiSvgIcon-root': { color: 'var(--cs-text-muted)' },
-            }}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <MenuItem key={option.id} value={option.id}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </TextField>
+          <label className="cs-fleet__sort">
+            <span>Sortare</span>
+            <select value={sort} onChange={(event) => setSort(event.target.value as SortKey)}>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
-      </Stack>
+      </div>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr)',
-          gap: 2.5,
-          alignItems: 'start',
-          [XWIDE]: showMap ? { gridTemplateColumns: 'minmax(0, 1.08fr) minmax(380px, 0.92fr)' } : {},
-        }}
-      >
+      <div className={cx('cs-fleet', showMap && 'cs-fleet--map')}>
         {cars.length === 0 ? (
-          <Box
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: `${TOKENS.radius.xl}px`,
-              border: '1px dashed var(--cs-border)',
-            }}
-          >
-            <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Nicio mașină cu acest filtru</Typography>
-            <Button
-              onClick={() => setEngine('toate')}
-              sx={{ textTransform: 'none', fontWeight: 800, color: 'var(--cs-accent)' }}
-            >
+          <div className="cs-empty cs-empty--center">
+            <strong>Nicio mașină cu acest filtru</strong>
+            <button type="button" className="cs-link-btn" onClick={() => setEngine('toate')}>
               Toate mașinile
-            </Button>
-          </Box>
+            </button>
+          </div>
         ) : (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: '1fr',
-              gap: 2,
-              // Cardurile sunt ale platformei și rămân în culorile ei: dincolo de ele începe
-              // fluxul RIDElance de contactare, nu pagina firmei.
-              color: TOKENS.ink,
-              [MEDIUM]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
-              ...(showMap ? {} : { [XWIDE]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } }),
-            }}
-          >
+          // Cardurile sunt ale platformei și rămân în culorile ei.
+          <div className="cs-fleet__cards">
             {cars.map((car) => (
-              <Box
+              <div
                 key={car.id}
-                // Trecerea peste card ridică pinul corespunzător: legătura dintre listă și hartă e
-                // ce face alăturarea lor utilă.
+                // Trecerea peste card ridică pinul corespunzător.
                 onMouseEnter={() => setActiveCarId(car.id)}
                 onMouseLeave={() => setActiveCarId(null)}
               >
                 <CarListCard car={car} companySlug={company.slug} />
-              </Box>
+              </div>
             ))}
-          </Box>
+          </div>
         )}
 
         {showMap && (
-          <Box
-            id="harta-flotei"
-            sx={{
-              scrollMarginTop: preview ? 0 : NARROW_COVER + 16,
-              height: preview ? 360 : 460,
-              borderRadius: '18px',
-              overflow: 'hidden',
-              border: '1px solid var(--cs-border)',
-              boxShadow: `0 12px 45px ${alpha(TOKENS.ink, 0.08)}`,
-              [XWIDE]: preview
-                ? {}
-                : {
-                    position: 'sticky',
-                    top: TOP_BAR.wide + 24,
-                    height: `calc(100vh - ${TOP_BAR.wide + 48}px)`,
-                    maxHeight: 720,
-                    scrollMarginTop: TOP_BAR.wide + 16,
-                  },
-            }}
-          >
+          <div id="harta-flotei" className="cs-fleet__map">
             <FleetMap points={mapPoints} activeId={activeCarId} onSelect={setActiveCarId} />
-          </Box>
+          </div>
         )}
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }
 
-function Section({
-  id,
-  title,
-  preview,
-  children,
-}: {
-  id: SectionId
-  title: string
-  preview: boolean
-  children: React.ReactNode
-}) {
+function Section({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
   return (
-    <Box
-      id={`sectiune-${id}`}
-      component="section"
-      sx={{
-        // Pe îngust, cât bara firmei plus banda de secțiuni; pe lat, doar bara.
-        scrollMarginTop: preview ? 0 : `${NARROW_COVER + 16}px`,
-        [WIDE]: preview ? {} : { scrollMarginTop: `${TOP_BAR.wide + 24}px` },
-      }}
-    >
-      <Typography
-        component="h2"
-        sx={{
-          fontSize: 'clamp(1.6rem, 3cqi, 2.6rem)',
-          fontWeight: 900,
-          letterSpacing: '-0.04em',
-          lineHeight: 1.13,
-          mb: 3,
-          color: 'var(--cs-text)',
-        }}
-      >
-        {title}
-      </Typography>
+    <section id={`sectiune-${id}`} className="cs-section">
+      <h2 className="cs-section__title">{title}</h2>
       {children}
-    </Box>
+    </section>
   )
 }
 
-function ContactLine({ icon: Icon, children }: { icon: typeof PhoneRoundedIcon; children: React.ReactNode }) {
+function ContactLine({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-      <Box
-        sx={{
-          width: 38,
-          height: 38,
-          flexShrink: 0,
-          borderRadius: '10px',
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: 'var(--cs-bg)',
-        }}
-      >
-        <Icon sx={{ fontSize: 19, color: 'var(--cs-accent)' }} />
-      </Box>
-      <Typography component="div" sx={{ fontWeight: 800, fontSize: '0.98rem', minWidth: 0, overflowWrap: 'anywhere' }}>
-        {children}
-      </Typography>
-    </Stack>
+    <div className="cs-line">
+      <span className="cs-line__icon">
+        <Icon aria-hidden />
+      </span>
+      <div className="cs-line__text">{children}</div>
+    </div>
   )
 }
 
 function ContactButtons({ company }: { company: PublicCompany }) {
-  const filled = {
-    textTransform: 'none' as const,
-    fontWeight: 800,
-    borderRadius: `${TOKENS.radius.lg}px`,
-    bgcolor: 'var(--cs-accent)',
-    color: 'var(--cs-button-text)',
-    boxShadow: 'none',
-    '&:hover': { bgcolor: 'var(--cs-accent)', filter: 'brightness(0.94)', boxShadow: 'none' },
-  }
-
-  const outlined = {
-    textTransform: 'none' as const,
-    fontWeight: 700,
-    borderRadius: `${TOKENS.radius.lg}px`,
-    color: 'var(--cs-text)',
-    borderColor: 'var(--cs-border)',
-    '&:hover': { borderColor: 'var(--cs-accent)', bgcolor: 'var(--cs-accent-soft)' },
-  }
-
   return (
-    <Stack direction="row" spacing={1.2} sx={{ flexWrap: 'wrap', rowGap: 1.2 }}>
+    <div className="cs-contact__buttons">
       {company.whatsAppEnabled && company.phone && (
-        <Button
-          variant="contained"
-          disableElevation
-          startIcon={<WhatsAppIcon />}
-          href={`https://wa.me/${company.phone.replace(/\D/g, '')}`}
-          target="_blank"
-          rel="noopener"
-          sx={filled}
-        >
+        <a className="cs-btn cs-btn--accent" href={`https://wa.me/${company.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener">
+          <FaWhatsapp aria-hidden />
           WhatsApp
-        </Button>
+        </a>
       )}
       {company.phone && (
-        <Button
-          variant="outlined"
-          startIcon={<PhoneRoundedIcon />}
-          href={`tel:${company.phone.replace(/\s/g, '')}`}
-          sx={outlined}
-        >
+        <a className="cs-btn cs-btn--outline" href={`tel:${company.phone.replace(/\s/g, '')}`}>
+          <LuPhone aria-hidden />
           {company.phone}
-        </Button>
+        </a>
       )}
       {company.email && (
-        <Button
-          variant="outlined"
-          startIcon={<EmailRoundedIcon />}
-          href={`mailto:${company.email}`}
-          sx={outlined}
-        >
+        <a className="cs-btn cs-btn--outline" href={`mailto:${company.email}`}>
+          <LuMail aria-hidden />
           {company.email}
-        </Button>
+        </a>
       )}
-    </Stack>
+    </div>
   )
 }
 
 /**
- * Adresa firmei, cu harta lângă ea.
- *
- * Harta e ilustrația unei adrese, nu o unealtă de navigat: butonul „Deschide în hărți" stă sub
- * ea, fiindcă nimeni nu conduce după o hartă încastrată într-o pagină — o deschide în aplicația
- * pe care o are deja pe telefon.
- *
- * Fără pin nu dispare secțiunea: rămân adresa și indicația scrise de om. „București, Sector 3"
- * e tot un răspuns la întrebarea din titlu.
+ * Adresa firmei, cu harta lângă ea. Harta e ilustrația unei adrese: butonul „Deschide în hărți"
+ * stă sub ea. Fără pin rămân adresa și indicația scrise de om.
  */
-function PickupBlock({
-  company,
-  accent,
-  preview,
-}: {
-  company: PublicCompany
-  accent: string
-  preview: boolean
-}) {
+function PickupBlock({ company, accent, preview }: { company: PublicCompany; accent: string; preview: boolean }) {
   const { pickup } = company
   const pinned = hasPin(pickup)
 
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', md: pinned ? '1fr 1fr' : '1fr' },
-        gap: { xs: 2.5, md: 3.5 },
-        alignItems: 'start',
-      }}
-    >
-      <Stack spacing={2}>
+    <div className={cx('cs-pickup', pinned && 'cs-pickup--map')}>
+      <div className="cs-pickup__info">
         {pickup.address && (
-          <Stack direction="row" spacing={1.2} sx={{ alignItems: 'flex-start' }}>
-            <LocationOnRoundedIcon sx={{ fontSize: 20, color: 'var(--cs-accent)', mt: '2px' }} />
-            <Typography sx={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.5 }}>
-              {pickup.address}
-            </Typography>
-          </Stack>
+          <p className="cs-pickup__address">
+            <LuMapPin aria-hidden />
+            {pickup.address}
+          </p>
         )}
-
-        {pickup.note && (
-          <Typography
-            sx={{
-              color: 'var(--cs-text-muted)',
-              fontSize: '0.95rem',
-              lineHeight: 1.7,
-              whiteSpace: 'pre-line',
-            }}
-          >
-            {pickup.note}
-          </Typography>
-        )}
-
+        {pickup.note && <p className="cs-muted cs-pre">{pickup.note}</p>}
         {pinned && !preview && (
-          <Box>
-            <Button
-              variant="outlined"
-              startIcon={<DirectionsRoundedIcon />}
-              href={directionsUrl(pickup.latitude!, pickup.longitude!)}
-              target="_blank"
-              rel="noopener noreferrer"
-              sx={{
-                textTransform: 'none',
-                fontWeight: 700,
-                borderRadius: `${TOKENS.radius.lg}px`,
-                color: 'var(--cs-text)',
-                borderColor: 'var(--cs-border)',
-                '&:hover': { borderColor: 'var(--cs-accent)', bgcolor: 'var(--cs-accent-soft)' },
-              }}
-            >
+          <div>
+            <a className="cs-btn cs-btn--outline" href={directionsUrl(pickup.latitude!, pickup.longitude!)} target="_blank" rel="noopener noreferrer">
+              <LuNavigation aria-hidden />
               Deschide în hărți
-            </Button>
-          </Box>
+            </a>
+          </div>
         )}
-      </Stack>
+      </div>
 
       {pinned && (
-        <Box
-          sx={{
-            borderRadius: `${TOKENS.radius.xl}px`,
-            overflow: 'hidden',
-            border: '1px solid var(--cs-border)',
-          }}
-        >
+        <div className="cs-pickup__map">
           <PlaceMap
             latitude={pickup.latitude!}
             longitude={pickup.longitude!}
             accent={accent}
             height={preview ? 200 : 300}
-            // În previzualizare harta stă locului: panoul de editor se derulează, iar o hartă
-            // care prinde rotița sub cursor ar fi blocat derularea paginii.
+            // În previzualizare harta stă locului: o hartă care prinde rotița ar bloca derularea.
             interactive={!preview}
           />
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   )
 }
 

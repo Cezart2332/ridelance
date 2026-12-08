@@ -1,21 +1,8 @@
-import { useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Collapse,
-  Divider,
-  IconButton,
-  LinearProgress,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
+import { useEffect, useState, type ReactNode } from 'react'
+import { LuChevronDown, LuPiggyBank } from 'react-icons/lu'
+
+import { Badge, Button, IconButton, Note, Skeleton, Spinner } from '../../components/dashboard/pfa-ui'
+import '../accounting/ui/accounting.css'
 
 import {
   estimatedTaxesService,
@@ -28,7 +15,6 @@ import { getErrorMessage } from '../../utils/errorHandler'
 import { TaxColumns } from './TaxColumns'
 import { TaxPaymentsPanel } from './TaxPaymentsPanel'
 import { COMPONENT_LABEL, accountantCompletes, formatLei, formatWholeLei, reasonText } from './texts'
-import { cardShellSx } from '../cardShell'
 
 interface Props {
   mode: FiscalProfileMode
@@ -107,10 +93,12 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   if (!data && !error) {
     return (
       <CardShell fill={fill}>
-        <Skeleton variant="text" width="45%" height={32} />
-        <Skeleton variant="rounded" height={64} sx={{ my: 1.5 }} />
-        <Skeleton variant="text" />
-        <Skeleton variant="text" />
+        <div className="ac-stack ac-stack--sm">
+          <Skeleton h={28} w="45%" />
+          <Skeleton h={64} r={8} style={{ margin: '8px 0' }} />
+          <Skeleton />
+          <Skeleton />
+        </div>
       </CardShell>
     )
   }
@@ -119,9 +107,7 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
     return isStaff ? (
       <CardShell fill={fill}>
         <Title staff />
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-          Taxele apar după ce PFA-ul își confirmă profilul fiscal.
-        </Typography>
+        <p className="ac-muted et-mt-sm">Taxele apar după ce PFA-ul își confirmă profilul fiscal.</p>
       </CardShell>
     ) : null
   }
@@ -135,52 +121,39 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
 
   return (
     <CardShell fill={fill}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+      <div className="ac-row">
         <Title staff={isStaff} />
-        {partial && <Chip size="small" label="Parțial" color="warning" variant="outlined" sx={{ fontWeight: 700 }} />}
-      </Stack>
+        {partial && <Badge tone="warn">Parțial</Badge>}
+      </div>
 
       {error && (
-        <Alert severity="error" sx={{ mt: 1.5 }}>
-          {error}
-        </Alert>
+        <div className="et-mt">
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
 
-      {!isStaff && !columns && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-          Estimare pentru anul {taxYear}, pe baza datelor fiscale disponibile.
-        </Typography>
-      )}
+      {!isStaff && !columns && <span className="ac-caption et-mt-sm">Estimare pentru anul {taxYear}, pe baza datelor fiscale disponibile.</span>}
 
       {/* ── Recomandarea ── */}
-      <Box sx={{ mt: 1.5 }} aria-live="polite">
+      <div className="et-mt" aria-live="polite">
         {calculating ? (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 1 }}>
-            <CircularProgress size={18} />
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Calculăm estimările cu datele cele mai noi…
-            </Typography>
-          </Stack>
+          <div className="ac-row" style={{ padding: '8px 0' }}>
+            <Spinner size="sm" />
+            <span className="ac-muted">Calculăm estimările cu datele cele mai noi…</span>
+          </div>
         ) : hasAmount ? (
           <>
-            <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              {isStaff ? 'De plătit' : columns ? 'Taxe la ce ai încasat până azi' : 'Pune deoparte săptămâna aceasta'}
-            </Typography>
-            <Typography
-              data-testid={isStaff ? 'due-amount' : columns ? 'taxes-to-date' : 'weekly-amount'}
-              sx={{ fontSize: { xs: '2rem', sm: '2.4rem' }, fontWeight: 800, lineHeight: 1.15 }}
-            >
+            <span className="et-label">{isStaff ? 'De plătit' : columns ? 'Taxe la ce ai încasat până azi' : 'Pune deoparte săptămâna aceasta'}</span>
+            <div className="et-amount" data-testid={isStaff ? 'due-amount' : columns ? 'taxes-to-date' : 'weekly-amount'}>
               {formatLei((isStaff ? reserve!.total : columns ? columns.toDate.total : reserve!.weekly) ?? 0)}
-            </Typography>
+            </div>
             {!isStaff && !columns && (
-              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+              <p className="ac-muted et-mt-xs">
                 Total de pus deoparte: <strong>{formatLei(reserve!.total ?? 0)}</strong>
-              </Typography>
+              </p>
             )}
             {partial && reserve!.missing.length > 0 && (
-              <Typography variant="body2" sx={{ color: 'warning.dark', mt: 0.5, fontWeight: 600 }}>
-                Lipsește: {reserve!.missing.map((m) => COMPONENT_LABEL[m] ?? m).join(', ')}. Suma nu e completă.
-              </Typography>
+              <p className="et-warn et-mt-xs">Lipsește: {reserve!.missing.map((m) => COMPONENT_LABEL[m] ?? m).join(', ')}. Suma nu e completă.</p>
             )}
           </>
         ) : (
@@ -194,44 +167,46 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
             onRetry={() => void recalculate()}
           />
         )}
-      </Box>
+      </div>
 
       {!calculating && data?.warnings?.includes('CAS_THRESHOLD_NEAR') && (
-        <Alert severity="warning" sx={{ mt: 1.5 }}>
-          Venitul tău se apropie de un plafon CAS. Suma de pus deoparte poate crește.
-        </Alert>
+        <div className="et-mt">
+          <Note tone="warn">Venitul tău se apropie de un plafon CAS. Suma de pus deoparte poate crește.</Note>
+        </div>
       )}
 
       {columns && !calculating && (
         <>
           <TaxColumns toDate={columns.toDate} fullYear={columns.fullYear} />
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+          <p className="ac-muted et-mt-sm">
             Ca să strângi anul întreg până la 31 decembrie: <strong data-testid="weekly-amount">{formatLei(reserve?.weekly ?? 0)}</strong> pe săptămână.
-          </Typography>
+          </p>
         </>
       )}
 
       {/* ── Componentele ── */}
-      {!columns && <Stack component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 2 }} divider={<Divider component="li" aria-hidden />}>
-        {components.map((component) => (
-          <ComponentRow
-            key={component.component}
-            component={component}
-            calculating={calculating}
-            taxYear={taxYear}
-            showBreakdown={isStaff}
-            onEditProfile={isStaff ? undefined : onEditProfile}
-          />
-        ))}
-      </Stack>}
+      {!columns && (
+        <ul className="et-components">
+          {components.map((component) => (
+            <ComponentRow
+              key={component.component}
+              component={component}
+              calculating={calculating}
+              taxYear={taxYear}
+              showBreakdown={isStaff}
+              onEditProfile={isStaff ? undefined : onEditProfile}
+            />
+          ))}
+        </ul>
+      )}
 
       {!calculating && data?.thresholds && <ThresholdsBlock thresholds={data.thresholds} taxYear={taxYear} />}
 
       {/* Plățile înregistrate de contabil se scad din total — spunem asta doar când există. */}
       {!calculating && reserve && reserve.recordedTaxPayments > 0 && (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
+        <p className="ac-muted et-mt-lg">
           Am scăzut ce ai plătit deja în {taxYear}: {formatLei(reserve.recordedTaxPayments)}.
-        </Typography>
+        </p>
       )}
 
       {isStaff && data && <StaffDetails data={data} />}
@@ -240,60 +215,24 @@ export function EstimatedTaxesCard({ mode, pfaId, onEditProfile, onContactAccoun
   )
 }
 
-/**
- * Butonul unei alerte, sub text. În coloana `action` a alertei, pe telefon, strângea textul într-o
- * fâșie de câteva cuvinte pe rând.
- */
-function AlertAction({ label, onClick }: { label: string; onClick: () => void }) {
+function CardShell({ children, fill }: { children: ReactNode; fill: boolean }) {
   return (
-    <Box sx={{ mt: 1 }}>
-      <Button color="inherit" size="small" variant="outlined" onClick={onClick} sx={{ fontWeight: 700 }}>
-        {label}
-      </Button>
-    </Box>
-  )
-}
-
-function CardShell({ children, fill }: { children: React.ReactNode; fill: boolean }) {
-  return (
-    <Box
-      component="section"
-      aria-labelledby="estimated-taxes-title"
-      data-testid="estimated-taxes-card"
-      sx={(theme) => ({
-        bgcolor: 'background.paper',
-        ...cardShellSx(theme),
-        p: { xs: 2, sm: 3 },
-        height: fill ? '100%' : undefined,
-        minWidth: 0,
-      })}
-    >
+    <section className="ac-card et-card" aria-labelledby="estimated-taxes-title" data-testid="estimated-taxes-card" style={fill ? { height: '100%' } : undefined}>
       {children}
-    </Box>
+    </section>
   )
 }
 
 function Title({ staff = false }: { staff?: boolean }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <Box
-        aria-hidden
-        sx={(theme) => ({
-          width: 32,
-          height: 32,
-          borderRadius: 1,
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: alpha(theme.palette.primary.main, 0.1),
-          color: 'primary.main',
-        })}
-      >
-        <SavingsRoundedIcon sx={{ fontSize: 18 }} />
-      </Box>
-      <Typography id="estimated-taxes-title" variant="h6" component="h2" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>
+    <div className="ac-row">
+      <span className="et-icon" aria-hidden>
+        <LuPiggyBank />
+      </span>
+      <h2 id="estimated-taxes-title" className="ac-cardtitle">
         {staff ? 'Taxe la zi' : 'Cât să pui deoparte'}
-      </Typography>
-    </Stack>
+      </h2>
+    </div>
   )
 }
 
@@ -316,15 +255,21 @@ function StatusBlock({
 }) {
   if (status === 'ERROR') {
     return (
-      <Alert severity="error">
+      <Note
+        tone="neg"
+        actions={
+          <Button size="sm" onClick={onRetry}>
+            Reîncearcă
+          </Button>
+        }
+      >
         Nu am putut calcula estimările.
-        <AlertAction label="Reîncearcă" onClick={onRetry} />
-      </Alert>
+      </Note>
     )
   }
 
   if (status === 'RULE_UNAVAILABLE') {
-    return <Alert severity="info">Estimările nu sunt încă disponibile pentru {taxYear}.</Alert>
+    return <Note tone="accent">Estimările nu sunt încă disponibile pentru {taxYear}.</Note>
   }
 
   const clarification = status === 'REQUIRES_CLARIFICATION'
@@ -337,13 +282,19 @@ function StatusBlock({
         ? { label: 'Actualizează profilul', onClick: onEditProfile }
         : null
   return (
-    <Alert severity={clarification ? 'info' : 'warning'}>
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        {byAccountant ? 'Așteptăm datele de la contabil' : clarification ? 'Avem nevoie de o informație' : 'Date insuficiente'}
-      </Typography>
-      <Typography variant="body2">{reasonText(reasonCode, missing, taxYear)}</Typography>
-      {action && <AlertAction label={action.label} onClick={action.onClick} />}
-    </Alert>
+    <Note
+      tone={clarification ? 'accent' : 'warn'}
+      title={byAccountant ? 'Așteptăm datele de la contabil' : clarification ? 'Avem nevoie de o informație' : 'Date insuficiente'}
+      actions={
+        action && (
+          <Button size="sm" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        )
+      }
+    >
+      {reasonText(reasonCode, missing, taxYear)}
+    </Note>
   )
 }
 
@@ -363,90 +314,65 @@ function ComponentRow({
   const [open, setOpen] = useState(false)
   const label = COMPONENT_LABEL[component.component] ?? component.component
 
-  let value: React.ReactNode
+  let value: ReactNode
   if (component.status === 'NOT_CONFIGURED') {
-    value = <Typography variant="body2" sx={{ color: 'text.secondary' }}>Calcul indisponibil</Typography>
+    value = <span className="ac-muted">Calcul indisponibil</span>
   } else if (calculating || component.status === 'CALCULATING') {
-    value = <Skeleton variant="text" width={72} />
+    value = <Skeleton w={72} />
   } else if (component.status === 'ESTIMATED') {
-    value = <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatLei(component.amount ?? 0)}</Typography>
+    value = <strong className="ac-num">{formatLei(component.amount ?? 0)}</strong>
   } else if (component.status === 'REQUIRES_CLARIFICATION') {
-    value = onEditProfile && !accountantCompletes(component.reasonCode, component.missingInputs) ? (
-      <Button size="small" onClick={onEditProfile} sx={{ p: 0, minWidth: 0 }}>
-        Avem nevoie de o informație
-      </Button>
-    ) : (
-      <Typography variant="body2" sx={{ color: 'info.main', fontWeight: 600 }}>De clarificat</Typography>
-    )
+    value =
+      onEditProfile && !accountantCompletes(component.reasonCode, component.missingInputs) ? (
+        <Button size="sm" variant="link" onClick={onEditProfile}>
+          Avem nevoie de o informație
+        </Button>
+      ) : (
+        <span className="et-info">De clarificat</span>
+      )
   } else if (component.status === 'RULE_UNAVAILABLE') {
-    value = <Typography variant="body2" sx={{ color: 'text.secondary' }}>Indisponibil pentru acest an</Typography>
+    value = <span className="ac-muted">Indisponibil pentru acest an</span>
   } else if (component.status === 'ERROR') {
-    value = <Typography variant="body2" sx={{ color: 'error.main' }}>Nu am putut calcula</Typography>
+    value = <span className="ac-neg">Nu am putut calcula</span>
   } else {
-    value = <Typography variant="body2" sx={{ color: 'warning.dark', fontWeight: 600 }}>Date insuficiente</Typography>
+    value = <span className="et-warn">Date insuficiente</span>
   }
 
-  const detail =
-    !calculating && component.reasonCode && component.status !== 'ESTIMATED'
-      ? reasonText(component.reasonCode, component.missingInputs, taxYear)
-      : null
+  const detail = !calculating && component.reasonCode && component.status !== 'ESTIMATED' ? reasonText(component.reasonCode, component.missingInputs, taxYear) : null
   const expandable = showBreakdown && component.breakdown && Object.keys(component.breakdown).length > 0
 
   return (
-    <Box component="li" sx={{ py: 1 }} data-component={component.component}>
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 1, rowGap: 0.25 }}
-      >
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {label}
-            <Box component="span" sx={{ color: 'text.disabled', ml: 0.5 }}>
-              · anual
-            </Box>
-          </Typography>
+    <li className="et-component" data-component={component.component}>
+      <div className="et-component__row">
+        <span className="ac-row" style={{ gap: 4, minWidth: 0 }}>
+          <span className="ac-muted">
+            {label} <span className="et-dim">· anual</span>
+          </span>
           {expandable && (
-            <IconButton size="small" aria-label={`Calculul pentru ${label}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-              <ExpandMoreRoundedIcon fontSize="small" sx={{ transform: open ? 'rotate(180deg)' : 'none' }} />
-            </IconButton>
+            <IconButton
+              icon={LuChevronDown}
+              size="sm"
+              label={`Calculul pentru ${label}`}
+              aria-expanded={open}
+              className={open ? 'et-chevron is-open' : 'et-chevron'}
+              onClick={() => setOpen((o) => !o)}
+            />
           )}
-        </Stack>
-        <Box sx={{ ml: 'auto', textAlign: 'right' }}>{value}</Box>
-      </Stack>
-      {detail && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-          {detail}
-        </Typography>
+        </span>
+        <span className="et-component__value">{value}</span>
+      </div>
+      {detail && <span className="ac-caption">{detail}</span>}
+      {expandable && open && (
+        <dl className="et-breakdown">
+          {Object.entries(component.breakdown!).map(([key, raw]) => (
+            <div key={key} style={{ display: 'contents' }}>
+              <dt>{key}</dt>
+              <dd className="ac-num">{raw == null ? '—' : String(raw)}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-      {expandable && (
-        <Collapse in={open}>
-          <Box
-            component="dl"
-            sx={(theme) => ({
-              m: 0,
-              mt: 1,
-              p: 1.5,
-              borderRadius: 1,
-              bgcolor: alpha(theme.palette.text.primary, 0.03),
-              display: 'grid',
-              gridTemplateColumns: 'auto 1fr',
-              columnGap: 2,
-              rowGap: 0.5,
-              fontSize: '0.8rem',
-            })}
-          >
-            {Object.entries(component.breakdown!).map(([key, raw]) => (
-              <Box key={key} sx={{ display: 'contents' }}>
-                <Box component="dt" sx={{ color: 'text.secondary' }}>{key}</Box>
-                <Box component="dd" sx={{ m: 0, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
-                  {raw == null ? '—' : String(raw)}
-                </Box>
-              </Box>
-            ))}
-          </Box>
-        </Collapse>
-      )}
-    </Box>
+    </li>
   )
 }
 
@@ -456,46 +382,34 @@ function ComponentRow({
  */
 function ThresholdsBlock({ thresholds, taxYear }: { thresholds: NonNullable<EstimatedTaxes['thresholds']>; taxYear: number }) {
   const net = thresholds.netAnnualEstimated
-  const rows: { label: string; value: number | null; limit: number }[] = [
-    { label: 'Plafon TVA', value: thresholds.incomeYtd, limit: thresholds.vatThreshold },
-  ]
+  const rows: { label: string; value: number | null; limit: number }[] = [{ label: 'Plafon TVA', value: thresholds.incomeYtd, limit: thresholds.vatThreshold }]
   if (thresholds.cas12 != null) rows.push({ label: 'Plafon CAS · 12 salarii', value: net, limit: thresholds.cas12 })
   if (thresholds.cas24 != null) rows.push({ label: 'Plafon CAS · 24 salarii', value: net, limit: thresholds.cas24 })
 
   return (
-    <Box sx={{ mt: 2 }} data-testid="tax-thresholds">
-      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-        Plafoane {taxYear}
-      </Typography>
-      <Stack spacing={1.25} sx={{ mt: 1 }}>
+    <div className="et-mt-lg" data-testid="tax-thresholds">
+      <h3 className="et-subtitle">Plafoane {taxYear}</h3>
+      <div className="ac-stack ac-stack--sm et-mt-sm">
         {rows.map((row) => {
           const pct = row.value != null && row.limit > 0 ? Math.min(100, (row.value / row.limit) * 100) : 0
           const reached = row.value != null && row.value >= row.limit
           return (
-            <Box key={row.label}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 1 }}>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {row.label}
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            <div key={row.label}>
+              <div className="et-component__row">
+                <span className="ac-muted">{row.label}</span>
+                <strong className="ac-num">
                   {row.value != null ? formatLei(row.value) : '—'}
-                  <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
-                    {' '}/ {formatWholeLei(row.limit)}
-                  </Box>
-                </Typography>
-              </Stack>
-              <LinearProgress
-                variant="determinate"
-                value={pct}
-                color={reached ? 'warning' : 'primary'}
-                aria-label={row.label}
-                sx={{ mt: 0.5, height: 6, borderRadius: 3 }}
-              />
-            </Box>
+                  <span className="et-limit"> / {formatWholeLei(row.limit)}</span>
+                </strong>
+              </div>
+              <div className="p-meter et-mt-xs" role="progressbar" aria-label={row.label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ width: `${pct}%`, background: reached ? 'var(--warn)' : undefined }} />
+              </div>
+            </div>
           )
         })}
-      </Stack>
-    </Box>
+      </div>
+    </div>
   )
 }
 
@@ -503,20 +417,10 @@ function ThresholdsBlock({ thresholds, taxYear }: { thresholds: NonNullable<Esti
 function StaffDetails({ data }: { data: EstimatedTaxes }) {
   const accounting = data.accounting
   return (
-    <Box sx={{ mt: 2 }}>
-      <Divider sx={{ mb: 1.5 }} />
-      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-        Detalii calcul
-      </Typography>
-      <Box
-        sx={{
-          mt: 1,
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
-          gap: 1,
-          fontSize: '0.85rem',
-        }}
-      >
+    <div className="et-mt-lg">
+      <hr className="ac-divider" />
+      <h3 className="et-subtitle et-mt">Detalii calcul</h3>
+      <div className="et-details">
         <Detail label="Versiune reguli" value={data.ruleVersion ?? '—'} />
         <Detail label="Revizie profil" value={data.profileRevision != null ? String(data.profileRevision) : '—'} />
         <Detail label="Date la" value={data.asOf ? new Date(data.asOf).toLocaleDateString('ro-RO') : '—'} />
@@ -527,21 +431,16 @@ function StaffDetails({ data }: { data: EstimatedTaxes }) {
             <Detail label="Venit net" value={accounting.netIncome != null ? formatLei(accounting.netIncome) : '—'} />
           </>
         )}
-      </Box>
-
-    </Box>
+      </div>
+    </div>
   )
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-        {value}
-      </Typography>
-    </Box>
+    <div style={{ minWidth: 0 }}>
+      <span className="ac-caption">{label}</span>
+      <span className="et-detailvalue">{value}</span>
+    </div>
   )
 }

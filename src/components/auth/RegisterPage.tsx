@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Box, Button, FormHelperText, Link, Stack, TextField } from '@mui/material'
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthLayout } from './shell/AuthLayout'
 import { AuthFormHeader } from './shell/AuthFormHeader'
 import { AuthSwitchLink } from './shell/AuthSwitchLink'
 import { PasswordField } from './shell/PasswordField'
 import { TrustRow } from './shell/TrustRow'
-import { AUTH_DENSITY, authInputSx, authPrimaryButtonSx } from './shell/authShellSx'
+import { AuthButton, AuthInput, AuthLink } from './shell/authUi'
 import { AccountTypeChoice, type AccountType } from './shell/AccountTypeChoice'
 import {
   mapAuthError,
@@ -118,9 +117,7 @@ export default function RegisterPage({ role = 'Client' }: RegisterPageProps) {
               {serverError.showLoginLink && (
                 <>
                   {' '}
-                  <Link component={RouterLink} to={ROUTES.login} underline="always">
-                    Autentifică-te
-                  </Link>
+                  <AuthLink to={ROUTES.login}>Autentifică-te</AuthLink>
                 </>
               )}
             </>
@@ -128,13 +125,11 @@ export default function RegisterPage({ role = 'Client' }: RegisterPageProps) {
         }
       />
 
-      <Box component="form" onSubmit={handleSubmit} noValidate>
-        <Stack sx={AUTH_DENSITY.betweenFields}>
+      <form className="a-form" onSubmit={handleSubmit} noValidate>
+        <div className="a-fields">
           <AccountTypeChoice value={accountType} onChange={setAccountType} disabled={isLoading} />
 
-          <TextField
-            fullWidth
-            hiddenLabel
+          <AuthInput
             autoFocus={!IS_NATIVE_APP}
             type="email"
             placeholder="Email"
@@ -143,36 +138,26 @@ export default function RegisterPage({ role = 'Client' }: RegisterPageProps) {
             onChange={(event) => setEmail(event.target.value)}
             onBlur={touch('email')}
             disabled={isLoading}
-            error={Boolean(emailError)}
-            helperText={emailError}
-            slotProps={{ htmlInput: { 'aria-label': 'Email', 'aria-required': true } }}
-            sx={authInputSx}
+            error={emailError}
+            aria-label="Email"
+            aria-required
           />
 
-          <TextField
-            fullWidth
-            hiddenLabel
+          <AuthInput
             type="tel"
             placeholder="Telefon"
             autoComplete="tel"
+            inputMode="tel"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             onBlur={touch('phone')}
             disabled={isLoading}
-            error={Boolean(phoneError)}
-            helperText={phoneError}
-            slotProps={{ htmlInput: { 'aria-label': 'Telefon', 'aria-required': true, inputMode: 'tel' } }}
-            sx={authInputSx}
+            error={phoneError}
+            aria-label="Telefon"
+            aria-required
           />
 
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              ...AUTH_DENSITY.betweenFields,
-              alignItems: 'start',
-            }}
-          >
+          <div className="a-fields--pair">
             <PasswordField
               label="Parolă"
               placeholder="Parola"
@@ -194,10 +179,10 @@ export default function RegisterPage({ role = 'Client' }: RegisterPageProps) {
               disabled={isLoading}
               error={confirmationError}
             />
-          </Box>
-        </Stack>
+          </div>
+        </div>
 
-        <Box sx={AUTH_DENSITY.fieldsToMeta}>
+        <div className="a-gap-meta">
           <TermsAcceptance
             checked={termsAccepted}
             disabled={isLoading}
@@ -207,19 +192,13 @@ export default function RegisterPage({ role = 'Client' }: RegisterPageProps) {
               setTouched((current) => ({ ...current, terms: true }))
             }}
           />
-          {termsError && <FormHelperText error>{termsError}</FormHelperText>}
-        </Box>
+          {termsError && <p className="a-help a-help--error">{termsError}</p>}
+        </div>
 
-        <Button
-          type="submit"
-          variant="contained"
-          fullWidth
-          loading={isLoading}
-          sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}
-        >
+        <AuthButton type="submit" loading={isLoading} className="a-gap-cta">
           Creează contul
-        </Button>
-      </Box>
+        </AuthButton>
+      </form>
 
       <TrustRow />
     </AuthLayout>

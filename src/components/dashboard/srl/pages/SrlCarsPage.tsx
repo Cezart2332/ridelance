@@ -1,31 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import {
-  Alert,
-  Box,
-  Button,
-  InputAdornment,
-  MenuItem,
-  Skeleton,
-  Stack,
-  Tab,
-  Tabs,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import { LuCar, LuPlus, LuX } from 'react-icons/lu'
 
 import { SRL_PATHS, srlCarPath } from '../../../../config/srlNavigation'
 import { withIntent } from '../../../../config/dashboardNav'
 import { useQuickActionIntent } from '../../layout/useQuickActionIntent'
 import { carsService, type Car, type CarLead } from '../../../../services/cars.service'
 import { rentalsService, type Rental, type RentalDocumentType } from '../../../../services/rentals.service'
-import { DASHBOARD_TOKENS, dashboardInputSx, responsiveTableContainerSx } from '../../dashboardTheme'
-import { Amount, PageHeader, Panel, pillToggleSx, StatCard, StatGrid, StatusChip } from '../../ui'
+import { Button, Empty, IconButton, Note, Search, Segmented, Select, Skeleton, Tabs } from '../../pfa-ui'
+import { Amount, PageHeader, Panel, StatCard, StatGrid, StatusChip } from '../../ui'
 import { CarDocumentsDialog } from '../CarDocumentsDialog'
 import { CarEditDialog } from '../CarEditDialog'
 import { FleetCarCard } from '../FleetCarCard'
@@ -241,40 +224,37 @@ export function SrlCarsPage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} r={12} />
+        <div className="p-srl-stats4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} variant="rounded" height={110} />
+            <Skeleton key={i} h={110} r={12} />
           ))}
-        </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
+        </div>
+        <div className="p-fleetgrid">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} variant="rounded" height={340} />
+            <Skeleton key={i} h={340} r={12} />
           ))}
-        </Box>
-      </Stack>
+        </div>
+      </div>
     )
   }
 
+  const closeButton = (onClick: () => void) => <IconButton icon={LuX} label="Închide" size="sm" onClick={onClick} />
+
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
       <PageHeader
         title="Mașinile mele"
-        subtitle="Fiecare mașină cu ce se poate face pe ea: dosar, închiriere, contract, proces-verbal."
         actions={<AddCarButton />}
         // Pe telefon, „Adaugă mașină” e în meniul „+” din antet.
         actionsOnMobile={false}
       />
 
       {error && (
-        <Alert
-          severity="error"
-          onClose={() => setError(null)}
-          sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}
-        >
+        <Note tone="neg" actions={closeButton(() => setError(null))}>
           {error}
-        </Alert>
+        </Note>
       )}
 
       <StatGrid columns={4}>
@@ -284,122 +264,76 @@ export function SrlCarsPage() {
         {quota && <ListingQuotaCard quota={quota} />}
       </StatGrid>
 
-      <Tabs
+      <Tabs<TabId>
         value={activeTab}
-        onChange={(_, next: TabId) => {
+        onChange={(next) => {
           setTab(next)
           clearIntent()
         }}
-        variant="scrollable"
-        scrollButtons="auto"
-        sx={{
-          borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-          '& .MuiTab-root': {
-            textTransform: 'none',
-            fontWeight: 700,
-            color: DASHBOARD_TOKENS.textMuted,
-            '&.Mui-selected': { color: DASHBOARD_TOKENS.accent },
-          },
-        }}
-      >
-        {TABS.map((entry) => (
-          <Tab key={entry.id} value={entry.id} label={entry.label} />
-        ))}
-      </Tabs>
+        label="Secțiunile flotei"
+        items={TABS.map((entry) => ({ value: entry.id, label: entry.label }))}
+      />
 
       {activeTab === 'masini' && (
-        <Stack spacing={2}>
+        <div className="p-stack" style={{ gap: 16 }}>
           {intent === 'anunt' && (
-            <Alert
-              severity={quota && quota.remaining === 0 ? 'warning' : 'info'}
-              onClose={clearIntent}
-              sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}
-            >
+            <Note tone={quota && quota.remaining === 0 ? 'warn' : 'accent'} actions={closeButton(clearIntent)}>
               {quota && quota.remaining === 0
                 ? `Ai folosit toate cele ${quota.included} anunțuri incluse în abonament. Un anunț nou se publică după ce retragi unul dintre cele active sau după ce treci la un abonament cu mai multe anunțuri — nu publicăm nimic automat.`
                 : `Alege mașina și apasă „Publică” pe cardul ei.${quota ? ` Mai ai ${quota.remaining} din ${quota.included} anunțuri incluse în abonament.` : ''}`}
-            </Alert>
+            </Note>
           )}
           {intent === 'contract' && !onlyRentedCarId && (
-            <Alert
-              severity="info"
-              onClose={clearIntent}
-              action={
-                currentRentals.size === 0 ? (
-                  <Button
-                    size="small"
-                    onClick={() => navigate(withIntent(SRL_PATHS.cars, 'inchiriere'), { replace: true })}
-                    sx={{ textTransform: 'none', fontWeight: 750, whiteSpace: 'nowrap' }}
-                  >
-                    Înregistrează închiriere
-                  </Button>
-                ) : undefined
+            <Note
+              actions={
+                <>
+                  {currentRentals.size === 0 && (
+                    <Button
+                      size="sm"
+                      onClick={() => navigate(withIntent(SRL_PATHS.cars, 'inchiriere'), { replace: true })}
+                    >
+                      Înregistrează închiriere
+                    </Button>
+                  )}
+                  {closeButton(clearIntent)}
+                </>
               }
-              sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}
             >
               {currentRentals.size === 0
                 ? 'Contractul se generează dintr-o închiriere, iar acum nicio mașină nu e închiriată.'
                 : 'Alege mașina și apasă „Contract” pe cardul ei.'}
-            </Alert>
+            </Note>
           )}
           {cars.length > 0 && (
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              spacing={1.5}
-              sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
-            >
-              <TextField
-                placeholder="Caută după marcă, model sau număr"
-                size="small"
+            <div className="p-fleetbar">
+              <Search
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                sx={{ ...dashboardInputSx, maxWidth: { md: 340 }, width: '100%' }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchRoundedIcon sx={{ fontSize: 18, color: DASHBOARD_TOKENS.textSubtle }} />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
+                onChange={setSearch}
+                placeholder="Caută după marcă, model sau număr"
+                style={{ maxWidth: 340, width: '100%' }}
               />
-              <ToggleButtonGroup
-                exclusive
+              <Segmented<FilterId>
                 value={activeFilter}
-                onChange={(_, value: FilterId | null) => {
-                  if (!value) return
+                onChange={(value) => {
                   setFilter(value)
                   clearIntent()
                 }}
-                sx={pillToggleSx}
-              >
-                {FILTERS.map((entry) => (
-                  <ToggleButton key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-            </Stack>
+                label="Filtrează mașinile"
+                options={FILTERS.map((entry) => ({ value: entry.id, label: entry.label }))}
+              />
+            </div>
           )}
 
           {cars.length === 0 ? (
             <EmptyFleet />
           ) : visible.length === 0 ? (
             <Panel>
-              <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 1.5 }}>
+              <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
                 Nicio mașină aici. Schimbă filtrul sau caută altceva.
-              </Typography>
+              </p>
             </Panel>
           ) : (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
-                gap: 2,
-                alignItems: 'stretch',
-              }}
-            >
+            <div className="p-fleetgrid">
               {visible.map((car) => (
                 <FleetCarCard
                   key={car.id}
@@ -416,11 +350,10 @@ export function SrlCarsPage() {
                   noListingsLeft={quota?.remaining === 0}
                 />
               ))}
-            </Box>
+            </div>
           )}
-        </Stack>
+        </div>
       )}
-
       {activeTab === 'solicitari' && <LeadsPanel leads={leads} onStatusChange={(id, status) => void setLeadStatus(id, status)} />}
 
       {activeTab === 'statistici' && <StatsPanel cars={cars} />}
@@ -477,7 +410,7 @@ export function SrlCarsPage() {
           }}
         />
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -489,24 +422,7 @@ export function SrlCarsPage() {
  */
 function AddCarButton() {
   return (
-    <Button
-      component={RouterLink}
-      to={SRL_PATHS.addCar}
-      variant="contained"
-      disableElevation
-      startIcon={<AddRoundedIcon />}
-      sx={{
-        textTransform: 'none',
-        fontWeight: 800,
-        fontSize: '0.9rem',
-        px: 2.6,
-        py: 1.05,
-        color: DASHBOARD_TOKENS.onPrimary,
-        borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-        backgroundColor: DASHBOARD_TOKENS.accent,
-        '&:hover': { backgroundColor: DASHBOARD_TOKENS.primaryStrong },
-      }}
-    >
+    <Button variant="primary" icon={LuPlus} to={SRL_PATHS.addCar}>
       Adaugă mașină
     </Button>
   )
@@ -515,41 +431,9 @@ function AddCarButton() {
 /** Flota goală. Un singur drum înainte, scris mare. */
 function EmptyFleet() {
   return (
-    <Box
-      sx={{
-        py: 7,
-        px: 3,
-        display: 'grid',
-        placeItems: 'center',
-        textAlign: 'center',
-        borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-        border: `1.5px dashed ${DASHBOARD_TOKENS.borderHover}`,
-        bgcolor: DASHBOARD_TOKENS.paper,
-      }}
-    >
-      <Box
-        sx={{
-          width: 56,
-          height: 56,
-          borderRadius: '50%',
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: DASHBOARD_TOKENS.accentWash,
-          color: DASHBOARD_TOKENS.accent,
-          mb: 1.6,
-        }}
-      >
-        <DirectionsCarFilledRoundedIcon sx={{ fontSize: 26 }} />
-      </Box>
-      <Typography sx={{ fontWeight: 850, fontSize: '1.05rem', color: DASHBOARD_TOKENS.ink }}>
-        Nicio mașină în flotă
-      </Typography>
-      <Typography sx={{ fontSize: '0.88rem', color: DASHBOARD_TOKENS.textMuted, maxWidth: 420, mt: 0.6, mb: 2.2 }}>
-        Adaugă prima mașină și de pe cardul ei poți deschide dosarul, face o închiriere și genera
-        contractul și procesul-verbal.
-      </Typography>
-      <AddCarButton />
-    </Box>
+    <div className="p-fleetempty">
+      <Empty icon={LuCar} title="Nicio mașină în flotă" action={<AddCarButton />} />
+    </div>
   )
 }
 
@@ -564,49 +448,45 @@ function LeadsPanel({
   if (leads.length === 0) {
     return (
       <Panel title="Solicitări">
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 1.5 }}>
-          Nicio solicitare încă. Apar aici imediat ce cineva e interesat de o mașină.
-        </Typography>
+        <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
+          Nicio solicitare încă.
+        </p>
       </Panel>
     )
   }
 
   return (
-    <Panel title="Solicitări" subtitle="Cererile primite pe anunțurile tale, de la cea mai recentă.">
-      <Box sx={responsiveTableContainerSx}>
-        <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
-          <Box component="thead">
-            <Box component="tr">
+    <Panel title="Solicitări">
+      <div className="p-table-wrap">
+        <table className="p-table" style={{ minWidth: 760 }}>
+          <thead>
+            <tr>
               {['Client', 'Mașină', 'Data', 'Status'].map((header) => (
-                <Box component="th" key={header} sx={headSx}>
-                  {header}
-                </Box>
+                <th key={header}>{header}</th>
               ))}
-            </Box>
-          </Box>
-          <Box component="tbody">
+            </tr>
+          </thead>
+          <tbody>
             {leads.map((lead) => (
-              <Box component="tr" key={lead.id}>
-                <Box component="td" sx={cellSx}>
-                  <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', color: DASHBOARD_TOKENS.ink }}>
-                    {lead.userName}
-                  </Typography>
-                  <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
+              <tr key={lead.id} style={{ verticalAlign: 'top' }}>
+                <td>
+                  <div style={{ fontWeight: 700 }}>{lead.userName}</div>
+                  <div className="p-xs p-muted">
                     {lead.userPhone} · {lead.userEmail}
-                  </Typography>
+                  </div>
                   {lead.message && (
-                    <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.ink, fontStyle: 'italic', mt: 0.4 }}>
+                    <div className="p-xs" style={{ fontStyle: 'italic', marginTop: 4 }}>
                       „{lead.message}”
-                    </Typography>
+                    </div>
                   )}
-                </Box>
-                <Box component="td" sx={cellSx}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.6 }}>
-                    <Typography sx={{ fontSize: '0.85rem', fontWeight: 700 }}>{lead.carName}</Typography>
+                </td>
+                <td>
+                  <div className="p-row p-row--wrap" style={{ gap: '5px 8px' }}>
+                    <span style={{ fontWeight: 650 }}>{lead.carName}</span>
                     {/* Lista de așteptare e altă discuție decât o cerere obișnuită. */}
                     {lead.intent === 'Waitlist' && <StatusChip label="Listă de așteptare" tone="warning" size="sm" />}
-                  </Stack>
-                  <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
+                  </div>
+                  <div className="p-xs p-muted">
                     {[
                       lead.city,
                       lead.weeks ? `${lead.weeks} săpt.` : null,
@@ -614,31 +494,24 @@ function LeadsPanel({
                     ]
                       .filter(Boolean)
                       .join(' · ')}
-                  </Typography>
-                </Box>
-                <Box component="td" sx={{ ...cellSx, fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-                  {formatDate(lead.createdAtUtc)}
-                </Box>
-                <Box component="td" sx={cellSx}>
-                  <TextField
-                    select
-                    size="small"
-                    value={lead.status}
-                    onChange={(e) => onStatusChange(lead.id, e.target.value)}
-                    sx={{ ...dashboardInputSx, width: 150 }}
-                  >
-                    {LEAD_STATUSES.map((option) => (
-                      <MenuItem key={option} value={option}>
-                        {option}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Box>
-              </Box>
+                  </div>
+                </td>
+                <td className="p-muted">{formatDate(lead.createdAtUtc)}</td>
+                <td>
+                  <div style={{ width: 150 }}>
+                    <Select
+                      value={lead.status}
+                      onValueChange={(value) => onStatusChange(lead.id, value)}
+                      aria-label={`Status ${lead.userName}`}
+                      options={LEAD_STATUSES.map((option) => ({ value: option, label: option }))}
+                    />
+                  </div>
+                </td>
+              </tr>
             ))}
-          </Box>
-        </Box>
-      </Box>
+          </tbody>
+        </table>
+      </div>
     </Panel>
   )
 }
@@ -657,7 +530,7 @@ function StatsPanel({ cars }: { cars: Car[] }) {
   const conversion = totals.views > 0 ? Math.round((totals.forms / totals.views) * 1000) / 10 : 0
 
   return (
-    <Stack spacing={2}>
+    <div className="p-stack" style={{ gap: 16 }}>
       <StatGrid columns={4}>
         <StatCard label="Vizualizări" value={totals.views.toLocaleString('ro-RO')} />
         <StatCard label="Click-uri" value={totals.clicks.toLocaleString('ro-RO')} />
@@ -665,79 +538,44 @@ function StatsPanel({ cars }: { cars: Car[] }) {
         <StatCard label="Conversie" value={`${conversion}%`} helper="cereri din vizualizări" />
       </StatGrid>
 
-      <Panel title="Pe mașini" subtitle="Cine atrage și cine nu.">
+      <Panel title="Pe mașini">
         {cars.length === 0 ? (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 1.5 }}>
+          <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
             Nicio mașină publicată încă.
-          </Typography>
+          </p>
         ) : (
-          <Box sx={responsiveTableContainerSx}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
-              <Box component="thead">
-                <Box component="tr">
+          <div className="p-table-wrap">
+            <table className="p-table" style={{ minWidth: 640 }}>
+              <thead>
+                <tr>
                   {['Mașină', 'Preț', 'Vizualizări', 'Click-uri', 'Cereri'].map((header) => (
-                    <Box component="th" key={header} sx={headSx}>
-                      {header}
-                    </Box>
+                    <th key={header}>{header}</th>
                   ))}
-                </Box>
-              </Box>
-              <Box component="tbody">
+                </tr>
+              </thead>
+              <tbody>
                 {cars.map((car) => (
-                  <Box component="tr" key={car.id}>
-                    <Box component="td" sx={cellSx}>
-                      <Typography
-                        component={RouterLink}
-                        to={srlCarPath(car.id)}
-                        sx={{
-                          fontWeight: 800,
-                          fontSize: '0.86rem',
-                          color: DASHBOARD_TOKENS.ink,
-                          textDecoration: 'none',
-                          '&:hover': { textDecoration: 'underline' },
-                        }}
-                      >
+                  <tr key={car.id}>
+                    <td>
+                      <RouterLink to={srlCarPath(car.id)} className="p-carlink">
                         {car.brand} {car.model}
-                      </Typography>
-                    </Box>
-                    <Box component="td" sx={cellSx}>
+                      </RouterLink>
+                    </td>
+                    <td>
                       <Amount value={car.pricePerWeek} unit="lei/săpt." size="row" decimals={0} />
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.86rem' }}>
-                      {(car.stats?.views ?? 0).toLocaleString('ro-RO')}
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.86rem' }}>
-                      {(car.stats?.clicks ?? 0).toLocaleString('ro-RO')}
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.86rem' }}>
-                      {(car.stats?.forms ?? 0).toLocaleString('ro-RO')}
-                    </Box>
-                  </Box>
+                    </td>
+                    <td>{(car.stats?.views ?? 0).toLocaleString('ro-RO')}</td>
+                    <td>{(car.stats?.clicks ?? 0).toLocaleString('ro-RO')}</td>
+                    <td>{(car.stats?.forms ?? 0).toLocaleString('ro-RO')}</td>
+                  </tr>
                 ))}
-              </Box>
-            </Box>
-          </Box>
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
-    </Stack>
+    </div>
   )
-}
-
-const headSx = {
-  textAlign: 'left' as const,
-  py: 1,
-  px: 1.2,
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  color: DASHBOARD_TOKENS.textMuted,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-}
-
-const cellSx = {
-  py: 1.3,
-  px: 1.2,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-  verticalAlign: 'top' as const,
 }
 
 export default SrlCarsPage

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Box, CircularProgress, Stack } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+
+import { Note, Spinner } from '../../../../components/dashboard/pfa-ui'
 
 import { normalizeForSearch } from './search'
 
@@ -102,58 +102,14 @@ export function PdfViewer({
   const failed = state?.file === file && state.status === 'error'
 
   return (
-    <Stack sx={{ position: 'relative', height: '100%', minHeight: 0 }}>
-      {failed && <Alert severity="error">PDF-ul nu a putut fi afișat{state?.message ? `: ${state.message}` : '.'}</Alert>}
+    <div className="ac-pdf">
+      {failed && <Note tone="neg">PDF-ul nu a putut fi afișat{state?.message ? `: ${state.message}` : '.'}</Note>}
       {!ready && !failed && (
-        <Stack sx={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
-          <CircularProgress size={28} />
-        </Stack>
+        <div className="ac-pdf__spin">
+          <Spinner size="lg" />
+        </div>
       )}
-      <Box
-        ref={containerRef}
-        sx={(theme) => ({
-          overflow: 'auto',
-          flex: 1,
-          bgcolor: 'action.hover',
-          p: 2,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 2,
-          '& .pdf-page': { position: 'relative', flexShrink: 0, bgcolor: 'background.paper', boxShadow: theme.shadows[8] },
-          '& .pdf-page canvas': { display: 'block', width: '100%', height: '100%' },
-          // Stilurile minime ale text layer-ului pdf.js (din `pdf_viewer.css`).
-          '& .textLayer': {
-            position: 'absolute',
-            inset: 0,
-            overflow: 'clip',
-            lineHeight: 1,
-            textAlign: 'initial',
-            transformOrigin: '0 0',
-            '--min-font-size': 1,
-            '--text-scale-factor': 'calc(var(--total-scale-factor) * var(--min-font-size))',
-            '--min-font-size-inv': 'calc(1 / var(--min-font-size))',
-          },
-          '& .textLayer :is(span, br)': {
-            color: 'transparent',
-            position: 'absolute',
-            whiteSpace: 'pre',
-            cursor: 'text',
-            transformOrigin: '0% 0%',
-          },
-          '& .textLayer > span': {
-            '--font-height': 0,
-            fontSize: 'calc(var(--text-scale-factor) * var(--font-height))',
-            '--scale-x': 1,
-            '--rotate': '0deg',
-            transform: 'rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))',
-          },
-          '& .textLayer .source-highlight': {
-            bgcolor: alpha(theme.palette.warning.main, 0.35),
-            borderRadius: 0.5,
-          },
-        })}
-      />
-    </Stack>
+      <div ref={containerRef} className="ac-pdf__pages" />
+    </div>
   )
 }

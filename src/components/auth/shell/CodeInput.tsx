@@ -1,7 +1,4 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { Stack, TextField } from '@mui/material'
-import { AUTH_COLORS } from './authShellSx'
-import { TOKENS } from '../../../constants/tokens'
 
 interface CodeInputProps {
   digits: string[]
@@ -49,39 +46,26 @@ export function CodeInput({ digits, onChange, disabled, autoFocus, labelPrefix =
   }
 
   return (
-    <Stack direction="row" spacing={1.2} sx={{ justifyContent: 'space-between' }}>
+    <div className="a-code">
       {digits.map((digit, index) => (
-        <TextField
-          key={index}
-          value={digit}
-          onChange={(event) => setDigit(index, event.target.value)}
-          onKeyDown={handleKeyDown(index)}
-          onPaste={handlePaste}
-          autoFocus={autoFocus && index === 0}
-          disabled={disabled}
-          inputRef={(element: HTMLInputElement | null) => {
-            inputsRef.current[index] = element
-          }}
-          slotProps={{
-            htmlInput: {
-              inputMode: 'numeric',
-              autoComplete: index === 0 ? 'one-time-code' : 'off',
-              'aria-label': `${labelPrefix} ${index + 1} din ${length}`,
-              style: { textAlign: 'center', fontSize: '1.5rem', fontWeight: 700, padding: '12px 0' },
-            },
-          }}
-          sx={{
-            flex: 1,
-            '& .MuiOutlinedInput-root': {
-              borderRadius: `${TOKENS.radius.md}px`,
-              backgroundColor: AUTH_COLORS.input,
-              color: AUTH_COLORS.text,
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: AUTH_COLORS.border },
-              '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: AUTH_COLORS.primary, borderWidth: 1 },
-            },
-          }}
-        />
+        <div key={index} className={disabled ? 'a-control is-disabled' : 'a-control'}>
+          <input
+            className="a-input"
+            value={digit}
+            onChange={(event) => setDigit(index, event.target.value)}
+            onKeyDown={handleKeyDown(index)}
+            onPaste={handlePaste}
+            autoFocus={autoFocus && index === 0}
+            disabled={disabled}
+            ref={(element) => {
+              inputsRef.current[index] = element
+            }}
+            inputMode="numeric"
+            autoComplete={index === 0 ? 'one-time-code' : 'off'}
+            aria-label={`${labelPrefix} ${index + 1} din ${length}`}
+          />
+        </div>
       ))}
-    </Stack>
+    </div>
   )
 }

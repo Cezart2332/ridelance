@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Box, Button, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
+import { LuArrowLeft, LuArrowRight, LuCircleAlert, LuCircleCheck } from 'react-icons/lu'
 
 import { carsService } from '../../../services/cars.service'
 import { HiddenPlateCheckoutDialog } from '../srl/HiddenPlateCheckoutDialog'
-import { DASHBOARD_TOKENS } from '../dashboardTheme'
+import { Button, Note, cx } from '../pfa-ui'
 import { PageHeader, Panel } from '../ui'
 import { ListingPreview } from './ListingPreview'
 import { StepRail } from './StepRail'
@@ -133,7 +128,7 @@ export function AddCarWizard({ onCancel, onSaved, mode = 'owner' }: AddCarWizard
   }
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
       {/* Mașina e deja salvată: cu sau fără plată, formularul se închide pe ea. */}
       <HiddenPlateCheckoutDialog
         carId={payingPlateFor}
@@ -142,35 +137,25 @@ export function AddCarWizard({ onCancel, onSaved, mode = 'owner' }: AddCarWizard
       />
       <PageHeader
         title={isAdmin ? 'Adaugă o mașină în catalog' : 'Adaugă o mașină în flotă'}
-        subtitle={
-          isAdmin
-            ? 'Anunțul intră direct în marketplace, activ, sub numele RIDElance.'
-            : 'Completează informațiile necesare pentru administrare și pentru marketplace.'
-        }
         actions={
-          <Button onClick={onCancel} sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
+          <Button variant="ghost" onClick={onCancel}>
             Renunță
           </Button>
         }
       />
 
-      {error && (
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      )}
+      {error && <Note tone="neg">{error}</Note>}
 
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} sx={{ alignItems: 'flex-start' }}>
+      <div className="p-wizard">
         <StepRail active={step} visited={visited} incomplete={incomplete} onSelect={goTo} />
 
-        <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
+        <div className="p-wizard__main">
           <Panel
             title={STEPS[stepIndex].title}
-            subtitle={STEPS[stepIndex].hint}
             action={
-              <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
+              <span className="p-xs p-muted" style={{ fontWeight: 650 }}>
                 Pasul {stepIndex + 1} din {STEPS.length}
-              </Typography>
+              </span>
             }
           >
             {step === 'vehicul' && <VehicleStep draft={draft} update={update} />}
@@ -198,63 +183,45 @@ export function AddCarWizard({ onCancel, onSaved, mode = 'owner' }: AddCarWizard
             )}
 
             {currentMissing.length > 0 && step !== 'preview' && (
-              <Alert severity="warning" sx={{ mt: 2.5, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-                Completează câmpurile obligatorii ca să poți publica anunțul.
-              </Alert>
+              <div style={{ marginTop: 20 }}>
+                <Note tone="warn">Completează câmpurile obligatorii ca să poți publica anunțul.</Note>
+              </div>
             )}
 
-            <Stack direction="row" spacing={1} sx={{ mt: 3, justifyContent: 'space-between' }}>
+            <div className="p-row p-row--between" style={{ marginTop: 24, gap: 8 }}>
               <Button
+                variant="ghost"
                 disabled={stepIndex === 0}
-                startIcon={<ArrowBackRoundedIcon />}
+                icon={LuArrowLeft}
                 onClick={() => goTo(STEPS[stepIndex - 1].id)}
-                sx={{ textTransform: 'none', fontWeight: 700 }}
               >
                 Înapoi
               </Button>
 
               {step === 'preview' ? (
                 <Button
-                  variant="contained"
-                  disableElevation
+                  variant="primary"
                   disabled={saving || incomplete.size > 0}
+                  loading={saving}
                   onClick={() => void publish()}
-                  sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
                 >
                   {saving ? 'Se salvează…' : 'Salvează anunțul'}
                 </Button>
               ) : (
-                <Button
-                  variant="contained"
-                  disableElevation
-                  endIcon={<ArrowForwardRoundedIcon />}
-                  onClick={() => goTo(STEPS[stepIndex + 1].id)}
-                  sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-                >
+                <Button variant="primary" iconRight={LuArrowRight} onClick={() => goTo(STEPS[stepIndex + 1].id)}>
                   Continuă
                 </Button>
               )}
-            </Stack>
+            </div>
           </Panel>
-        </Box>
+        </div>
 
-        <Box sx={{ width: { xs: '100%', md: 300 }, flexShrink: 0 }}>
-          <Typography
-            sx={{
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              letterSpacing: 0.6,
-              textTransform: 'uppercase',
-              color: DASHBOARD_TOKENS.textSubtle,
-              mb: 1,
-            }}
-          >
-            Cum arată în marketplace
-          </Typography>
+        <aside className="p-wizard__preview">
+          <div className="p-section-label">Cum arată în marketplace</div>
           <ListingPreview draft={draft} coverUrl={photos[0]?.url ?? null} photoCount={photos.length} />
-        </Box>
-      </Stack>
-    </Stack>
+        </aside>
+      </div>
+    </div>
   )
 }
 
@@ -309,74 +276,40 @@ function PreviewStep({
     {
       ok: dossier >= 80,
       title: `Dosar vehicul ${dossier}%`,
-      detail: 'Nu blochează publicarea. Poate fi completat oricând ulterior.',
+      detail: 'Nu blochează publicarea.',
       step: 'dosar',
       blocking: false,
     },
   ]
 
   return (
-    <Stack spacing={1.2}>
+    <div className="p-stack" style={{ gap: 10 }}>
       {checks.map((check) => (
-        <Stack
-          key={check.title}
-          direction="row"
-          spacing={1.5}
-          sx={{
-            alignItems: 'center',
-            p: 1.5,
-            borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-            border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          }}
-        >
-          <Box
-            sx={{
-              width: 30,
-              height: 30,
-              flexShrink: 0,
-              borderRadius: '50%',
-              display: 'grid',
-              placeItems: 'center',
-              bgcolor: alpha(
-                check.ok ? DASHBOARD_TOKENS.accent : check.blocking ? DASHBOARD_TOKENS.stateError : DASHBOARD_TOKENS.stateWarning,
-                0.12,
-              ),
-              color: check.ok
-                ? DASHBOARD_TOKENS.accent
-                : check.blocking
-                  ? DASHBOARD_TOKENS.stateError
-                  : DASHBOARD_TOKENS.stateWarning,
-            }}
-          >
-            {check.ok ? <CheckCircleRoundedIcon sx={{ fontSize: 18 }} /> : <ErrorOutlineRoundedIcon sx={{ fontSize: 18 }} />}
-          </Box>
+        <div key={check.title} className="p-wizcheck">
+          <span className={cx('p-wizcheck__icon', check.ok ? 'is-ok' : check.blocking ? 'is-block' : 'is-warn')}>
+            {check.ok ? <LuCircleCheck aria-hidden /> : <LuCircleAlert aria-hidden />}
+          </span>
 
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', color: DASHBOARD_TOKENS.ink }}>
-              {check.title}
-            </Typography>
-            <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-              {check.detail}
-            </Typography>
-          </Box>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="p-wizcheck__title">{check.title}</div>
+            <div className="p-xs p-muted">{check.detail}</div>
+          </div>
 
           {!check.ok && check.step && (
-            <Button
-              size="small"
-              onClick={() => onFix(check.step!)}
-              sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-            >
+            <Button size="sm" variant="ghost" onClick={() => onFix(check.step!)}>
               Completează
             </Button>
           )}
-        </Stack>
+        </div>
       ))}
 
-      <Alert severity="info" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, mt: 1 }}>
-        {mode === 'admin'
-          ? 'Anunțul devine vizibil în marketplace imediat după salvare. Poate fi dezactivat oricând din listă.'
-          : 'Anunțul se salvează ca nefiind încă vizibil public. Devine vizibil după validare și după activarea plății, din „Mașinile mele".'}
-      </Alert>
-    </Stack>
+      <div style={{ marginTop: 8 }}>
+        <Note>
+          {mode === 'admin'
+            ? 'Anunțul devine vizibil în marketplace imediat după salvare.'
+            : 'Anunțul devine vizibil după validare și după activarea plății, din „Mașinile mele".'}
+        </Note>
+      </div>
+    </div>
   )
 }

@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { Stack, Typography } from '@mui/material'
 
 import type { ActionMenuItem } from '../../../../components/admin'
 import { accountingApi } from '../../api/accountingApi'
@@ -31,11 +30,9 @@ export function useDossierMenu(summary: PfaAccountingSummary | null, onChanged: 
         open={dialog === 'deactivate'}
         title={`Inactivează ${summary.name}`}
         description={
-          <Stack spacing={1.5}>
-            <Typography variant="body2">
-              După confirmare, dosarul devine read-only: nu se mai importă operațiuni de după data de sfârșit și nu se mai pot modifica datele.
-            </Typography>
-          </Stack>
+          <p className="ac-text">
+            După confirmare, dosarul devine read-only: nu se mai importă operațiuni de după data de sfârșit și nu se mai pot modifica datele.
+          </p>
         }
         requireReason={false}
         showReason={false}
@@ -50,7 +47,6 @@ export function useDossierMenu(summary: PfaAccountingSummary | null, onChanged: 
         }}
       >
         <DateField
-         
           label="Sfârșitul perioadei contabile"
           value={endDate}
           onChange={(value) => setEndDate(value)}

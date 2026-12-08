@@ -1,13 +1,11 @@
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded'
-import { Alert, Box, Paper, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useState } from 'react'
+import { LuHourglass } from 'react-icons/lu'
 
 import { documentService, type DocumentSummary } from '../../../services/document.service'
 import { getErrorMessage } from '../../../utils/errorHandler'
 import { buildUploadFile } from '../../../utils/imagesToPdf'
 import { CertificateReadout } from '../CertificateReadout'
-import { TOKENS } from '../onboardingTheme'
+import { Note } from '../../dashboard/pfa-ui'
 import { UploadField } from '../UploadField'
 
 /**
@@ -68,26 +66,12 @@ function PfaDocReupload({
   }
 
   return (
-    <Stack spacing={1.5} sx={{ textAlign: 'left' }}>
-      <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-        Documentul „{label}” a fost respins de echipa RIDElance. Încarcă o variantă corectă mai jos.
-      </Alert>
-      {uploadError && (
-        <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          {uploadError}
-        </Alert>
-      )}
-      <UploadField
-        label={`Reîncarcă: ${label}`}
-        onPick={(picked) => void handleUpload(picked)}
-        disabled={uploading}
-      />
-      {uploading && (
-        <Typography sx={{ fontSize: '0.82rem', color: TOKENS.textMuted, fontWeight: 600 }}>
-          Se încarcă…
-        </Typography>
-      )}
-    </Stack>
+    <div className="o-stack o-left" style={{ gap: 12 }}>
+      <Note tone="neg">Documentul „{label}” a fost respins de echipa RIDElance. Încarcă o variantă corectă mai jos.</Note>
+      {uploadError && <Note tone="neg">{uploadError}</Note>}
+      <UploadField label={`Reîncarcă: ${label}`} onPick={(picked) => void handleUpload(picked)} disabled={uploading} />
+      {uploading && <p className="o-status">Se încarcă…</p>}
+    </div>
   )
 }
 
@@ -108,67 +92,32 @@ export function PfaPendingCard({
   const constatator = newestOf('CertificatConstatator')
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 3, sm: 5 },
-        borderRadius: `${TOKENS.radius.md}px`,
-        border: `1px solid ${TOKENS.border}`,
-        boxShadow: TOKENS.shadow.md,
-        backgroundColor: TOKENS.paper,
-        textAlign: 'center',
-      }}
-    >
-      <Box
-        sx={{
-          width: 64,
-          height: 64,
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: alpha(TOKENS.pendingBase, 0.1),
-          mx: 'auto',
-          mb: 2,
-        }}
-      >
-        <HourglassTopRoundedIcon sx={{ fontSize: 30, color: TOKENS.pending }} />
-      </Box>
-      <Typography sx={{ fontWeight: 800, fontSize: '1.2rem', color: TOKENS.ink, mb: 1 }}>
-        Dosarul tău PFA este în validare
-      </Typography>
-      <Typography sx={{ fontSize: '0.9rem', color: TOKENS.textMuted }}>
-        Nu trebuie să aștepți aici. Te anunțăm pe email și în aplicație imediat ce e gata.
-      </Typography>
+    <section className="o-pending">
+      <div className="o-done__icon" aria-hidden>
+        <LuHourglass />
+      </div>
+      <h2 className="o-pending__title">Dosarul tău PFA este în validare</h2>
+      <p className="o-small">Te anunțăm pe email și în aplicație imediat ce e gata.</p>
 
       {certificate && (
-        <Box sx={{ mt: 3, textAlign: 'left' }}>
+        <div className="o-left" style={{ marginTop: 24 }}>
           <CertificateReadout document={certificate} />
-        </Box>
+        </div>
       )}
 
       {constatator && (
-        <Box sx={{ mt: 2, textAlign: 'left' }}>
-          <CertificateReadout
-            document={constatator}
-            title="Am citit din certificatul constatator"
-            verifyWithAnaf={false}
-          />
-        </Box>
+        <div className="o-left" style={{ marginTop: 16 }}>
+          <CertificateReadout document={constatator} title="Am citit din certificatul constatator" verifyWithAnaf={false} />
+        </div>
       )}
 
       {rejectedDocs.length > 0 && (
-        <Stack spacing={3} sx={{ mt: 3 }}>
+        <div className="o-stack" style={{ gap: 24, marginTop: 24 }}>
           {rejectedDocs.map((doc) => (
-            <PfaDocReupload
-              key={doc.id}
-              doc={doc}
-              pfaRegistrationId={pfaRegistrationId}
-              onUploaded={onRefresh}
-            />
+            <PfaDocReupload key={doc.id} doc={doc} pfaRegistrationId={pfaRegistrationId} onUploaded={onRefresh} />
           ))}
-        </Stack>
+        </div>
       )}
-    </Paper>
+    </section>
   )
 }

@@ -1,25 +1,8 @@
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded'
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { LuDownload, LuEye, LuRotateCcw } from 'react-icons/lu'
 import { isAxiosError } from 'axios'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
-import { PANEL_COMPAT_TOKENS as TOKENS, fade as alpha } from '../panel/tokens'
+import { Badge, Button, Dialog, Field, Note, Textarea } from '../dashboard/pfa-ui'
 import {
   companyFormationService,
   type AdminCompanyFormation,
@@ -52,16 +35,12 @@ function formatAddress(a: Adresa): string {
   return parts.length > 0 ? parts.join(', ') : '—'
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 2 }} sx={{ alignItems: 'baseline' }}>
-      <Typography variant="body2" sx={{ color: TOKENS.textMuted, minWidth: 168, flexShrink: 0 }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, wordBreak: 'break-word' }}>
-        {value}
-      </Typography>
-    </Stack>
+    <div className="p-obfact p-obfact--compact">
+      <span className="p-obfact__label">{label}</span>
+      <div className="p-obfact__value">{value}</div>
+    </div>
   )
 }
 
@@ -80,32 +59,22 @@ function PersonBlock({
   busy: boolean
 }) {
   return (
-    <Stack spacing={1}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-        {title}
-      </Typography>
+    <div className="p-obfacts">
+      <h3 className="p-cfsub">{title}</h3>
       <Row label="Nume" value={`${persoana.nume ?? '—'} ${persoana.prenume ?? ''}`.trim()} />
-
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-        <Typography variant="body2" sx={{ color: TOKENS.textMuted, minWidth: 168, flexShrink: 0 }}>
-          CNP
-        </Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-          {revealed ?? persoana.cnpMasked ?? '—'}
-        </Typography>
-        {revealed === null && persoana.cnpMasked && (
-          <Button
-            size="small"
-            startIcon={busy ? <CircularProgress size={13} /> : <VisibilityOutlinedIcon fontSize="small" />}
-            onClick={onReveal}
-            disabled={busy}
-            sx={{ textTransform: 'none', fontWeight: 700 }}
-          >
-            Dezvăluie
-          </Button>
-        )}
-      </Stack>
-
+      <Row
+        label="CNP"
+        value={
+          <span className="p-row p-row--wrap" style={{ gap: 10 }}>
+            <span className="p-num">{revealed ?? persoana.cnpMasked ?? '—'}</span>
+            {revealed === null && persoana.cnpMasked && (
+              <Button size="sm" variant="ghost" icon={LuEye} loading={busy} disabled={busy} onClick={onReveal}>
+                Dezvăluie
+              </Button>
+            )}
+          </span>
+        }
+      />
       <Row
         label="Act de identitate"
         value={[persoana.tipAct, persoana.serieAct, persoana.numarAct].filter(Boolean).join(' ')}
@@ -116,7 +85,7 @@ function PersonBlock({
         value={[persoana.dataEmiterii, persoana.dataExpirarii].filter(Boolean).join(' → ') || '—'}
       />
       <Row label="Domiciliu" value={formatAddress(persoana.domiciliu)} />
-    </Stack>
+    </div>
   )
 }
 
@@ -221,41 +190,21 @@ export function CompanyFormationAdminPanel({ pfaId }: { pfaId: string }) {
   const audit = data?.signatureAudit ?? null
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 2.5,
-        borderRadius: `${TOKENS.radius.lg}px`,
-        border: `1px solid ${alpha(TOKENS.ink, 0.08)}`,
-        boxShadow: TOKENS.shadow.sm,
-      }}
-    >
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 850, color: TOKENS.ink }}>
-          Dosar de înființare
-        </Typography>
-        {dosar && (
-          <Chip
-            size="small"
-            label={STATUS_LABELS[dosar.status] ?? dosar.status}
-            sx={{ fontWeight: 700 }}
-          />
-        )}
-      </Stack>
+    <section className="p-card p-cform">
+      <div className="p-row p-row--between" style={{ gap: 16, marginBottom: 16 }}>
+        <h2 className="p-card__title">Dosar de înființare</h2>
+        {dosar && <Badge>{STATUS_LABELS[dosar.status] ?? dosar.status}</Badge>}
+      </div>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2, borderRadius: `${TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg" title={error} />
+        </div>
       )}
 
       {dosar && (
-        <Stack spacing={2.5}>
-          {dosar.adminNote && (
-            <Alert severity="warning" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-              Corecturi cerute: {dosar.adminNote}
-            </Alert>
-          )}
+        <div className="p-cform__body">
+          {dosar.adminNote && <Note tone="warn" title={`Corecturi cerute: ${dosar.adminNote}`} />}
 
           <PersonBlock
             title="Solicitant"
@@ -266,7 +215,7 @@ export function CompanyFormationAdminPanel({ pfaId }: { pfaId: string }) {
           />
 
           {dosar.owners.map((owner, index) => (
-            <Stack key={owner.id} spacing={1}>
+            <div key={owner.id} className="p-obfacts">
               <PersonBlock
                 title={`Proprietar ${index + 1}`}
                 persoana={owner.persoana}
@@ -275,46 +224,47 @@ export function CompanyFormationAdminPanel({ pfaId }: { pfaId: string }) {
                 busy={busy === owner.id}
               />
               <Row label="Email" value={owner.email || '—'} />
-              <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-                <Typography variant="body2" sx={{ color: TOKENS.textMuted, minWidth: 168, flexShrink: 0 }}>
-                  Acord proprietar
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {owner.consentSignedAtUtc
-                    ? `Semnat ${new Date(owner.consentSignedAtUtc).toLocaleString('ro-RO', { dateStyle: 'short', timeStyle: 'short' })}`
-                    : owner.consentSentAtUtc
-                      ? `Trimis ${new Date(owner.consentSentAtUtc).toLocaleString('ro-RO', { dateStyle: 'short', timeStyle: 'short' })}`
-                      : 'Netrimis'}
-                </Typography>
-                {owner.consentSignatureDocumentId && (
-                  <Button
-                    size="small"
-                    startIcon={<VisibilityOutlinedIcon fontSize="small" />}
-                    onClick={() => openDocument(owner.consentSignatureDocumentId!, `semnatura-proprietar-${index + 1}.png`)}
-                    sx={{ textTransform: 'none', fontWeight: 700 }}
-                  >
-                    Semnătura
-                  </Button>
-                )}
-                {!owner.consentSignedAtUtc && owner.email && (
-                  <Button
-                    size="small"
-                    startIcon={busy === `consent-${owner.id}` ? <CircularProgress size={13} /> : <ReplayRoundedIcon fontSize="small" />}
-                    onClick={() => void sendOwnerConsent(owner.id)}
-                    disabled={busy !== null}
-                    sx={{ textTransform: 'none', fontWeight: 700 }}
-                  >
-                    {owner.consentSentAtUtc ? 'Retrimite acordul' : 'Trimite acordul'}
-                  </Button>
-                )}
-              </Stack>
-            </Stack>
+              <Row
+                label="Acord proprietar"
+                value={
+                  <span className="p-row p-row--wrap" style={{ gap: 10 }}>
+                    <span>
+                      {owner.consentSignedAtUtc
+                        ? `Semnat ${new Date(owner.consentSignedAtUtc).toLocaleString('ro-RO', { dateStyle: 'short', timeStyle: 'short' })}`
+                        : owner.consentSentAtUtc
+                          ? `Trimis ${new Date(owner.consentSentAtUtc).toLocaleString('ro-RO', { dateStyle: 'short', timeStyle: 'short' })}`
+                          : 'Netrimis'}
+                    </span>
+                    {owner.consentSignatureDocumentId && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={LuEye}
+                        onClick={() => openDocument(owner.consentSignatureDocumentId!, `semnatura-proprietar-${index + 1}.png`)}
+                      >
+                        Semnătura
+                      </Button>
+                    )}
+                    {!owner.consentSignedAtUtc && owner.email && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={LuRotateCcw}
+                        loading={busy === `consent-${owner.id}`}
+                        onClick={() => void sendOwnerConsent(owner.id)}
+                        disabled={busy !== null}
+                      >
+                        {owner.consentSentAtUtc ? 'Retrimite acordul' : 'Trimite acordul'}
+                      </Button>
+                    )}
+                  </span>
+                }
+              />
+            </div>
           ))}
 
-          <Stack spacing={1}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-              Sediu social
-            </Typography>
+          <div className="p-obfacts">
+            <h3 className="p-cfsub">Sediu social</h3>
             <Row
               label="Tip"
               value={
@@ -331,13 +281,11 @@ export function CompanyFormationAdminPanel({ pfaId }: { pfaId: string }) {
                 <Row label="Solicitantul e proprietar" value={dosar.office.isOwner ? 'Da' : 'Nu'} />
               </>
             )}
-          </Stack>
+          </div>
 
           {audit && (
-            <Stack spacing={1}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                Semnătură
-              </Typography>
+            <div className="p-obfacts">
+              <h3 className="p-cfsub">Semnătură</h3>
               <Row label="Semnat la" value={new Date(audit.signedAtUtc).toLocaleString('ro-RO')} />
               <Row label="Adresă IP" value={audit.ipAddress ?? '—'} />
               <Row
@@ -346,64 +294,49 @@ export function CompanyFormationAdminPanel({ pfaId }: { pfaId: string }) {
               />
               <Row label="Hash payload" value={audit.payloadHash} />
               <Row label="Declarații acceptate" value={`${data?.consents.length ?? 0} din 5`} />
-            </Stack>
+            </div>
           )}
 
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button
-              variant="outlined"
-              startIcon={<DownloadRoundedIcon />}
-              onClick={() => void exportPackage()}
-              disabled={busy !== null || audit === null}
-              sx={{ textTransform: 'none', fontWeight: 700 }}
-            >
+          <div className="p-row p-row--wrap" style={{ gap: 8 }}>
+            <Button icon={LuDownload} onClick={() => void exportPackage()} disabled={busy !== null || audit === null} loading={busy === 'export'}>
               Export pentru Consulto
             </Button>
-            <Button
-              variant="outlined"
-              color="warning"
-              startIcon={<ReplayRoundedIcon />}
-              onClick={() => setReasonOpen(true)}
-              disabled={busy !== null || dosar.status === 'Draft'}
-              sx={{ textTransform: 'none', fontWeight: 700 }}
-            >
+            <Button icon={LuRotateCcw} onClick={() => setReasonOpen(true)} disabled={busy !== null || dosar.status === 'Draft'}>
               Cere corecturi
             </Button>
-          </Box>
-        </Stack>
+          </div>
+        </div>
       )}
 
-      <Dialog open={reasonOpen} onClose={() => setReasonOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ fontWeight: 800 }}>Cere corecturi</DialogTitle>
-        <DialogContent>
-          <Alert severity="warning" sx={{ mb: 2, borderRadius: `${TOKENS.radius.md}px` }}>
-            Consimțămintele și semnătura se șterg — clientul le va da din nou, pe datele corectate.
-          </Alert>
-          <TextField
-            autoFocus
-            fullWidth
-            multiline
-            minRows={3}
-            label="Ce trebuie corectat"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setReasonOpen(false)} sx={{ textTransform: 'none' }}>
-            Renunță
-          </Button>
-          <Button
-            variant="contained"
-            color="warning"
-            onClick={() => void requestInfo()}
-            disabled={reason.trim().length === 0 || busy === 'request-info'}
-            sx={{ textTransform: 'none', fontWeight: 700 }}
-          >
-            Redeschide dosarul
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={reasonOpen}
+        onClose={() => setReasonOpen(false)}
+        title="Cere corecturi"
+        width={520}
+        onSubmit={() => void requestInfo()}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setReasonOpen(false)}>
+              Renunță
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={reason.trim().length === 0 || busy === 'request-info'}
+              loading={busy === 'request-info'}
+            >
+              Redeschide dosarul
+            </Button>
+          </>
+        }
+      >
+        <div className="p-stack" style={{ gap: 14 }}>
+          <Note tone="warn" title="Consimțămintele și semnătura se șterg." />
+          <Field label="Ce trebuie corectat" htmlFor="cf-reason">
+            <Textarea id="cf-reason" autoFocus rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </div>
       </Dialog>
-    </Paper>
+    </section>
   )
 }

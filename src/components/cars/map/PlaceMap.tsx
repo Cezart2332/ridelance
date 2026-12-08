@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box } from '@mui/material'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { MAPBOX_AVAILABLE, MAPBOX_STYLE, MAPBOX_TOKEN } from '../../../lib/mapbox'
 import { TOKENS } from '../../../constants/tokens'
 import { MapUnavailable } from './MapUnavailable'
-import { applyBrandTint, attachMapDiagnostics, createMap, mapContainerSx } from './mapRuntime'
+import { applyBrandTint, attachMapDiagnostics, createMap, MAP_CANVAS_CLASS } from './mapRuntime'
 
 /**
  * Un singur punct pe hartă, de privit.
@@ -103,12 +102,8 @@ export function PlaceMap({
   }
 
   return (
-    <Box sx={{ position: 'relative', height, borderRadius: `${TOKENS.radius.lg}px`, overflow: 'hidden' }}>
-      {failure ? (
-        <MapUnavailable hint={failure} />
-      ) : (
-        <Box ref={containerRef} sx={{ ...mapContainerSx, height: '100%' }} />
-      )}
-    </Box>
+    <div style={{ position: 'relative', height, borderRadius: 14, overflow: 'hidden' }}>
+      {failure ? <MapUnavailable hint={failure} /> : <div ref={containerRef} className={MAP_CANVAS_CLASS} />}
+    </div>
   )
 }

@@ -1,4 +1,3 @@
-import { Alert } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -7,7 +6,7 @@ import {
 } from '../../../services/companyFormation.service'
 import { AutoContinue } from '../AutoContinue'
 import { PanelHeading } from '../PanelCard'
-import { TOKENS } from '../onboardingTheme'
+import { Note } from '../../dashboard/pfa-ui'
 import { useOnboardingResource } from '../useOnboarding'
 import { RegisteredOfficeForm, type RegisteredOfficeValue } from './RegisteredOfficeForm'
 import { useCompanyFormation } from './useCompanyFormation'
@@ -70,15 +69,11 @@ export default function CompanyFormationOfficePage() {
       <PanelHeading title="Sediul social" />
 
       {error && (
-        <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
+        <Note tone="neg">{error}</Note>
       )}
 
       {state.isLocked && (
-        <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          Dosarul a fost trimis. Datele nu mai pot fi modificate.
-        </Alert>
+        <Note>Dosarul a fost trimis. Datele nu mai pot fi modificate.</Note>
       )}
 
       <RegisteredOfficeForm

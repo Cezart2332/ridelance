@@ -1,22 +1,11 @@
-import BugReportRoundedIcon from '@mui/icons-material/BugReportRounded'
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
-import {
-  Box,
-  Button,
-  Chip,
-  Divider,
-  Drawer,
-  Fab,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { LuBug, LuRotateCcw } from 'react-icons/lu'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { microStepsOf } from '../config'
 import { onboardingService } from '../../../services/onboarding.service'
 import { getErrorMessage } from '../../../utils/errorHandler'
-import { TOKENS } from '../onboardingTheme'
+import { Badge, Button, Sheet } from '../../dashboard/pfa-ui'
 import { useOnboarding } from '../useOnboarding'
 
 /**
@@ -115,149 +104,77 @@ export default function OnboardingDevPanel() {
 
   return (
     <>
-      <Fab
-        size="small"
-        aria-label="Unelte de dezvoltare"
-        onClick={() => setOpen(true)}
-        sx={{
-          position: 'fixed',
-          right: 16,
-          bottom: 16,
-          zIndex: 1200,
-          bgcolor: TOKENS.pendingBase,
-          color: '#fff',
-          '&:hover': { bgcolor: TOKENS.pending },
-        }}
-      >
-        <BugReportRoundedIcon fontSize="small" />
-      </Fab>
+      <button type="button" className="o-devfab" aria-label="Unelte de dezvoltare" onClick={() => setOpen(true)}>
+        <LuBug aria-hidden />
+      </button>
 
-      <Drawer anchor="right" open={open} onClose={() => setOpen(false)}>
-        <Box sx={{ width: { xs: '100vw', sm: 420 }, p: 2.5 }}>
-          <Stack spacing={2}>
-            <Box>
-              <Typography sx={{ fontWeight: 800, fontSize: '1.05rem', color: TOKENS.ink }}>
-                Unelte de dezvoltare
-              </Typography>
-              <Typography sx={{ fontSize: '0.8rem', color: TOKENS.textMuted }}>
-                Ctrl+Shift+D deschide și închide panoul. Sesiunea intră în sandbox la prima
-                comandă: fără plăți, fără emailuri, dosare cu filigran „TEST".
-              </Typography>
-            </Box>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Unelte de dezvoltare" side="right" width={420}>
+        <div className="o-stack" style={{ gap: 16 }}>
+          <p className="o-tiny">Ctrl+Shift+D · sandbox: fără plăți, fără emailuri, dosare cu filigran „TEST".</p>
 
-            {error && (
-              <Typography sx={{ fontSize: '0.82rem', color: TOKENS.danger }}>{error}</Typography>
-            )}
+          {error && <p className="o-err">{error}</p>}
 
-            <Stack direction="row" spacing={1}>
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<RestartAltRoundedIcon />}
-                disabled={busy || !registrationId}
-                onClick={() => void run(() => onboardingService.devReset(registrationId!, 'all'))}
-                sx={{ textTransform: 'none', fontWeight: 700 }}
-              >
-                Resetează tot
-              </Button>
-              <Button
-                size="small"
-                variant="outlined"
-                disabled={busy || !registrationId || !state.currentStep}
-                onClick={() =>
-                  void run(() =>
-                    onboardingService.devCompleteStep(registrationId!, state.currentStep!),
-                  )
-                }
-                sx={{ textTransform: 'none', fontWeight: 700 }}
-              >
-                Completează secțiunea
-              </Button>
-            </Stack>
+          <div className="o-yesno">
+            <Button
+              size="sm"
+              icon={LuRotateCcw}
+              disabled={busy || !registrationId}
+              onClick={() => void run(() => onboardingService.devReset(registrationId!, 'all'))}
+            >
+              Resetează tot
+            </Button>
+            <Button
+              size="sm"
+              disabled={busy || !registrationId || !state.currentStep}
+              onClick={() => void run(() => onboardingService.devCompleteStep(registrationId!, state.currentStep!))}
+            >
+              Completează secțiunea
+            </Button>
+          </div>
 
-            <Divider />
+          {steps.map((step) => {
+            const micro = microStepsOf(step.key)
+            const isCurrent = state.currentStep === step.key
 
-            {steps.map((step) => {
-              const micro = microStepsOf(step.key)
-              const isCurrent = state.currentStep === step.key
+            return (
+              <div key={step.key} className="o-devsec">
+                <div className="o-devsec__head">
+                  <p className={`o-devsec__title${isCurrent ? ' is-current' : ''}`}>{step.label}</p>
+                  <Badge tone={isCurrent ? 'accent' : 'neutral'}>{isCurrent ? 'curent' : step.state}</Badge>
+                </div>
 
-              return (
-                <Box key={step.key}>
-                  <Stack
-                    direction="row"
-                    sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+                <div className="o-devsec__micro">
+                  {micro.length === 0 && <p className="o-tiny">Pas fără micro-pași configurați.</p>}
+                  {micro.map((def) => (
+                    <Button key={def.id} variant="ghost" size="sm" disabled={busy || !registrationId} onClick={() => void jumpTo(step.key, def.id, step.path)}>
+                      {def.railLabel}
+                    </Button>
+                  ))}
+                </div>
+
+                <div className="o-devsec__actions">
+                  <Button
+                    variant="link"
+                    size="sm"
+                    disabled={busy || !registrationId}
+                    onClick={() => void run(() => onboardingService.devCompleteStep(registrationId!, step.key))}
                   >
-                    <Typography
-                      sx={{
-                        fontWeight: 800,
-                        fontSize: '0.9rem',
-                        color: isCurrent ? TOKENS.primaryStrong : TOKENS.ink,
-                      }}
-                    >
-                      {step.label}
-                    </Typography>
-                    <Chip
-                      size="small"
-                      label={isCurrent ? 'curent' : step.state}
-                      sx={{ fontSize: '0.68rem', fontWeight: 700 }}
-                    />
-                  </Stack>
-
-                  <Stack spacing={0.25} sx={{ mt: 0.75, pl: 1 }}>
-                    {micro.length === 0 && (
-                      <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textSubtle }}>
-                        Pas fără micro-pași configurați.
-                      </Typography>
-                    )}
-                    {micro.map((def) => (
-                      <Button
-                        key={def.id}
-                        size="small"
-                        disabled={busy || !registrationId}
-                        onClick={() => void jumpTo(step.key, def.id, step.path)}
-                        sx={{
-                          justifyContent: 'flex-start',
-                          textTransform: 'none',
-                          color: TOKENS.textMuted,
-                          fontSize: '0.8rem',
-                          py: 0.25,
-                        }}
-                      >
-                        {def.railLabel}
-                      </Button>
-                    ))}
-                  </Stack>
-
-                  <Stack direction="row" spacing={1} sx={{ mt: 0.75, pl: 1 }}>
-                    <Button
-                      size="small"
-                      disabled={busy || !registrationId}
-                      onClick={() =>
-                        void run(() => onboardingService.devCompleteStep(registrationId!, step.key))
-                      }
-                      sx={{ textTransform: 'none', fontSize: '0.75rem' }}
-                    >
-                      Completează cu date de test
-                    </Button>
-                    <Button
-                      size="small"
-                      disabled={busy || !registrationId}
-                      onClick={() =>
-                        void run(() =>
-                          onboardingService.devReset(registrationId!, 'step', step.key),
-                        )
-                      }
-                      sx={{ textTransform: 'none', fontSize: '0.75rem', color: TOKENS.danger }}
-                    >
-                      Resetează
-                    </Button>
-                  </Stack>
-                </Box>
-              )
-            })}
-          </Stack>
-        </Box>
-      </Drawer>
+                    Completează cu date de test
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={busy || !registrationId}
+                    onClick={() => void run(() => onboardingService.devReset(registrationId!, 'step', step.key))}
+                  >
+                    Resetează
+                  </Button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </Sheet>
     </>
   )
 }

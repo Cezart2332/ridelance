@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Chip, Stack } from '@mui/material'
 
 import { accountingApi } from '../../api/accountingApi'
 import { formatLei } from '../../format'
 import { INVENTORY_STATUS, REF_STATUS } from '../../statusLabels'
+import { Chip } from '../components'
 import { useApi } from '../useApi'
 import { RegisterExceptionsDialog } from './RegisterExceptionsDialog'
 
@@ -45,40 +45,26 @@ export function RegisterStatusBar({
       : `REF ${REF_STATUS[data.refStatus].label.toLowerCase()} · net ${formatLei(data.refNet)}`
 
   return (
-    <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+    <div className="ac-row">
       <Chip
-        size="small"
-        color={data.rjipOk ? 'success' : 'warning'}
-        variant={data.rjipOk ? 'outlined' : 'filled'}
+        tone={data.rjipOk ? 'pos' : 'warn'}
+        outline={data.rjipOk}
         label={data.rjipOk ? 'RJIP OK' : `RJIP: ${data.rjipExceptions} de rezolvat`}
         onClick={data.rjipOk ? undefined : () => setExceptionsOpen(true)}
       />
+      <Chip tone={unclassified > 0 ? 'warn' : 'neutral'} outline label={refLabel} onClick={unclassified > 0 ? () => setExceptionsOpen(true) : undefined} />
+      {data.inventory && <Chip tone="warn" label={`Inventar: ${INVENTORY_STATUS[data.inventory].label.toLowerCase()}`} onClick={() => go('registers-inventory')} />}
       <Chip
-        size="small"
-        variant="outlined"
-        color={unclassified > 0 ? 'warning' : 'default'}
-        label={refLabel}
-        onClick={unclassified > 0 ? () => setExceptionsOpen(true) : undefined}
-      />
-      {data.inventory && (
-        <Chip size="small" color="warning" label={`Inventar: ${INVENTORY_STATUS[data.inventory].label.toLowerCase()}`} onClick={() => go('registers-inventory')} />
-      )}
-      <Chip
-        size="small"
-        color={data.assetsInClassification > 0 ? 'warning' : 'default'}
-        variant={data.assetsInClassification > 0 ? 'filled' : 'outlined'}
+        tone={data.assetsInClassification > 0 ? 'warn' : 'neutral'}
         label={`Active în clasificare: ${data.assetsInClassification}`}
-        onClick={data.assetsInClassification > 0 ? () => go('registers-asset-candidate', 'registers-asset-pending', 'registers-asset-candidates', 'registers-assets') : undefined}
+        onClick={
+          data.assetsInClassification > 0
+            ? () => go('registers-asset-candidate', 'registers-asset-pending', 'registers-asset-candidates', 'registers-assets')
+            : undefined
+        }
       />
-      {data.yearStatus === 'CLOSED' && <Chip size="small" color="success" label={`Anul ${year} închis`} />}
-      <RegisterExceptionsDialog
-        pfaId={pfaId}
-        year={year}
-        open={exceptionsOpen}
-        readOnly={readOnly}
-        onClose={() => setExceptionsOpen(false)}
-        onChanged={changed}
-      />
-    </Stack>
+      {data.yearStatus === 'CLOSED' && <Chip tone="pos" label={`Anul ${year} închis`} />}
+      <RegisterExceptionsDialog pfaId={pfaId} year={year} open={exceptionsOpen} readOnly={readOnly} onClose={() => setExceptionsOpen(false)} onChanged={changed} />
+    </div>
   )
 }

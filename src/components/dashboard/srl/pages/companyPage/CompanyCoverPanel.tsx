@@ -1,25 +1,18 @@
 import { useRef, useState } from 'react'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import UploadRoundedIcon from '@mui/icons-material/UploadRounded'
+import { LuTrash2, LuUpload } from 'react-icons/lu'
 
 import { uploadUrl } from '../../../../../lib/api'
 import { prepareCoverImage } from '../../../../../lib/imageProcessing'
 import { companyService } from '../../../../../services/company.service'
-import { DASHBOARD_TOKENS } from '../../../dashboardTheme'
+import { Button } from '../../../pfa-ui'
 
 /**
- * Fotografia principală a mini-site-ului, în antet, lângă denumirea firmei.
- *
- * Nu se refuză nicio imagine pentru că e prea mică. Se aduce ea la dimensiunea de care are
- * nevoie antetul, aici în browser, înainte de upload — vezi `lib/imageProcessing.ts`. Ce urcă
- * pe server e întotdeauna o imagine lată de cel puțin 1920 px, indiferent cu ce a pornit omul.
- *
- * Fără SVG, spre deosebire de logo — asta e o fotografie panoramică, nu o marcă vectorială.
+ * Fotografia principală a mini-site-ului, în antet. Nu se refuză nicio imagine pentru că e prea
+ * mică: se aduce la dimensiune aici, în browser, înainte de upload (`lib/imageProcessing.ts`).
+ * Fără SVG — e o fotografie panoramică, nu o marcă vectorială.
  */
 
-// Orice format pe care îl decodează browserul: oricum reîncodăm noi rezultatul, deci tipul
-// fișierului ales nu mai contează pentru server.
+// Orice format pe care îl decodează browserul: oricum reîncodăm noi rezultatul.
 const ACCEPT_ATTR = 'image/*'
 
 /** Plafon pe fișierul *ales*, nu pe cel trimis: cel trimis e mereu mic, după procesare. */
@@ -40,7 +33,6 @@ export function CompanyCoverPanel({ coverUrl, hasProfile, onCoverChange }: Compa
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return
-
     if (!file.type.startsWith('image/')) {
       setError('Alege o imagine.')
       return
@@ -49,7 +41,6 @@ export function CompanyCoverPanel({ coverUrl, hasProfile, onCoverChange }: Compa
       setError('Fișierul depășește 25 MB.')
       return
     }
-
     setError(null)
     setNote(null)
     setBusy(true)
@@ -58,8 +49,7 @@ export function CompanyCoverPanel({ coverUrl, hasProfile, onCoverChange }: Compa
       onCoverChange(await companyService.uploadCover(prepared.file))
       setNote(prepared.note)
     } catch (uploadError) {
-      // Procesarea și uploadul eșuează din motive diferite, iar omul are nevoie să știe care:
-      // la prima poate schimba fișierul, la a doua doar să mai încerce.
+      // La procesare poate schimba fișierul; la upload doar să mai încerce.
       setError(
         uploadError instanceof Error && uploadError.message === 'decode'
           ? 'Nu am putut citi imaginea. Formatul HEIC de pe iPhone nu e acceptat — exportă-o ca JPG.'
@@ -85,47 +75,16 @@ export function CompanyCoverPanel({ coverUrl, hasProfile, onCoverChange }: Compa
   }
 
   return (
-    <Stack spacing={1.6}>
-      <Box
-        sx={{
-          height: { xs: 140, md: 180 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-          border: `1px dashed ${DASHBOARD_TOKENS.border}`,
-          bgcolor: DASHBOARD_TOKENS.accentWash,
-          backgroundImage: coverUrl ? `url(${uploadUrl(coverUrl)})` : undefined,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          display: 'grid',
-          placeItems: 'center',
-        }}
-      >
-        {!coverUrl && (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.86rem', px: 2, textAlign: 'center' }}>
-            Fără fotografie, în antet apare prima mașină publicată.
-          </Typography>
-        )}
-      </Box>
-
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-        <Button
-          variant="contained"
-          disableElevation
-          disabled={busy || !hasProfile}
-          startIcon={<UploadRoundedIcon />}
-          onClick={() => inputRef.current?.click()}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
+    <div className="p-stack" style={{ gap: 12 }}>
+      <div className="p-cover" style={{ backgroundImage: coverUrl ? `url(${uploadUrl(coverUrl)})` : undefined }}>
+        {!coverUrl && <span>Fără fotografie, în antet apare prima mașină publicată.</span>}
+      </div>
+      <div className="p-row p-row--wrap" style={{ gap: 8 }}>
+        <Button variant="primary" icon={LuUpload} disabled={busy || !hasProfile} loading={busy} onClick={() => inputRef.current?.click()}>
           {busy ? 'Se pregătește…' : coverUrl ? 'Schimbă fotografia' : 'Încarcă fotografia'}
         </Button>
         {coverUrl && (
-          <Button
-            variant="outlined"
-            color="inherit"
-            disabled={busy}
-            startIcon={<DeleteOutlineRoundedIcon />}
-            onClick={() => void removeCover()}
-            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
+          <Button icon={LuTrash2} disabled={busy} onClick={() => void removeCover()}>
             Scoate
           </Button>
         )}
@@ -140,29 +99,14 @@ export function CompanyCoverPanel({ coverUrl, hasProfile, onCoverChange }: Compa
             event.target.value = ''
           }}
         />
-      </Stack>
-
-      <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.82rem' }}>
-        Apare în antet, lângă denumirea firmei, după verificare.
-      </Typography>
-
-      {note && (
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.82rem', fontWeight: 600 }}>
-          {note}
-        </Typography>
-      )}
-
-      {!hasProfile && (
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-          Salvează întâi datele firmei — fotografia se atașează profilului.
-        </Typography>
-      )}
-
+      </div>
+      {note && <p className="p-muted p-small">{note}</p>}
+      {!hasProfile && <p className="p-muted p-small">Salvează întâi datele firmei — fotografia se atașează profilului.</p>}
       {error && (
-        <Typography role="alert" sx={{ color: DASHBOARD_TOKENS.stateError, fontSize: '0.85rem', fontWeight: 600 }}>
+        <p role="alert" className="p-neg p-small" style={{ fontWeight: 600 }}>
           {error}
-        </Typography>
+        </p>
       )}
-    </Stack>
+    </div>
   )
 }

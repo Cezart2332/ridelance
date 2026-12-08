@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-import { Box } from '@mui/material'
+import type { CSSProperties, ReactNode } from 'react'
 
 export interface StatGridProps {
   children: ReactNode
@@ -10,25 +9,19 @@ export interface StatGridProps {
 }
 
 /**
- * Grila cartonașelor cu cifre (`StatCard`). Pe telefon stau două pe rând și compacte, ca pagina să
- * ajungă repede la ce se poate face pe ea — lista de mașini, de închirieri —, nu la patru carduri
- * cu câte o cifră, unul sub altul.
+ * Grila cartonașelor cu cifre (`StatCard`). Pe telefon stau două pe rând și compacte, ca pagina
+ * să ajungă repede la ce se poate face pe ea.
  */
 export function StatGrid({ children, columns = 4, mobileColumns = 2 }: StatGridProps) {
+  const vars = {
+    '--cols-xs': mobileColumns,
+    '--cols-md': Math.min(columns, 3),
+    '--cols-lg': columns,
+  } as CSSProperties
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: {
-          xs: `repeat(${mobileColumns}, minmax(0, 1fr))`,
-          md: `repeat(${Math.min(columns, 3)}, minmax(0, 1fr))`,
-          lg: `repeat(${columns}, minmax(0, 1fr))`,
-        },
-        gap: { xs: 1, md: 2 },
-      }}
-    >
+    <div className="p-d-stats" style={vars}>
       {children}
-    </Box>
+    </div>
   )
 }
 

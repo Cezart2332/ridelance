@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Skeleton, Stack, Typography } from '@mui/material'
 
 import { srlCarPath } from '../../../../config/srlNavigation'
 import {
@@ -8,7 +7,7 @@ import {
   type MaintenanceEntry,
   type MaintenanceOverview,
 } from '../../../../services/maintenance.service'
-import { DASHBOARD_TOKENS, responsiveTableContainerSx } from '../../dashboardTheme'
+import { Note, Skeleton } from '../../pfa-ui'
 import { Amount, PageHeader, Panel, StatCard, StatusChip } from '../../ui'
 
 /**
@@ -54,25 +53,23 @@ export function SrlMaintenancePage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} />
+        <div className="p-srl-stats4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} variant="rounded" height={110} />
+            <Skeleton key={i} h={110} />
           ))}
-        </Box>
-        <Skeleton variant="rounded" height={280} />
-      </Stack>
+        </div>
+        <Skeleton h={280} />
+      </div>
     )
   }
 
   if (error && !overview) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error}</Note>
+      </div>
     )
   }
 
@@ -81,58 +78,53 @@ export function SrlMaintenancePage() {
   const now = new Date()
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-      <PageHeader
-        title="Mentenanță"
-        subtitle="Istoric service, costuri și remindere. O intervenție se adaugă din pagina mașinii."
-      />
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+      <PageHeader title="Mentenanță" />
 
       {summary && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+        <div className="p-srl-stats4">
           <Panel dense>
-            <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
+            <div className="p-xs p-muted" style={{ fontWeight: 700 }}>
               Cost mentenanță
-            </Typography>
-            <Box sx={{ mt: 0.8 }}>
+            </div>
+            <div style={{ marginTop: 6 }}>
               <Amount value={summary.costLast30DaysBani / 100} unit="lei" size="card" decimals={0} />
-            </Box>
-            <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textSubtle, mt: 0.6 }}>
+            </div>
+            <div className="p-xs p-subtle" style={{ marginTop: 5 }}>
               ultimele 30 de zile
-            </Typography>
+            </div>
           </Panel>
           <StatCard label="Intervenții programate" value={String(summary.scheduledCount)} />
           <StatCard label="Remindere active" value={String(summary.activeReminders)} />
           <StatCard label="Vehicule monitorizate" value={String(summary.monitoredCars)} />
-        </Box>
+        </div>
       )}
 
-      <Panel title="Programări și istoric" subtitle="Ce urmează și ce s-a făcut, în ordine cronologică.">
+      <Panel title="Programări și istoric">
         {entries.length === 0 ? (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 2 }}>
+          <p className="p-muted" style={{ margin: 0, padding: '16px 0' }}>
             Nicio intervenție înregistrată. Prima se adaugă din pagina unei mașini.
-          </Typography>
+          </p>
         ) : (
-          <Box sx={responsiveTableContainerSx}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
-              <Box component="thead">
-                <Box component="tr">
+          <div className="p-table-wrap">
+            <table className="p-table" style={{ minWidth: 720 }}>
+              <thead>
+                <tr>
                   {['Intervenție', 'Mașină', 'Data', 'Kilometraj', 'Cost', ''].map((h, i) => (
-                    <Box component="th" key={h || i} sx={headSx}>
-                      {h}
-                    </Box>
+                    <th key={h || i}>{h}</th>
                   ))}
-                </Box>
-              </Box>
-              <Box component="tbody">
+                </tr>
+              </thead>
+              <tbody>
                 {entries.map((entry) => (
                   <EntryRow key={entry.id} entry={entry} now={now} />
                 ))}
-              </Box>
-            </Box>
-          </Box>
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
-    </Stack>
+    </div>
   )
 }
 
@@ -140,52 +132,31 @@ function EntryRow({ entry, now }: { entry: MaintenanceEntry; now: Date }) {
   const scheduled = new Date(entry.performedAtUtc) > now
 
   return (
-    <Box component="tr">
-      <Box component="td" sx={cellSx}>
-        <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', color: DASHBOARD_TOKENS.ink }}>
-          {entry.title}
-        </Typography>
-        {entry.notes && (
-          <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
-            {entry.notes}
-          </Typography>
-        )}
-      </Box>
-      <Box component="td" sx={cellSx}>
-        <Typography
-          component={RouterLink}
-          to={srlCarPath(entry.carId)}
-          sx={{
-            fontSize: '0.82rem',
-            fontWeight: 700,
-            color: DASHBOARD_TOKENS.textMuted,
-            textDecoration: 'none',
-            '&:hover': { textDecoration: 'underline', color: DASHBOARD_TOKENS.accent },
-          }}
-        >
+    <tr style={{ verticalAlign: 'top' }}>
+      <td>
+        <div style={{ fontWeight: 700 }}>{entry.title}</div>
+        {entry.notes && <div className="p-xs p-muted">{entry.notes}</div>}
+      </td>
+      <td>
+        <RouterLink to={srlCarPath(entry.carId)} className="p-carlink">
           {entry.carLabel}
-        </Typography>
-      </Box>
-      <Box component="td" sx={{ ...cellSx, fontSize: '0.82rem', fontWeight: 700 }}>
-        {formatDate(entry.performedAtUtc)}
-      </Box>
-      <Box component="td" sx={{ ...cellSx, fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-        {entry.mileage != null ? `${entry.mileage.toLocaleString('ro-RO')} km` : '—'}
-      </Box>
-      <Box component="td" sx={cellSx}>
+        </RouterLink>
+      </td>
+      <td style={{ fontWeight: 700 }}>{formatDate(entry.performedAtUtc)}</td>
+      <td className="p-muted">{entry.mileage != null ? `${entry.mileage.toLocaleString('ro-RO')} km` : '—'}</td>
+      <td>
         <Amount value={entry.costBani / 100} unit="lei" size="row" decimals={0} />
-      </Box>
-      <Box component="td" sx={cellSx}>
+      </td>
+      <td>
         {scheduled ? (
           <StatusChip label="Programată" tone="warning" size="sm" outlined />
         ) : (
           <ReminderChip entry={entry} now={now} />
         )}
-      </Box>
-    </Box>
+      </td>
+    </tr>
   )
 }
-
 /** Reminderul, dacă există. Cel pe kilometraj nu are dată, deci se arată ca prag, nu ca termen. */
 function ReminderChip({ entry, now }: { entry: MaintenanceEntry; now: Date }) {
   if (entry.reminderMileage != null) {
@@ -200,21 +171,4 @@ function ReminderChip({ entry, now }: { entry: MaintenanceEntry; now: Date }) {
   }
 
   return null
-}
-
-const headSx = {
-  textAlign: 'left' as const,
-  py: 1,
-  px: 1.2,
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  color: DASHBOARD_TOKENS.textMuted,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-}
-
-const cellSx = {
-  py: 1.3,
-  px: 1.2,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-  verticalAlign: 'top' as const,
 }

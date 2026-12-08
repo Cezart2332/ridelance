@@ -1,13 +1,12 @@
-import { Box, Stack } from '@mui/material'
 import type { ReactNode } from 'react'
 
 import logo from '../../../assets/logo.svg'
-import { displaySx, TOKENS } from '../onboardingTheme'
-import { SHELL, SHELL_LAYOUT } from '../shellTokens'
+import { ToastProvider } from '../../dashboard/pfa-ui'
 import { MobileStepBar, MOBILE_BAR_HEIGHT } from '../rail/MobileStepBar'
 import { StepRail } from '../rail/StepRail'
 import { OnboardingTopBar } from './OnboardingTopBar'
 import type { StepView } from '../stepModel'
+import '../onboarding.css'
 
 /**
  * Cadrul onboardingului: bara de sus, rail-ul de pași din stânga, coloana de conținut și, opțional,
@@ -54,8 +53,6 @@ export interface OnboardingChromeProps {
   children: ReactNode
 }
 
-const RAIL_WIDTH = 280
-
 export function OnboardingChrome({
   steps,
   activeKey,
@@ -77,149 +74,76 @@ export function OnboardingChrome({
   children,
 }: OnboardingChromeProps) {
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: SHELL.bg.app }}>
-      {isMobile ? (
-        <>
-          <MobileStepBar steps={steps} activeKey={activeKey} onSelect={onSelectStep} />
-          {/* Spacer pentru bara fixed — sticky nu funcționează (overflow-x: hidden pe #root). */}
-          <Box sx={{ height: MOBILE_BAR_HEIGHT + 3 }} />
-          {mobileExtra}
-        </>
-      ) : (
-        <>
-          <Box sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 3 }}>
-            <OnboardingTopBar
-              stepPosition={stepPosition}
-              stepTotal={stepTotal}
-              stepLabel={stepLabel}
-              canGoBack={canGoBack}
-              onBack={onBack}
-              onLogout={onLogout}
-            />
-            {banner}
-          </Box>
-          <Box sx={{ height: SHELL_LAYOUT.topbarHeight }} />
-        </>
-      )}
-
-      <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-        {!isMobile && (
+    // `.p-root` dă variabilele și componentele kitului; `.o-root` adaugă ce e doar al înrolării.
+    <div className="p-root o-root" data-theme="light">
+      <ToastProvider>
+        {isMobile ? (
           <>
-            {/* Rail fix + spacer, din același motiv: position: sticky e rupt în acest proiect. */}
-            <Stack
-              component="nav"
-              aria-label="Pașii înrolării"
-              sx={{
-                position: 'fixed',
-                top: SHELL_LAYOUT.topbarHeight,
-                bottom: 0,
-                left: 0,
-                width: RAIL_WIDTH,
-                borderRight: `1px solid ${SHELL.border.subtle}`,
-                backgroundColor: SHELL.bg.surface,
-                pt: 2.5,
-              }}
-            >
-              <Box sx={{ px: 2 }}>
-                <SidebarBrand caption={brandCaption} />
-              </Box>
-
-              {/* Doar lista de pași scrolează. Ajutorul nu are voie să dispară sub fold — e exact
-                  ce caută cineva blocat la un pas lung. */}
-              <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1 }}>
-                <StepRail
-                  steps={steps}
-                  activeKey={activeKey}
-                  onSelect={onSelectStep}
-                  estimate={estimate}
-                />
-              </Box>
-
-              {/* Fără divider: cardul de ajutor se separă singur de listă. */}
-              {support && (
-                <Box sx={{ px: 2, pt: 1, pb: 2, backgroundColor: SHELL.bg.surface }}>{support}</Box>
-              )}
-            </Stack>
-            <Box sx={{ width: RAIL_WIDTH, flexShrink: 0 }} />
+            <MobileStepBar steps={steps} activeKey={activeKey} onSelect={onSelectStep} />
+            {/* Spacer pentru bara fixă — sticky nu funcționează (overflow-x: hidden pe #root). */}
+            <div style={{ height: MOBILE_BAR_HEIGHT + 3 }} />
+            {mobileExtra}
+          </>
+        ) : (
+          <>
+            <div className="o-topfix">
+              <OnboardingTopBar
+                stepPosition={stepPosition}
+                stepTotal={stepTotal}
+                stepLabel={stepLabel}
+                canGoBack={canGoBack}
+                onBack={onBack}
+                onLogout={onLogout}
+              />
+              {banner}
+            </div>
+            <div className="o-topspacer" />
           </>
         )}
 
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            px: { xs: 2, md: 4 },
-            py: { xs: 2.5, md: 6 },
-            // Cardul central își păstrează lățimea: diferența pentru rail-ul dreapta se absoarbe
-            // din gutter-ele exterioare, nu din conținut.
-            maxWidth: SHELL_LAYOUT.contentMaxWidth + 128,
-            mx: 'auto',
-          }}
-        >
-          {children}
+        <div className="o-layout">
+          {!isMobile && (
+            <>
+              {/* Rail fix + spacer, din același motiv: position: sticky e rupt în acest proiect. */}
+              <nav aria-label="Pașii înrolării" className="o-rail">
+                <div className="o-rail__brand">
+                  <img src={logo} alt="RIDElance" />
+                  <span>{brandCaption}</span>
+                </div>
 
-          {rightRail && !showRightRail && <Box sx={{ mt: 4 }}>{rightRail}</Box>}
-        </Box>
+                {/* Doar lista de pași scrolează. Ajutorul nu are voie să dispară sub fold. */}
+                <div className="o-rail__steps">
+                  <StepRail steps={steps} activeKey={activeKey} onSelect={onSelectStep} estimate={estimate} />
+                </div>
 
-        {rightRail && showRightRail && (
-          <>
-            {/* Fix + spacer, ca și rail-ul stâng: `sticky` e rupt de overflow-x: hidden pe #root. */}
-            <Box
-              component="aside"
-              aria-label="Progresul pasului curent"
-              sx={{
-                position: 'fixed',
-                top: SHELL_LAYOUT.topbarHeight,
-                bottom: 0,
-                right: 0,
-                width: { md: SHELL_LAYOUT.rightRailNarrow, xl: SHELL_LAYOUT.rightRail },
-                overflowY: 'auto',
-                borderLeft: `1px solid ${SHELL.border.subtle}`,
-                backgroundColor: SHELL.bg.app,
-                px: 2,
-                py: 2.5,
-              }}
-            >
-              {rightRail}
-            </Box>
-            <Box
-              sx={{
-                width: { md: SHELL_LAYOUT.rightRailNarrow, xl: SHELL_LAYOUT.rightRail },
-                flexShrink: 0,
-              }}
-            />
-          </>
+                {support && <div className="o-rail__foot">{support}</div>}
+              </nav>
+              <div className="o-railspacer" />
+            </>
+          )}
+
+          <main className="o-main">
+            {children}
+            {rightRail && !showRightRail && <div className="o-main__below">{rightRail}</div>}
+          </main>
+
+          {rightRail && showRightRail && (
+            <>
+              <aside aria-label="Progresul pasului curent" className="o-aside">
+                {rightRail}
+              </aside>
+              <div className="o-asidespacer" />
+            </>
+          )}
+        </div>
+
+        {/* Pe mobil, ajutorul nu are unde sta în rail — rămâne ancorat sub conținut. */}
+        {isMobile && (
+          <div className="o-mobilecontact">
+            <a href="mailto:contact@ridelance.ro">contact@ridelance.ro</a>
+          </div>
         )}
-      </Box>
-
-      {/* Pe mobil, ajutorul nu are unde sta în rail — rămâne ancorat sub conținut. */}
-      {isMobile && (
-        <Box sx={{ px: 2, pb: 4, textAlign: 'center' }}>
-          <Box
-            component="a"
-            href="mailto:contact@ridelance.ro"
-            sx={{
-              ...displaySx,
-              fontSize: '0.85rem',
-              color: TOKENS.textMuted,
-              fontWeight: 600,
-              textDecoration: 'none',
-              '&:hover': { textDecoration: 'underline' },
-            }}
-          >
-            contact@ridelance.ro
-          </Box>
-        </Box>
-      )}
-    </Box>
-  )
-}
-
-function SidebarBrand({ caption }: { caption: string }) {
-  return (
-    <Stack spacing={0.25} sx={{ px: 1.5, pb: 1 }}>
-      <Box component="img" src={logo} alt="RIDElance" sx={{ height: 24, width: 'auto', mb: 0.5 }} />
-      <Box sx={{ color: TOKENS.textMuted, fontSize: '0.75rem', lineHeight: 1.66 }}>{caption}</Box>
-    </Stack>
+      </ToastProvider>
+    </div>
   )
 }

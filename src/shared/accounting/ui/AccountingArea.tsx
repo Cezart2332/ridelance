@@ -1,11 +1,12 @@
-import { useCallback, useMemo, useState } from 'react'
-import { Alert, Box, Snackbar } from '@mui/material'
+import { useCallback, useMemo, type ReactNode } from 'react'
+
+import { ToastProvider, useToast } from '../../../components/dashboard/pfa-ui'
 
 import { PanelThemeProvider } from '../../../components/panel/PanelThemeProvider'
 import type { AccountingRole } from '../api/types'
 import { MonthDashboardView } from './month/MonthDashboardView'
 import { AccountingConfigContext, useAccountingNav, type AccountingTabs } from './navigation'
-import { NotifyContext, type Notice, type NotifySeverity } from './notify'
+import { NotifyContext, type NotifySeverity } from './notify'
 import { PfaDossierView } from './pfa/PfaDossierView'
 import { PfaListView } from './pfa/PfaListView'
 import { TaxRulesView } from './rules/TaxRulesView'
@@ -39,32 +40,29 @@ function AccountingContent({ view }: { view: AccountingView }) {
  *
  * Tema e cea a panoului (Admin/Contabil); pusă și aici, ca modulul să arate la fel și pe pagina de dev.
  */
+/** Mesajele scurte de după o acțiune, ca toast-uri ale kitului. */
+function NotifyBridge({ children }: { children: ReactNode }) {
+  const toast = useToast()
+  const notify = useCallback(
+    (message: string, severity: NotifySeverity = 'success') => toast(message, severity === 'warning' ? 'info' : severity),
+    [toast],
+  )
+  return <NotifyContext.Provider value={notify}>{children}</NotifyContext.Provider>
+}
+
 export default function AccountingArea({ role, view, tabs }: { role: AccountingRole; view: AccountingView; tabs: AccountingTabs }) {
   const config = useMemo(() => ({ role, tabs }), [role, tabs])
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const notify = useCallback((message: string, severity: NotifySeverity = 'success') => {
-    setNotice({ id: Date.now(), message, severity })
-  }, [])
 
   return (
     <PanelThemeProvider>
       <AccountingConfigContext.Provider value={config}>
-        <NotifyContext.Provider value={notify}>
-          <Box sx={{ minWidth: 0 }}>
-            <AccountingContent view={view} />
-          </Box>
-          <Snackbar
-            key={notice?.id}
-            open={notice !== null}
-            autoHideDuration={5000}
-            onClose={() => setNotice(null)}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-          >
-            <Alert severity={notice?.severity ?? 'success'} onClose={() => setNotice(null)} sx={{ width: '100%' }}>
-              {notice?.message}
-            </Alert>
-          </Snackbar>
-        </NotifyContext.Provider>
+        <ToastProvider>
+          <NotifyBridge>
+            <div style={{ minWidth: 0 }}>
+              <AccountingContent view={view} />
+            </div>
+          </NotifyBridge>
+        </ToastProvider>
       </AccountingConfigContext.Provider>
     </PanelThemeProvider>
   )

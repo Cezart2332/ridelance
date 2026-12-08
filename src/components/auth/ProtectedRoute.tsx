@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
-import { CircularProgress, Box } from '@mui/material'
+import { PageSpinner } from './shell/authUi'
 import { ImpersonationBanner } from './ImpersonationBanner'
 import { useAppSelector } from '../../store/hooks'
 import { usePendingVerification } from './verificationGate'
@@ -17,11 +17,7 @@ export default function ProtectedRoute() {
   const pending = usePendingVerification(isInitialized && accessToken ? (userId ?? 'session') : null)
 
   if (!isInitialized || (accessToken && pending === null)) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
-        <CircularProgress />
-      </Box>
-    )
+    return <PageSpinner />
   }
 
   if (!accessToken) {

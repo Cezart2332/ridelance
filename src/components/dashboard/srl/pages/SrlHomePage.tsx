@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
+import { LuCar, LuCircleAlert, LuInfo, LuTriangleAlert } from 'react-icons/lu'
+import type { IconType } from 'react-icons'
 
 import { SRL_ROOT, SRL_PATHS } from '../../../../config/srlNavigation'
 import {
@@ -14,7 +10,7 @@ import {
   type AttentionSeverity,
   type SrlHome,
 } from '../../../../services/srlHome.service'
-import { DASHBOARD_TOKENS, responsiveTableContainerSx } from '../../dashboardTheme'
+import { Button, Note, Skeleton } from '../../pfa-ui'
 import { Amount, PageHeader, Panel, SplitBar, StatCard, StatGrid, StatusChip } from '../../ui'
 import { ListingQuotaCard } from '../ListingQuotaCard'
 
@@ -29,10 +25,10 @@ import { ListingQuotaCard } from '../ListingQuotaCard'
  * ajuns să se contrazică cu paginile care le arată pe fiecare în parte.
  */
 
-const SEVERITY: Record<AttentionSeverity, { color: string; icon: typeof InfoOutlinedIcon }> = {
-  danger: { color: DASHBOARD_TOKENS.stateError, icon: ErrorOutlineRoundedIcon },
-  warning: { color: DASHBOARD_TOKENS.stateWarning, icon: WarningAmberRoundedIcon },
-  info: { color: DASHBOARD_TOKENS.accent, icon: InfoOutlinedIcon },
+const SEVERITY: Record<AttentionSeverity, { tone: 'neg' | 'warn' | 'accent'; icon: IconType }> = {
+  danger: { tone: 'neg', icon: LuCircleAlert },
+  warning: { tone: 'warn', icon: LuTriangleAlert },
+  info: { tone: 'accent', icon: LuInfo },
 }
 
 function formatDate(iso: string): string {
@@ -66,114 +62,78 @@ export function SrlHomePage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} />
+        <div className="p-srl-stats3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} variant="rounded" height={110} />
+            <Skeleton key={i} h={110} />
           ))}
-        </Box>
-        <Skeleton variant="rounded" height={280} />
-      </Stack>
+        </div>
+        <Skeleton h={280} />
+      </div>
     )
   }
 
   if (error || !data) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error ?? 'Nu am putut încărca situația flotei.'}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error ?? 'Nu am putut încărca situația flotei.'}</Note>
+      </div>
     )
   }
 
   const utilisation = data.fleetSize === 0 ? 0 : Math.round((data.rentedCount / data.fleetSize) * 100)
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
       <PageHeader
         title="Bun venit înapoi."
-        subtitle="Mașinile, închirierile și lucrurile care necesită atenție."
         actions={
-          <Stack direction="row" spacing={1}>
-            <Button
-              component={RouterLink}
-              to={SRL_PATHS.companyPage}
-              variant="outlined"
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
+          <div className="p-row" style={{ gap: 8 }}>
+            <Button to={SRL_PATHS.companyPage} variant="secondary">
               Pagina publică
             </Button>
             {/* Închirierea se deschide de pe mașină, nu de aici: butonul duce în flotă, unde
                 fiecare card are acțiunea pe el. */}
-            <Button
-              component={RouterLink}
-              to={SRL_PATHS.cars}
-              variant="contained"
-              disableElevation
-              startIcon={<DirectionsCarFilledRoundedIcon />}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
+            <Button variant="primary" to={SRL_PATHS.cars} icon={LuCar}>
               Mașinile mele
             </Button>
-          </Stack>
+          </div>
         }
       />
 
       {/* Șase cifre: trei pe rând pe desktop, ca fiecare să aibă loc de etichetă. */}
       <StatGrid columns={3}>
-        <StatCard
-          label="Mașini în flotă"
-          value={String(data.fleetSize)}
-          helper={`${data.publishedCount} publicate`}
-          variant="accent"
-        />
+        <StatCard label="Mașini în flotă" value={String(data.fleetSize)} helper={`${data.publishedCount} publicate`} variant="accent" />
         <ListingQuotaCard quota={data.listingQuota} />
-        <StatCard
-          label="Închirieri active"
-          value={String(data.activeRentals)}
-          helper={`${data.availableCount} mașini libere`}
-        />
+        <StatCard label="Închirieri active" value={String(data.activeRentals)} helper={`${data.availableCount} mașini libere`} />
         <Panel dense>
-          <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
+          <div className="p-xs p-muted" style={{ fontWeight: 700 }}>
             Valoare contractuală
-          </Typography>
-          <Box sx={{ mt: 0.8 }}>
+          </div>
+          <div style={{ marginTop: 6 }}>
             <Amount value={data.monthlyContractValueBani / 100} unit="lei" size="card" decimals={0} />
-          </Box>
-          <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textSubtle, mt: 0.6 }}>
+          </div>
+          <div className="p-xs p-subtle" style={{ marginTop: 5 }}>
             pe lună
-          </Typography>
+          </div>
         </Panel>
-        <StatCard
-          label="Documente expiră"
-          value={String(data.documentsExpiringSoon)}
-          helper="în 30 de zile"
-        />
-        <StatCard
-          label="Mentenanță programată"
-          value={String(data.scheduledMaintenance)}
-          helper="în 14 zile"
-        />
+        <StatCard label="Documente expiră" value={String(data.documentsExpiringSoon)} helper="în 30 de zile" />
+        <StatCard label="Mentenanță programată" value={String(data.scheduledMaintenance)} helper="în 14 zile" />
       </StatGrid>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.2fr 0.8fr' }, gap: 2 }}>
-        <Panel
-          title="Necesită atenție"
-          subtitle="Doar lucrurile care trebuie rezolvate."
-          fill
-        >
+      <div className="p-srlhome-split">
+        <Panel title="Necesită atenție" fill>
           {data.attention.length === 0 ? (
-            <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 1.5 }}>
+            <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
               Nimic urgent. Flota e în regulă.
-            </Typography>
+            </p>
           ) : (
-            <Stack spacing={1}>
+            <div className="p-stack" style={{ gap: 8 }}>
               {data.attention.map((item) => (
                 <AttentionRow key={item.id} item={item} />
               ))}
-            </Stack>
+            </div>
           )}
         </Panel>
 
@@ -186,145 +146,87 @@ export function SrlHomePage() {
           <SplitBar first={data.rentedCount} second={data.availableCount} />
 
           {/* `BreakdownRow` formatează valoarea în lei; aici sunt mașini, deci etichetele se scriu direct. */}
-          <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', mt: 1.5 }}>
-            <Legend color={DASHBOARD_TOKENS.accent} label="Închiriate" value={data.rentedCount} />
-            <Legend color={DASHBOARD_TOKENS.accentSoft} label="Libere" value={data.availableCount} />
-          </Stack>
+          <div className="p-row p-row--between" style={{ gap: 16, marginTop: 12 }}>
+            <Legend color="var(--accent)" label="Închiriate" value={data.rentedCount} />
+            <Legend color="var(--d-accent-soft)" label="Libere" value={data.availableCount} />
+          </div>
         </Panel>
-      </Box>
+      </div>
 
       <Panel
         title="Închirieri active"
-        subtitle="Situația mașinilor aflate acum la clienți"
         action={
-          <Button
-            component={RouterLink}
-            to={SRL_PATHS.rentals}
-            size="small"
-            sx={{ textTransform: 'none', fontWeight: 700 }}
-          >
+          <Button to={SRL_PATHS.rentals} size="sm" variant="ghost">
             Toate închirierile
           </Button>
         }
       >
         {data.activeRentalRows.length === 0 ? (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, py: 1.5 }}>
+          <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
             Nicio închiriere în desfășurare.
-          </Typography>
+          </p>
         ) : (
-          <Box sx={responsiveTableContainerSx}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: 620 }}>
-              <Box component="thead">
-                <Box component="tr">
+          <div className="p-table-wrap">
+            <table className="p-table" style={{ minWidth: 620 }}>
+              <thead>
+                <tr>
                   {['Mașină', 'Chiriaș', 'Perioadă', 'Chirie', 'Status'].map((h) => (
-                    <Box component="th" key={h} sx={headSx}>
-                      {h}
-                    </Box>
+                    <th key={h}>{h}</th>
                   ))}
-                </Box>
-              </Box>
-              <Box component="tbody">
+                </tr>
+              </thead>
+              <tbody>
                 {data.activeRentalRows.map((row) => (
-                  <Box component="tr" key={row.id}>
-                    <Box component="td" sx={{ ...cellSx, fontWeight: 800, fontSize: '0.86rem' }}>
-                      {row.carLabel}
-                    </Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.85rem' }}>{row.tenantName}</Box>
-                    <Box component="td" sx={{ ...cellSx, fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
+                  <tr key={row.id}>
+                    <td style={{ fontWeight: 750 }}>{row.carLabel}</td>
+                    <td>{row.tenantName}</td>
+                    <td className="p-muted">
                       {formatDate(row.startAtUtc)} – {formatDate(row.endAtUtc)}
-                    </Box>
-                    <Box component="td" sx={cellSx}>
+                    </td>
+                    <td>
                       <Amount value={row.weeklyRentBani / 100} unit="lei/săpt." size="row" decimals={0} />
-                    </Box>
-                    <Box component="td" sx={cellSx}>
+                    </td>
+                    <td>
                       <StatusChip
                         label={row.status === 'ending_soon' ? 'Se apropie predarea' : 'Activă'}
                         tone={row.status === 'ending_soon' ? 'warning' : 'active'}
                         size="sm"
                         outlined
                       />
-                    </Box>
-                  </Box>
+                    </td>
+                  </tr>
                 ))}
-              </Box>
-            </Box>
-          </Box>
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
-    </Stack>
+    </div>
   )
 }
 
 function Legend({ color, label, value }: { color: string; label: string; value: number }) {
   return (
-    <Stack direction="row" spacing={0.9} sx={{ alignItems: 'center' }}>
-      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
-      <Typography sx={{ fontSize: '0.85rem', color: DASHBOARD_TOKENS.textMuted }}>{label}</Typography>
-      <Typography sx={{ fontSize: '0.85rem', fontWeight: 800, color: DASHBOARD_TOKENS.ink }}>{value}</Typography>
-    </Stack>
+    <div className="p-row p-small" style={{ gap: 7 }}>
+      <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+      <span className="p-muted">{label}</span>
+      <strong>{value}</strong>
+    </div>
   )
 }
 
 function AttentionRow({ item }: { item: AttentionItem }) {
-  const { color, icon: Icon } = SEVERITY[item.severity]
+  const { tone, icon: Icon } = SEVERITY[item.severity]
 
   return (
-    <Stack
-      component={RouterLink}
-      to={`${SRL_ROOT}/${item.target}`}
-      direction="row"
-      spacing={1.5}
-      sx={{
-        alignItems: 'center',
-        p: 1.4,
-        borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-        textDecoration: 'none',
-        color: 'inherit',
-        transition: 'background-color 120ms ease',
-        '&:hover': { backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.05) },
-        '&:focus-visible': { outline: `2px solid ${DASHBOARD_TOKENS.primaryStrong}`, outlineOffset: 2 },
-      }}
-    >
-      <Box
-        sx={{
-          width: 32,
-          height: 32,
-          flexShrink: 0,
-          borderRadius: `${DASHBOARD_TOKENS.radius.sm}px`,
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: alpha(color, 0.1),
-          color,
-        }}
-      >
-        <Icon sx={{ fontSize: 18 }} />
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: '0.86rem', color: DASHBOARD_TOKENS.ink }}>
-          {item.title}
-        </Typography>
-        <Typography noWrap sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
-          {item.detail}
-        </Typography>
-      </Box>
-    </Stack>
+    <RouterLink to={`${SRL_ROOT}/${item.target}`} className="p-attn">
+      <span className={`p-attn__icon p-attn__icon--${tone}`}>
+        <Icon aria-hidden />
+      </span>
+      <span style={{ minWidth: 0 }}>
+        <span className="p-attn__title">{item.title}</span>
+        <span className="p-attn__detail p-ellipsis">{item.detail}</span>
+      </span>
+    </RouterLink>
   )
-}
-
-const headSx = {
-  textAlign: 'left' as const,
-  py: 1,
-  px: 1.2,
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  color: DASHBOARD_TOKENS.textMuted,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-}
-
-const cellSx = {
-  py: 1.3,
-  px: 1.2,
-  borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-  verticalAlign: 'middle' as const,
 }

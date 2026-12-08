@@ -1,11 +1,7 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded'
-import { Box, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import type { KeyboardEvent } from 'react'
+import { LuCheck, LuMapPin } from 'react-icons/lu'
 
 import type { ConsultoOffice } from '../../../services/companyFormation.service'
-import { TOKENS } from '../onboardingTheme'
 
 /**
  * Alegerea zonei în care primești sediul social, pentru cine nu are unde să-l declare.
@@ -52,84 +48,33 @@ export function OfficeZonePicker({
   }
 
   return (
-    <Box
-      role="radiogroup"
-      aria-label="Zona sediului social"
-      onKeyDown={handleKeyDown}
-      sx={{
-        display: 'grid',
-        gap: 1.5,
-        gridTemplateColumns: {
-          xs: 'repeat(2, 1fr)',
-          sm: 'repeat(3, 1fr)',
-          md: 'repeat(4, 1fr)',
-        },
-      }}
-    >
+    <div role="radiogroup" aria-label="Zona sediului social" onKeyDown={handleKeyDown} className="o-zones">
       {offices.map((office, index) => {
         const selected = office.id === value
         // Un singur tab-stop pentru tot grupul, ca la radio-urile native.
         const tabIndex = selected || (value === null && index === 0) ? 0 : -1
 
         return (
-          <Stack
+          <div
             key={office.id}
             role="radio"
             aria-checked={selected}
             aria-disabled={disabled}
             tabIndex={disabled ? -1 : tabIndex}
             onClick={disabled ? undefined : () => onChange(office.id)}
-            sx={{
-              position: 'relative',
-              gap: 0.4,
-              minHeight: 92,
-              justifyContent: 'center',
-              px: 2,
-              py: 1.75,
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              borderRadius: `${TOKENS.radius.lg}px`,
-              border: `1.5px solid ${selected ? TOKENS.primary : TOKENS.border}`,
-              backgroundColor: selected ? TOKENS.primarySoft : TOKENS.paper,
-              opacity: disabled ? 0.6 : 1,
-              transition: `border-color ${TOKENS.duration} ${TOKENS.easing}, background-color ${TOKENS.duration} ${TOKENS.easing}`,
-              '&:hover':
-                disabled || selected
-                  ? {}
-                  : { borderColor: TOKENS.primaryEdge, backgroundColor: alpha(TOKENS.primary, 0.04) },
-              '&:focus-visible': { outline: `2px solid ${TOKENS.primary}`, outlineOffset: 2 },
-            }}
+            className={`o-zone${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
           >
             {selected && (
-              <Box
-                aria-hidden
-                sx={{
-                  position: 'absolute',
-                  top: 10,
-                  right: 10,
-                  width: 20,
-                  height: 20,
-                  borderRadius: '50%',
-                  display: 'grid',
-                  placeItems: 'center',
-                  backgroundColor: TOKENS.primary,
-                }}
-              >
-                <CheckRoundedIcon sx={{ fontSize: 14, color: '#fff' }} />
-              </Box>
+              <span className="o-zone__tick" aria-hidden>
+                <LuCheck strokeWidth={3} />
+              </span>
             )}
-
-            <PlaceRoundedIcon
-              sx={{ fontSize: 18, color: selected ? TOKENS.primaryStrong : TOKENS.textSubtle }}
-            />
-            <Typography sx={{ fontWeight: 700, fontSize: '0.92rem', color: TOKENS.ink, pr: 2.5 }}>
-              {office.zona}
-            </Typography>
-            <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted }}>
-              {office.judet}
-            </Typography>
-          </Stack>
+            <LuMapPin className="o-zone__pin" aria-hidden />
+            <p className="o-zone__name">{office.zona}</p>
+            <p className="o-zone__county">{office.judet}</p>
+          </div>
         )
       })}
-    </Box>
+    </div>
   )
 }

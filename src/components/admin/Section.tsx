@@ -1,47 +1,24 @@
-import { Box, Divider, Paper, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+
+import { cx } from '../dashboard/pfa-ui'
 
 /**
  * Un bloc de conținut: titlu, o acțiune opțională, conținut.
  *
  * `flush` scoate padding-ul de pe conținut, pentru liste care merg cap la cap (rândurile își
- * pun singure padding-ul). `bare` scoate cu totul Paper-ul, ca să nu ajungem cu Paper în Paper
+ * pun singure padding-ul). `bare` scoate cu totul cardul, ca să nu ajungem cu card în card
  * atunci când secțiunea stă deja într-o suprafață.
  */
-export function Section({
-  title,
-  action,
-  children,
-  flush = false,
-  bare = false,
-}: {
-  title?: string
-  action?: ReactNode
-  children: ReactNode
-  flush?: boolean
-  bare?: boolean
-}) {
-  const header = title && (
-    <>
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, px: 2.5, pt: 2.5, pb: 2 }}
-      >
-        <Typography variant="h2">{title}</Typography>
-        {action}
-      </Stack>
-      {flush && <Divider />}
-    </>
+export function Section({ title, action, children, flush = false, bare = false }: { title?: string; action?: ReactNode; children: ReactNode; flush?: boolean; bare?: boolean }) {
+  return (
+    <section className={cx('p-asec', bare && 'p-asec--bare', flush && 'p-asec--flush', !title && 'p-asec--untitled')}>
+      {title && (
+        <div className="p-asec__head">
+          <h2>{title}</h2>
+          {action}
+        </div>
+      )}
+      <div className="p-asec__body">{children}</div>
+    </section>
   )
-
-  const body = (
-    <>
-      {header}
-      <Box sx={{ px: flush ? 0 : 2.5, pb: flush ? 0 : 2.5, pt: title ? 0 : flush ? 0 : 2.5 }}>
-        {children}
-      </Box>
-    </>
-  )
-
-  return bare ? <Box component="section">{body}</Box> : <Paper component="section">{body}</Paper>
 }

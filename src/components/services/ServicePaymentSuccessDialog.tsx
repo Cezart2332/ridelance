@@ -1,14 +1,7 @@
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Typography,
-} from '@mui/material'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { TOKENS } from '../../constants/tokens'
+import { LuCircleCheck } from 'react-icons/lu'
+
+import { Button, Dialog } from '../dashboard/pfa-ui'
 
 export function ServicePaymentSuccessDialog() {
   const [searchParams] = useSearchParams()
@@ -24,22 +17,26 @@ export function ServicePaymentSuccessDialog() {
   }
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 800 }}>
-        <CheckCircleRoundedIcon sx={{ color: TOKENS.primary, fontSize: 32 }} />
-        Plată reușită
-      </DialogTitle>
-      <DialogContent>
-        <Typography sx={{ color: TOKENS.textMuted, lineHeight: 1.7 }}>
-          Mulțumim! Plata ta a fost înregistrată. Echipa RIDElance te va contacta în curând pentru
-          următorii pași. Ți-am trimis și un email de confirmare la adresa furnizată.
-        </Typography>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 3 }}>
-        <Button variant="contained" onClick={handleClose} sx={{ fontWeight: 700, borderRadius: `${TOKENS.radius.full}px` }}>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      width={520}
+      title={
+        <span className="p-row">
+          <LuCircleCheck aria-hidden style={{ color: 'var(--pos)', width: 24, height: 24 }} />
+          Plată reușită
+        </span>
+      }
+      footer={
+        <Button variant="primary" onClick={handleClose}>
           Am înțeles
         </Button>
-      </DialogActions>
+      }
+    >
+      <p className="p-muted" style={{ lineHeight: 1.7 }}>
+        Mulțumim! Plata ta a fost înregistrată. Echipa RIDElance te va contacta în curând pentru următorii pași. Ți-am trimis și un email
+        de confirmare la adresa furnizată.
+      </p>
     </Dialog>
   )
 }

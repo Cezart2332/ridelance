@@ -1,6 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material'
 
-import { DASHBOARD_TOKENS as T } from '../dashboard/dashboardTheme'
 import { StatCard, StatGrid, StatusChip, type StatusTone } from '../dashboard/ui'
 import { REFERRAL_STAGE_LABELS, formatReferralDate, type Referral, type ReferralStage } from '../../services/referrals.service'
 
@@ -26,36 +24,23 @@ export function ReferralStats({ referrals }: { referrals: Referral[] }) {
 /** Lista invitațiilor, cu stadiul fiecăreia. */
 export function ReferralList({ referrals }: { referrals: Referral[] }) {
   if (referrals.length === 0) {
-    return <Typography sx={{ color: T.textMuted, py: 2, textAlign: 'center' }}>Nicio invitație</Typography>
+    return <p className="p-refrows__empty">Nicio invitație</p>
   }
 
   return (
-    <Stack divider={<Box sx={{ borderTop: `1px solid ${T.border}` }} />}>
-      {referrals.map((referral) => {
-        return (
-          <Stack
-            key={referral.email}
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={{ xs: 0.75, sm: 2 }}
-            sx={{ py: 1.5, alignItems: { sm: 'center' } }}
-          >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 650, overflowWrap: 'anywhere' }}>{referral.name ?? referral.email}</Typography>
-              {referral.name && (
-                <Typography variant="body2" sx={{ color: T.textMuted, overflowWrap: 'anywhere' }}>
-                  {referral.email}
-                </Typography>
-              )}
-            </Box>
-            <Typography variant="body2" sx={{ color: T.textMuted, minWidth: 96 }}>
-              {formatReferralDate(referral.joinedAtUtc ?? referral.invitedAtUtc)}
-            </Typography>
-            <Box sx={{ minWidth: 150, display: 'flex', justifyContent: { sm: 'flex-end' } }}>
-              <StatusChip size="sm" tone={TONES[referral.stage] ?? 'neutral'} label={REFERRAL_STAGE_LABELS[referral.stage] ?? referral.stage} />
-            </Box>
-          </Stack>
-        )
-      })}
-    </Stack>
+    <div className="p-refrows">
+      {referrals.map((referral) => (
+        <div key={referral.email} className="p-refrow">
+          <div className="p-refrow__who">
+            <strong>{referral.name ?? referral.email}</strong>
+            {referral.name && <small>{referral.email}</small>}
+          </div>
+          <span className="p-refrow__date">{formatReferralDate(referral.joinedAtUtc ?? referral.invitedAtUtc)}</span>
+          <span className="p-refrow__stage">
+            <StatusChip size="sm" tone={TONES[referral.stage] ?? 'neutral'} label={REFERRAL_STAGE_LABELS[referral.stage] ?? referral.stage} />
+          </span>
+        </div>
+      ))}
+    </div>
   )
 }

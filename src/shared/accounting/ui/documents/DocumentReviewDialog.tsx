@@ -1,27 +1,7 @@
 import { useEffect, useState } from 'react'
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  Divider,
-  IconButton,
-  Link,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-} from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { LuCircleAlert, LuCircleCheck, LuCircleX, LuSearchX } from 'react-icons/lu'
 
+import { Button, Dialog, Note, Spinner, Textarea, Field } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { ExtractedFieldKey, ExtractedFields, PlatformDocumentDetail } from '../../api/types'
 import { EMPTY, formatAmount, formatDate, formatDateTime, formatMoney, formatPeriod, parseAmount } from '../../format'
@@ -32,7 +12,7 @@ import {
   PLATFORM_DOCUMENT_TYPE_LABEL,
   PLATFORM_LABEL,
 } from '../../statusLabels'
-import { AccountingBadge, ErrorBlock } from '../components'
+import { AccountingBadge, Chip, ErrorBlock, TextInput } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useAction } from '../notify'
 import { POLL_INTERVAL_MS, useApi } from '../useApi'
@@ -118,19 +98,15 @@ function ReportCalculation({ fields, bolt }: { fields: ExtractedFields; bolt: bo
   ]
 
   return (
-    <Stack spacing={0.5}>
-      <Typography variant="subtitle2">Calculul lunii</Typography>
+    <div className="ac-review__calc">
+      <h3 className="ac-cardtitle">Calculul lunii</h3>
       {rows.map(([label, value, strong]) => (
-        <Stack key={label} direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
-          <Typography variant="body2" color={strong ? 'text.primary' : 'text.secondary'} sx={{ fontWeight: strong ? 700 : 400 }}>
-            {label}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: strong ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>
-            {formatMoney(value, currency)}
-          </Typography>
-        </Stack>
+        <div key={label} className={`ac-review__calcrow${strong ? ' is-strong' : ''}`}>
+          <span>{label}</span>
+          <span className="ac-num">{formatMoney(value, currency)}</span>
+        </div>
       ))}
-    </Stack>
+    </div>
   )
 }
 
@@ -163,8 +139,6 @@ export function DocumentReviewDialog({
   onClose: () => void
   onChanged: () => void
 }) {
-  const theme = useTheme()
-  const fullScreen = useMediaQuery(theme.breakpoints.down('md'))
   const nav = useAccountingNav()
   const { busy, run } = useAction()
   const detail = useApi(() => accountingApi.documents.get(documentId), [documentId])
@@ -262,169 +236,154 @@ export function DocumentReviewDialog({
     : 'Document'
 
   return (
-    <Dialog open onClose={onClose} fullScreen={fullScreen} maxWidth="xl" fullWidth slotProps={{ paper: { sx: { height: fullScreen ? undefined : '92vh' } } }}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, px: 3, py: 2, borderBottom: 1, borderColor: 'divider' }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="h6" noWrap>
-            {title}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap component="div">
-            {doc?.fileName}
-          </Typography>
-        </Box>
-        {doc && <AccountingBadge descriptor={PLATFORM_DOCUMENT_STATUS[doc.status]} />}
-        <IconButton onClick={onClose} aria-label="Închide">
-          <CloseRoundedIcon />
-        </IconButton>
-      </Stack>
+    <Dialog
+      open
+      onClose={onClose}
+      width={1500}
+      title={
+        <span className="ac-review__title">
+          <span className="ac-ellipsis">{title}</span>
+          {doc && <AccountingBadge descriptor={PLATFORM_DOCUMENT_STATUS[doc.status]} />}
+        </span>
+      }
+      subtitle={doc?.fileName}
+    >
+      <div className="ac-review">
+        {detail.error && !doc && (
+          <div className="ac-review__pad">
+            <ErrorBlock message={detail.error} onRetry={detail.reload} />
+          </div>
+        )}
 
-      {detail.error && !doc && (
-        <Box sx={{ p: 3 }}>
-          <ErrorBlock message={detail.error} onRetry={detail.reload} />
-        </Box>
-      )}
+        {doc && (
+          <div className="ac-review__split">
+            <div className="ac-review__pdf">
+              {file.data ? (
+                <PdfViewer file={file.data} highlight={activeField ? (snippets[activeField] ?? null) : null} onText={(text) => setPdfText(normalizeForSearch(text))} />
+              ) : file.error ? (
+                <div className="ac-review__pad">
+                  <ErrorBlock message={file.error} onRetry={file.reload} />
+                </div>
+              ) : (
+                <div className="ac-loading" style={{ flex: 1 }}>
+                  <Spinner />
+                </div>
+              )}
+            </div>
 
-      {doc && (
-        <Stack direction={{ xs: 'column', md: 'row' }} sx={{ flex: 1, minHeight: 0, overflow: { xs: 'auto', md: 'hidden' } }}>
-          <Box sx={{ flex: { md: 1.3 }, minHeight: { xs: 420, md: 0 }, display: 'flex', flexDirection: 'column', borderRight: { md: 1 }, borderColor: { md: 'divider' } }}>
-            {file.data ? (
-              <PdfViewer file={file.data} highlight={activeField ? (snippets[activeField] ?? null) : null} onText={(text) => setPdfText(normalizeForSearch(text))} />
-            ) : file.error ? (
-              <Box sx={{ p: 3 }}>
-                <ErrorBlock message={file.error} onRetry={file.reload} />
-              </Box>
-            ) : (
-              <Stack sx={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <CircularProgress size={28} />
-              </Stack>
-            )}
-          </Box>
-
-          <Box sx={{ width: { md: 440 }, flexShrink: 0, overflowY: { md: 'auto' }, p: 3 }}>
-            <Stack spacing={2.5}>
-              {locked && doc.lockedReason && <Alert severity="info">Document blocat: {doc.lockedReason}</Alert>}
+            <div className="ac-review__side">
+              {locked && doc.lockedReason && <Note tone="accent">Document blocat: {doc.lockedReason}</Note>}
               {doc.status === 'EXTRACTING' && (
-                <Alert severity="info" icon={<CircularProgress size={18} />}>
-                  RIDElance citește documentul…
-                </Alert>
+                <Note tone="accent">
+                  <span className="ac-row" style={{ gap: 8 }}>
+                    <Spinner size="sm" /> RIDElance citește documentul…
+                  </span>
+                </Note>
               )}
               {doc.status === 'EXTRACTION_FAILED' && (
                 <>
-                  <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{doc.extractionError ?? 'Citirea a eșuat.'}</Alert>
+                  <Note tone="neg">
+                    <span style={{ overflowWrap: 'anywhere' }}>{doc.extractionError ?? 'Citirea a eșuat.'}</span>
+                  </Note>
                   {!readOnly && (
-                    <Box>
-                      <Button variant="contained" disabled={busy !== null} onClick={retry}>
-                        {busy === 'retry' ? 'Se trimite…' : 'Citește din nou'}
+                    <div>
+                      <Button variant="primary" disabled={busy !== null} loading={busy === 'retry'} onClick={retry}>
+                        Citește din nou
                       </Button>
-                    </Box>
+                    </div>
                   )}
                 </>
               )}
 
               {extraction && (
-                <Stack spacing={1.5}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
-                    <Typography variant="subtitle2">RIDElance a citit documentul:</Typography>
-                    {extraction.modelConfidence !== null && (
-                      <Typography variant="caption" color="text.secondary">
-                        Încredere {Math.round(extraction.modelConfidence * 100)}%
-                      </Typography>
-                    )}
-                  </Stack>
+                <div className="ac-stack ac-stack--sm">
+                  <div className="ac-row ac-row--between">
+                    <h3 className="ac-cardtitle">RIDElance a citit documentul:</h3>
+                    {extraction.modelConfidence !== null && <span className="ac-caption">Încredere {Math.round(extraction.modelConfidence * 100)}%</span>}
+                  </div>
                   {specs.map((spec) => {
                     const manual = extraction.manuallyEditedFields.includes(spec.key)
                     const found = snippetFound(spec.key)
+                    const invalid = pending.invalid.includes(spec.label)
                     return (
-                      <Box
+                      <div
                         key={spec.key}
                         tabIndex={editing ? -1 : 0}
+                        className={`ac-review__field${activeField === spec.key ? ' is-active' : ''}`}
                         onMouseEnter={() => setActiveField(spec.key)}
                         onMouseLeave={() => setActiveField(null)}
                         onFocus={() => setActiveField(spec.key)}
                         onBlur={() => setActiveField(null)}
-                        sx={{
-                          px: 1.25,
-                          py: 0.75,
-                          mx: -1.25,
-                          borderRadius: 1,
-                          outline: 'none',
-                          bgcolor: activeField === spec.key ? 'action.selected' : 'transparent',
-                          '&:focus-visible': { boxShadow: `0 0 0 2px ${theme.palette.primary.main}` },
-                        }}
                       >
                         {editing ? (
-                          <TextField
+                          <TextInput
                             label={spec.label}
                             type={spec.kind === 'date' ? 'date' : 'text'}
                             value={draft[spec.key] ?? ''}
-                            onChange={(event) => setDraft((current) => ({ ...current, [spec.key]: event.target.value }))}
-                            fullWidth
-                            error={pending.invalid.includes(spec.label)}
-                            helperText={pending.invalid.includes(spec.label) ? 'Sumă invalidă' : undefined}
-                            slotProps={{ inputLabel: { shrink: true } }}
+                            onChange={(value) => setDraft((current) => ({ ...current, [spec.key]: value }))}
+                            error={invalid ? 'Sumă invalidă' : undefined}
                           />
                         ) : (
-                          <Stack direction="row" sx={{ gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-                            <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-                              <Typography variant="caption" color="text.secondary">
-                                {spec.label}
-                              </Typography>
-                              <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                                {displayValue(spec, extraction.fields)}
-                              </Typography>
-                            </Stack>
-                            <Stack direction="row" sx={{ gap: 0.5, flexShrink: 0 }}>
-                              {manual && <Chip size="small" label="modificat manual" />}
+                          <div className="ac-row ac-row--between" style={{ flexWrap: 'nowrap' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <span className="ac-caption">{spec.label}</span>
+                              <div className="ac-review__value">{displayValue(spec, extraction.fields)}</div>
+                            </div>
+                            <div className="ac-row" style={{ gap: 4, flexShrink: 0 }}>
+                              {manual && <Chip label="modificat manual" />}
                               {!found && !manual && (
-                                <Tooltip title="Fragmentul sursă nu a fost găsit în PDF.">
-                                  <Chip size="small" icon={<SearchOffRoundedIcon />} label="sursă negăsită" color="warning" variant="outlined" />
-                                </Tooltip>
+                                <span title="Fragmentul sursă nu a fost găsit în PDF.">
+                                  <Chip
+                                    tone="warn"
+                                    outline
+                                    label={
+                                      <>
+                                        <LuSearchX aria-hidden /> sursă negăsită
+                                      </>
+                                    }
+                                  />
+                                </span>
                               )}
-                            </Stack>
-                          </Stack>
+                            </div>
+                          </div>
                         )}
-                      </Box>
+                      </div>
                     )
                   })}
-                  {!editing &&
-                    extraction.fields.otherAmounts.some((item) => !COMPONENT_LABELS.includes(item.label)) && (
-                      <Typography variant="body2" color="text.secondary">
-                        Alte sume:{' '}
-                        {extraction.fields.otherAmounts
-                          .filter((item) => !COMPONENT_LABELS.includes(item.label))
-                          .map((item) => `${item.label} ${formatMoney(item.amount, extraction.fields.currency)}`)
-                          .join(' · ')}
-                      </Typography>
-                    )}
+                  {!editing && extraction.fields.otherAmounts.some((item) => !COMPONENT_LABELS.includes(item.label)) && (
+                    <p className="ac-muted">
+                      Alte sume:{' '}
+                      {extraction.fields.otherAmounts
+                        .filter((item) => !COMPONENT_LABELS.includes(item.label))
+                        .map((item) => `${item.label} ${formatMoney(item.amount, extraction.fields.currency)}`)
+                        .join(' · ')}
+                    </p>
+                  )}
                   {!editing && doc.documentType === 'PLATFORM_REPORT' && (
                     <>
-                      <Divider />
+                      <hr className="ac-divider" />
                       <ReportCalculation fields={extraction.fields} bolt={doc.platform === 'BOLT'} />
                     </>
                   )}
-                </Stack>
+                </div>
               )}
 
               {editing && (
-                <TextField
-                  label="Motivul modificării (obligatoriu)"
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  multiline
-                  minRows={2}
-                  fullWidth
-                />
+                <Field label="Motivul modificării (obligatoriu)" htmlFor="ac-review-reason">
+                  <Textarea id="ac-review-reason" value={reason} onChange={(event) => setReason(event.target.value)} rows={2} />
+                </Field>
               )}
 
-              <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+              <div className="ac-row">
                 {editing ? (
                   <>
                     <Button
-                      variant="contained"
+                      variant="primary"
                       disabled={!hasChanges || !reason.trim() || pending.invalid.length > 0 || busy !== null}
+                      loading={busy === 'save'}
                       onClick={save}
                     >
-                      {busy === 'save' ? 'Se salvează…' : 'Salvează'}
+                      Salvează
                     </Button>
                     <Button onClick={() => setEditing(false)} disabled={busy !== null}>
                       Renunță
@@ -433,49 +392,38 @@ export function DocumentReviewDialog({
                 ) : (
                   <>
                     {doc.status !== 'EXTRACTION_FAILED' && (
-                      <Tooltip title={failedChecks.length > 0 ? 'Rezolvă întâi verificările picate.' : ''}>
-                        <span>
-                          <Button variant="contained" disabled={!canConfirm || busy !== null} onClick={confirm}>
-                            {busy === 'confirm' ? 'Se confirmă…' : 'Confirmă'}
-                          </Button>
-                        </span>
-                      </Tooltip>
+                      <span title={failedChecks.length > 0 ? 'Rezolvă întâi verificările picate.' : undefined}>
+                        <Button variant="primary" disabled={!canConfirm || busy !== null} loading={busy === 'confirm'} onClick={confirm}>
+                          Confirmă
+                        </Button>
+                      </span>
                     )}
-                    {canEdit && (
-                      <Button variant="outlined" onClick={startEditing}>
-                        Modifică
-                      </Button>
-                    )}
+                    {canEdit && <Button onClick={startEditing}>Modifică</Button>}
                   </>
                 )}
-              </Stack>
+              </div>
 
               {doc.checks.length > 0 && (
                 <>
-                  <Divider />
-                  <Stack spacing={1}>
-                    <Typography variant="subtitle2">Verificări</Typography>
+                  <hr className="ac-divider" />
+                  <div className="ac-stack ac-stack--sm">
+                    <h3 className="ac-cardtitle">Verificări</h3>
                     {doc.checks.map((check) => (
-                      <Stack key={check.code} direction="row" sx={{ gap: 1, alignItems: 'flex-start' }}>
+                      <div key={check.code} className="ac-review__check">
                         {check.passed && check.warning ? (
-                          <ErrorOutlineRoundedIcon fontSize="small" sx={{ color: 'warning.main', mt: 0.25 }} aria-label="De văzut" />
+                          <LuCircleAlert className="ac-review__icon" style={{ color: 'var(--warn)' }} aria-label="De văzut" />
                         ) : check.passed ? (
-                          <CheckCircleRoundedIcon fontSize="small" sx={{ color: 'success.main', mt: 0.25 }} aria-label="Trecută" />
+                          <LuCircleCheck className="ac-review__icon" style={{ color: 'var(--pos)' }} aria-label="Trecută" />
                         ) : (
-                          <CancelRoundedIcon fontSize="small" sx={{ color: 'error.main', mt: 0.25 }} aria-label="Picată" />
+                          <LuCircleX className="ac-review__icon" style={{ color: 'var(--neg)' }} aria-label="Picată" />
                         )}
-                        <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            {DOCUMENT_CHECK_LABEL[check.code]}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {check.message}
-                          </Typography>
+                        <div className="ac-stack ac-stack--sm" style={{ minWidth: 0 }}>
+                          <strong>{DOCUMENT_CHECK_LABEL[check.code]}</strong>
+                          <span className="ac-muted">{check.message}</span>
                           {check.action === 'ADD_SUPPLIER' && !check.passed && (
-                            <Box>
+                            <div>
                               <Button
-                                size="small"
-                                variant="outlined"
+                                size="sm"
                                 onClick={() =>
                                   nav.openRules({
                                     vatId: extraction?.fields.supplierVatId ?? undefined,
@@ -486,48 +434,41 @@ export function DocumentReviewDialog({
                               >
                                 Adaugă în registrul de furnizori
                               </Button>
-                            </Box>
+                            </div>
                           )}
-                        </Stack>
-                      </Stack>
+                        </div>
+                      </div>
                     ))}
-                  </Stack>
+                  </div>
                 </>
               )}
 
-              <Divider />
-              <Stack spacing={1}>
-                <Typography variant="subtitle2">Inclus în</Typography>
+              <hr className="ac-divider" />
+              <div className="ac-stack ac-stack--sm">
+                <h3 className="ac-cardtitle">Inclus în</h3>
                 {doc.includedIn.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    Încă în nicio declarație.
-                  </Typography>
+                  <span className="ac-muted">Încă în nicio declarație.</span>
                 ) : (
                   doc.includedIn.map((item) => (
-                    <Stack key={item.versionId} direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <Link
-                        component="button"
-                        type="button"
-                        variant="body2"
-                        onClick={() => nav.openPfa(doc.pfaId, 'declaratii', { luna: item.period })}
-                      >
+                    <div key={item.versionId} className="ac-row">
+                      <button type="button" className="ac-linkbtn" onClick={() => nav.openPfa(doc.pfaId, 'declaratii', { luna: item.period })}>
                         {item.type} · {formatPeriod(item.period)} · v{item.versionNo}
                         {item.kind === 'RECTIFICATIVE' ? ' (rectificativă)' : ''}
-                      </Link>
+                      </button>
                       <AccountingBadge descriptor={DECLARATION_STATUS[item.status]} />
-                    </Stack>
+                    </div>
                   ))
                 )}
-              </Stack>
+              </div>
 
-              <Typography variant="caption" color="text.secondary">
+              <span className="ac-caption">
                 Încărcat de {doc.uploadedBy.name} la {formatDateTime(doc.uploadedAt)}
                 {doc.reviewedBy && ` · confirmat de ${doc.reviewedBy.name} la ${formatDateTime(doc.reviewedAt)}`}
-              </Typography>
-            </Stack>
-          </Box>
-        </Stack>
-      )}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
     </Dialog>
   )
 }

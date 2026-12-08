@@ -1,32 +1,32 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Drawer,
-  IconButton,
-  MenuItem,
-  Snackbar,
-  Stack,
-  TextField,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
 import { isAxiosError } from 'axios'
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
-import AppsOutlinedIcon from '@mui/icons-material/AppsOutlined'
-import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
-import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined'
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded'
-import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined'
-import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
+import {
+  LuBanknote,
+  LuCar,
+  LuChevronRight,
+  LuKeyRound,
+  LuLayoutDashboard,
+  LuLayoutGrid,
+  LuLock,
+  LuMenu,
+  LuReceipt,
+  LuUser,
+} from 'react-icons/lu'
 
-import { PANEL_COMPAT_TOKENS as TOKENS, fade as alpha } from '../panel/tokens'
+import {
+  Button,
+  Field,
+  IconButton,
+  Input,
+  Note,
+  Select,
+  Sheet,
+  Spinner,
+  cx,
+  useMediaQuery,
+  useToast,
+  type Icon,
+} from '../dashboard/pfa-ui'
 import {
   pfaService,
   type PfaFiscalSettings,
@@ -98,15 +98,15 @@ const fleetStatusOptions = [
   { value: 'Configured', label: 'Configurat' },
 ]
 
-const NAV_ITEMS: { id: FiscalSection; label: string; icon: ReactNode; group: string }[] = [
-  { id: 'overview', label: 'Prezentare generală', icon: <DashboardOutlinedIcon fontSize="small" />, group: 'Profil' },
-  { id: 'tax', label: 'Cod special TVA', icon: <ReceiptLongOutlinedIcon fontSize="small" />, group: 'Profil' },
-  { id: 'platforms', label: 'Platforme active', icon: <AppsOutlinedIcon fontSize="small" />, group: 'Activitate' },
-  { id: 'cash', label: 'Cash și casă de marcat', icon: <PaymentsOutlinedIcon fontSize="small" />, group: 'Activitate' },
-  { id: 'vehicle', label: 'Utilizare auto', icon: <DirectionsCarOutlinedIcon fontSize="small" />, group: 'Activitate' },
-  { id: 'uber', label: 'Conturi Uber', icon: <PersonOutlineRoundedIcon fontSize="small" />, group: 'Conturi' },
-  { id: 'bolt', label: 'Conturi Bolt', icon: <PersonOutlineRoundedIcon fontSize="small" />, group: 'Conturi' },
-  { id: 'fleet', label: 'Permisiuni Fleet', icon: <VpnKeyOutlinedIcon fontSize="small" />, group: 'Conturi' },
+const NAV_ITEMS: { id: FiscalSection; label: string; icon: Icon; group: string }[] = [
+  { id: 'overview', label: 'Prezentare generală', icon: LuLayoutDashboard, group: 'Profil' },
+  { id: 'tax', label: 'Cod special TVA', icon: LuReceipt, group: 'Profil' },
+  { id: 'platforms', label: 'Platforme active', icon: LuLayoutGrid, group: 'Activitate' },
+  { id: 'cash', label: 'Cash și casă de marcat', icon: LuBanknote, group: 'Activitate' },
+  { id: 'vehicle', label: 'Utilizare auto', icon: LuCar, group: 'Activitate' },
+  { id: 'uber', label: 'Conturi Uber', icon: LuUser, group: 'Conturi' },
+  { id: 'bolt', label: 'Conturi Bolt', icon: LuUser, group: 'Conturi' },
+  { id: 'fleet', label: 'Permisiuni Fleet', icon: LuKeyRound, group: 'Conturi' },
 ]
 
 function optionLabel(options: { value: string; label: string }[], value?: string | null) {
@@ -131,90 +131,51 @@ function findAccount(accounts: PfaPlatformAccount[], provider: Provider, kind: A
   return accounts.find((account) => account.provider === provider && account.kind === kind)
 }
 
-const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: `${TOKENS.radius.sm}px`,
-    backgroundColor: TOKENS.paper,
-    transition: `border-color ${TOKENS.duration} ${TOKENS.easing}`,
-    '& .MuiOutlinedInput-notchedOutline': { borderColor: alpha(TOKENS.ink, 0.1) },
-    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: alpha(TOKENS.ink, 0.2) },
-    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: TOKENS.primary, borderWidth: 2 },
-  },
-}
-
-const lockedInputSx = {
-  ...inputSx,
-  '& .MuiOutlinedInput-root': {
-    ...inputSx['& .MuiOutlinedInput-root'],
-    backgroundColor: alpha(TOKENS.primary, 0.04),
-    '& .MuiOutlinedInput-notchedOutline': { borderColor: alpha(TOKENS.primary, 0.18) },
-  },
-  '& .MuiInputBase-input.Mui-disabled': {
-    WebkitTextFillColor: TOKENS.ink,
-    opacity: 1,
-    fontWeight: 600,
-  },
-  '& .MuiInputLabel-root.Mui-disabled': { color: TOKENS.textSubtle },
-}
-
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
-    <TextField
-      label={label}
-      value={value}
-      disabled
-      fullWidth
-      size="small"
-      slotProps={{
-        input: {
-          endAdornment: <LockOutlinedIcon sx={{ fontSize: 16, color: TOKENS.textSubtle, mr: 0.5 }} />,
-        },
-      }}
-      sx={lockedInputSx}
-    />
+    <Field label={label}>
+      <div className="p-locked">
+        <span>{value}</span>
+        <LuLock aria-hidden />
+      </div>
+    </Field>
   )
 }
 
 function SettingRow({ label, value }: { label: string; value: string }) {
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: 'minmax(140px, 38%) 1fr' },
-        gap: { xs: 0.35, sm: 2 },
-        py: 1.35,
-        borderBottom: `1px solid ${alpha(TOKENS.ink, 0.06)}`,
-        '&:last-of-type': { borderBottom: 'none' },
-      }}
-    >
-      <Typography variant="body2" sx={{ color: TOKENS.textMuted, fontWeight: 550 }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ color: TOKENS.ink, fontWeight: 650, textWrap: 'pretty' }}>
-        {value}
-      </Typography>
-    </Box>
+    <div className="p-setrow">
+      <span className="p-setrow__label">{label}</span>
+      <span className="p-setrow__value">{value}</span>
+    </div>
   )
 }
 
 function SettingGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Box sx={{ mb: 3 }}>
-      <Typography
-        variant="overline"
-        sx={{
-          display: 'block',
-          color: TOKENS.textSubtle,
-          fontWeight: 700,
-          letterSpacing: '0.06em',
-          mb: 0.5,
-          fontSize: '0.68rem',
-        }}
-      >
-        {title}
-      </Typography>
-      <Box>{children}</Box>
-    </Box>
+    <div className="p-setgroup">
+      <h3 className="p-setgroup__title">{title}</h3>
+      <div>{children}</div>
+    </div>
+  )
+}
+
+/** Lista derulantă din formular, pe opțiunile panoului. */
+function OptionSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+}) {
+  return (
+    <Field label={label}>
+      <Select value={value} onValueChange={onChange} options={options} aria-label={label} />
+    </Field>
   )
 }
 
@@ -254,8 +215,8 @@ function buildDefaultSettings(pfaId: string): PfaFiscalSettings {
 }
 
 export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }: PfaFiscalSettingsPanelProps) {
-  const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
+  const isMobile = useMediaQuery('(max-width: 899.95px)')
+  const toast = useToast()
 
   const [settings, setSettings] = useState<PfaFiscalSettings | null>(null)
   const [saving, setSaving] = useState(false)
@@ -263,11 +224,6 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
   const [apiUnavailable, setApiUnavailable] = useState(false)
   const [section, setSection] = useState<FiscalSection>('overview')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
-    open: false,
-    message: '',
-    severity: 'success',
-  })
 
   const [form, setForm] = useState({
     specialVatCodeStatus: 'ToVerify',
@@ -365,7 +321,7 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
 
   const handleSaveProfile = async () => {
     if (apiUnavailable) {
-      setSnackbar({ open: true, message: 'API-ul pentru profil fiscal nu este încă disponibil pe backend.', severity: 'error' })
+      toast('API-ul pentru profil fiscal nu este încă disponibil pe backend.', 'error')
       return
     }
 
@@ -378,15 +334,11 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
         vehicleSupportingDocumentId: settings?.fiscalProfile.vehicleSupportingDocumentId ?? null,
       })
       setSettings((current) => current ? { ...current, fiscalProfile: updated } : current)
-      setSnackbar({ open: true, message: 'Profilul fiscal a fost salvat.', severity: 'success' })
+      toast('Profilul fiscal a fost salvat.', 'success')
     } catch (err) {
-      setSnackbar({
-        open: true,
-        message: isAxiosError(err) && err.response?.status === 404
+      toast(isAxiosError(err) && err.response?.status === 404
           ? 'API-ul pentru profil fiscal nu este încă disponibil pe backend.'
-          : 'Profilul fiscal nu a putut fi salvat.',
-        severity: 'error',
-      })
+          : 'Profilul fiscal nu a putut fi salvat.', 'error')
     } finally {
       setSaving(false)
     }
@@ -407,9 +359,9 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
         vehicleSupportingDocumentId: settings.fiscalProfile.vehicleSupportingDocumentId ?? null,
       })
       setSettings((current) => current ? { ...current, fiscalProfile: updated } : current)
-      setSnackbar({ open: true, message: 'Documentul TVA intracomunitar a fost încărcat.', severity: 'success' })
+      toast('Documentul TVA intracomunitar a fost încărcat.', 'success')
     } catch {
-      setSnackbar({ open: true, message: 'Documentul TVA intracomunitar nu a putut fi încărcat.', severity: 'error' })
+      toast('Documentul TVA intracomunitar nu a putut fi încărcat.', 'error')
     } finally {
       setUploadingVatDoc(false)
     }
@@ -428,7 +380,7 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
 
   const handleSaveAccounts = async () => {
     if (apiUnavailable) {
-      setSnackbar({ open: true, message: 'API-ul pentru conturile fleet nu este încă disponibil pe backend.', severity: 'error' })
+      toast('API-ul pentru conturile fleet nu este încă disponibil pe backend.', 'error')
       return
     }
 
@@ -436,15 +388,11 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
     try {
       const updated = await pfaService.updatePlatformAccounts(pfaId, Object.values(accounts))
       setSettings((current) => current ? { ...current, platformAccounts: updated } : current)
-      setSnackbar({ open: true, message: 'Conturile au fost salvate.', severity: 'success' })
+      toast('Conturile au fost salvate.', 'success')
     } catch (err) {
-      setSnackbar({
-        open: true,
-        message: isAxiosError(err) && err.response?.status === 404
+      toast(isAxiosError(err) && err.response?.status === 404
           ? 'API-ul pentru conturile fleet nu este încă disponibil pe backend.'
-          : 'Conturile nu au putut fi salvate.',
-        severity: 'error',
-      })
+          : 'Conturile nu au putut fi salvate.', 'error')
     } finally {
       setSaving(false)
     }
@@ -452,7 +400,7 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
 
   const handleMarkConfigured = async (provider: Provider) => {
     if (apiUnavailable) {
-      setSnackbar({ open: true, message: 'API-ul pentru conturile fleet nu este încă disponibil pe backend.', severity: 'error' })
+      toast('API-ul pentru conturile fleet nu este încă disponibil pe backend.', 'error')
       return
     }
 
@@ -467,15 +415,11 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
         return { ...current, platformAccounts: [...filtered, updated] }
       })
       updateAccount(provider, 'Fleet', { status: updated.status })
-      setSnackbar({ open: true, message: `${provider} Fleet a fost marcat configurat.`, severity: 'success' })
+      toast(`${provider} Fleet a fost marcat configurat.`, 'success')
     } catch (err) {
-      setSnackbar({
-        open: true,
-        message: isAxiosError(err) && err.response?.status === 404
+      toast(isAxiosError(err) && err.response?.status === 404
           ? 'API-ul pentru conturile fleet nu este încă disponibil pe backend.'
-          : 'Statusul contului fleet nu a putut fi actualizat.',
-        severity: 'error',
-      })
+          : 'Statusul contului fleet nu a putut fi actualizat.', 'error')
     } finally {
       setSaving(false)
     }
@@ -492,109 +436,47 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
     return Array.from(groups.entries())
   }, [])
 
-  const renderNav = (inDrawer = false) => (
-    <Stack spacing={0.5} sx={{ p: inDrawer ? 1.5 : 0 }}>
+  const renderNav = (inSheet = false) => (
+    <nav className={cx('p-fsnav', inSheet && 'p-fsnav--sheet')} aria-label="Secțiuni profil fiscal">
       {navGroups.map(([group, items]) => (
-        <Box key={group} sx={{ mb: 1.5 }}>
-          <Typography
-            variant="caption"
-            sx={{
-              px: 1.5,
-              py: 0.75,
-              display: 'block',
-              color: TOKENS.textSubtle,
-              fontWeight: 700,
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
-              fontSize: '0.65rem',
-            }}
-          >
-            {group}
-          </Typography>
+        <div key={group} className="p-fsnav__group">
+          <span className="p-fsnav__label">{group}</span>
           {items.map((item) => {
             const active = section === item.id
+            const IconCmp = item.icon
             return (
-              <Box
+              <button
                 key={item.id}
-                component="button"
                 type="button"
                 onClick={() => selectSection(item.id)}
-                sx={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1.25,
-                  px: 1.5,
-                  py: 1.1,
-                  border: 'none',
-                  borderRadius: `${TOKENS.radius.sm}px`,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  bgcolor: active ? alpha(TOKENS.primary, 0.1) : 'transparent',
-                  color: active ? TOKENS.primaryStrong : TOKENS.ink,
-                  transition: `all ${TOKENS.duration} ${TOKENS.easing}`,
-                  '&:hover': {
-                    bgcolor: active ? alpha(TOKENS.primary, 0.12) : alpha(TOKENS.ink, 0.04),
-                  },
-                  '&:focus-visible': {
-                    outline: `2px solid ${TOKENS.primary}`,
-                    outlineOffset: 2,
-                  },
-                }}
+                className={cx('p-fsnav__item', active && 'is-active')}
+                aria-current={active ? 'page' : undefined}
               >
-                <Box sx={{ opacity: active ? 1 : 0.55, display: 'flex' }}>{item.icon}</Box>
-                <Typography variant="body2" sx={{ fontWeight: active ? 700 : 550, flex: 1 }}>
-                  {item.label}
-                </Typography>
-                {active && <ChevronRightRoundedIcon sx={{ fontSize: 18, opacity: 0.7 }} />}
-              </Box>
+                <IconCmp aria-hidden />
+                <span>{item.label}</span>
+                {active && <LuChevronRight aria-hidden className="p-fsnav__chev" />}
+              </button>
             )
           })}
-        </Box>
+        </div>
       ))}
-    </Stack>
+    </nav>
   )
 
   // Panoul e doar pentru admin și contabil: titlul ajunge, explicațiile secțiunilor nu mai apar.
-  const renderDetailHeader = (title: string) => (
-    <Box sx={{ mb: 3, maxWidth: 560 }}>
-      <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-0.025em', textWrap: 'balance' }}>
-        {title}
-      </Typography>
-    </Box>
-  )
+  const renderDetailHeader = (title: string) => <h3 className="p-fsdetail__title">{title}</h3>
 
   const renderFormStack = (children: ReactNode, onSave?: () => void, saveLabel = 'Salvează modificările') => (
-    <Box sx={{ maxWidth: 480 }}>
-      <Stack spacing={2}>{children}</Stack>
+    <div className="p-fsform">
+      <div className="p-stack" style={{ gap: 14 }}>{children}</div>
       {editable && onSave && (
-        <Box
-          sx={{
-            mt: 3,
-            pt: 2,
-            borderTop: `1px solid ${alpha(TOKENS.ink, 0.06)}`,
-            display: 'flex',
-            gap: 1.5,
-          }}
-        >
-          <Button
-            variant="contained"
-            onClick={onSave}
-            disabled={saving || apiUnavailable}
-            sx={{
-              fontWeight: 700,
-              boxShadow: 'none',
-              px: 3,
-              transition: `transform ${TOKENS.duration} ${TOKENS.easing}`,
-              '&:hover': { boxShadow: TOKENS.shadow.glow },
-              '&:active': { transform: 'scale(0.98)' },
-            }}
-          >
+        <div className="p-fsform__save">
+          <Button variant="primary" onClick={onSave} disabled={saving || apiUnavailable} loading={saving}>
             {saving ? 'Se salvează…' : saveLabel}
           </Button>
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   )
 
   const renderAccountBlock = (provider: Provider, kind: AccountKind) => {
@@ -603,41 +485,43 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
     const draft = accounts[key]
 
     return (
-      <Box
-        key={key}
-        sx={{
-          py: 2,
-          borderBottom: `1px solid ${alpha(TOKENS.ink, 0.06)}`,
-          '&:last-of-type': { borderBottom: 'none', pb: 0 },
-        }}
-      >
-        <Typography sx={{ fontWeight: 750, mb: 1.5, fontSize: '0.92rem' }}>
+      <div key={key} className="p-fsaccount">
+        <h4 className="p-fsaccount__title">
           {provider} {kind}
-        </Typography>
+        </h4>
         {editable ? (
-          <Stack spacing={1.5}>
-            <TextField size="small" fullWidth label="Email" value={draft?.email ?? ''} onChange={(e) => updateAccount(provider, kind, { email: e.target.value })} sx={inputSx} />
-            <TextField size="small" fullWidth label="Nr telefon" value={draft?.phone ?? ''} onChange={(e) => updateAccount(provider, kind, { phone: e.target.value })} sx={inputSx} />
-            <TextField size="small" fullWidth label="Nume Prenume" value={draft?.fullName ?? ''} onChange={(e) => updateAccount(provider, kind, { fullName: e.target.value })} sx={inputSx} />
+          <div className="p-stack" style={{ gap: 12 }}>
+            <Field label="Email" htmlFor={`${key}-email`}>
+              <Input id={`${key}-email`} value={draft?.email ?? ''} onChange={(e) => updateAccount(provider, kind, { email: e.target.value })} />
+            </Field>
+            <Field label="Nr telefon" htmlFor={`${key}-phone`}>
+              <Input id={`${key}-phone`} value={draft?.phone ?? ''} onChange={(e) => updateAccount(provider, kind, { phone: e.target.value })} />
+            </Field>
+            <Field label="Nume Prenume" htmlFor={`${key}-name`}>
+              <Input id={`${key}-name`} value={draft?.fullName ?? ''} onChange={(e) => updateAccount(provider, kind, { fullName: e.target.value })} />
+            </Field>
             {kind === 'Fleet' && (
               <>
-                <TextField select size="small" fullWidth label="Status" value={draft?.status ?? 'NotConfigured'} onChange={(e) => updateAccount(provider, kind, { status: e.target.value })} sx={inputSx}>
-                  {fleetStatusOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                </TextField>
-                <Button size="small" variant="text" onClick={() => handleMarkConfigured(provider)} disabled={saving || apiUnavailable} sx={{ alignSelf: 'flex-start', fontWeight: 700 }}>
+                <OptionSelect
+                  label="Status"
+                  value={draft?.status ?? 'NotConfigured'}
+                  options={fleetStatusOptions}
+                  onChange={(status) => updateAccount(provider, kind, { status })}
+                />
+                <Button size="sm" variant="link" className="p-selfstart" onClick={() => handleMarkConfigured(provider)} disabled={saving || apiUnavailable}>
                   Marchează configurat
                 </Button>
               </>
             )}
-          </Stack>
+          </div>
         ) : (
-          <Stack spacing={0}>
+          <div>
             <SettingRow label="Email" value={account?.email ?? '—'} />
             <SettingRow label="Nr telefon" value={account?.phone ?? '—'} />
             <SettingRow label="Nume Prenume" value={account?.fullName ?? '—'} />
-          </Stack>
+          </div>
         )}
-      </Box>
+      </div>
     )
   }
 
@@ -650,7 +534,7 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
         return (
           <>
             {renderDetailHeader('Prezentare generală')}
-            <Box sx={{ maxWidth: 640 }}>
+            <div className="p-fsoverview">
               <SettingGroup title="Profil fiscal standard">
                 {FIXED_FISCAL_FIELDS.map((field) => (
                   <SettingRow key={field.label} label={field.label} value={field.value} />
@@ -684,7 +568,7 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
                 <SettingRow label="Conturi fleet" value={settings.fleetConsent.fleetAccountsAccepted ? 'Acceptată' : 'Neacceptată'} />
                 <SettingRow label="Bolt Fleet API" value={settings.fleetConsent.boltApiAccepted ? 'Acceptat' : 'Neacceptat'} />
               </SettingGroup>
-            </Box>
+            </div>
           </>
         )
 
@@ -699,10 +583,13 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
                 ))}
                 {editable ? (
                   <>
-                    <TextField select fullWidth size="small" label="Cod special TVA" value={form.specialVatCodeStatus} onChange={(e) => setForm((f) => ({ ...f, specialVatCodeStatus: e.target.value }))} sx={inputSx}>
-                      {specialVatOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                    </TextField>
-                    <DateField fullWidth size="small" label="Data obținerii" value={form.specialVatCodeObtainedAtUtc} onChange={(specialVatCodeObtainedAtUtc) => setForm((f) => ({ ...f, specialVatCodeObtainedAtUtc }))} sx={inputSx} />
+                    <OptionSelect
+                      label="Cod special TVA"
+                      value={form.specialVatCodeStatus}
+                      options={specialVatOptions}
+                      onChange={(specialVatCodeStatus) => setForm((f) => ({ ...f, specialVatCodeStatus }))}
+                    />
+                    <DateField label="Data obținerii" value={form.specialVatCodeObtainedAtUtc} onChange={(specialVatCodeObtainedAtUtc) => setForm((f) => ({ ...f, specialVatCodeObtainedAtUtc }))} />
                     <LockedField label="Document TVA intracomunitar" value={profile.specialVatCodeDocumentId ? 'Încărcat' : 'Lipsă'} />
                   </>
                 ) : (
@@ -713,20 +600,15 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
                   </>
                 )}
                 {(clientUserId || profile.specialVatCodeDocumentId) && (
-                  <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+                  <div className="p-row p-row--wrap" style={{ gap: 8 }}>
                     {clientUserId && (
-                      <Button
-                        component="label"
-                        variant="contained"
-                        size="small"
-                        disabled={uploadingVatDoc}
-                        startIcon={uploadingVatDoc ? <CircularProgress size={14} color="inherit" /> : undefined}
-                        sx={{ fontWeight: 700, textTransform: 'none', boxShadow: 'none' }}
-                      >
+                      <label className={cx('p-btn p-btn--primary p-btn--sm', uploadingVatDoc && 'is-disabled')} aria-disabled={uploadingVatDoc}>
+                        {uploadingVatDoc && <Spinner size="sm" />}
                         {profile.specialVatCodeDocumentId ? 'Reîncarcă documentul TVA intracomunitar' : 'Încarcă documentul TVA intracomunitar'}
                         <input
                           type="file"
                           hidden
+                          disabled={uploadingVatDoc}
                           accept=".pdf,.png,.jpg,.jpeg,.webp"
                           onChange={(e) => {
                             const file = e.target.files?.[0]
@@ -734,20 +616,14 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
                             e.target.value = ''
                           }}
                         />
-                      </Button>
+                      </label>
                     )}
                     {profile.specialVatCodeDocumentId && (
-                      <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={handleOpenVatDocument}
-                        disabled={openingVatDoc}
-                        sx={{ fontWeight: 700, textTransform: 'none' }}
-                      >
+                      <Button size="sm" onClick={handleOpenVatDocument} disabled={openingVatDoc}>
                         {openingVatDoc ? 'Se deschide…' : 'Deschide documentul'}
                       </Button>
                     )}
-                  </Stack>
+                  </div>
                 )}
               </>,
               handleSaveProfile,
@@ -762,15 +638,14 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
             {renderFormStack(
               editable ? (
                 <>
-                  <TextField select fullWidth size="small" label="Uber" value={form.uberStatus} onChange={(e) => setForm((f) => ({ ...f, uberStatus: e.target.value }))} sx={inputSx}>
-                    {platformOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                  </TextField>
-                  <TextField select fullWidth size="small" label="Bolt" value={form.boltStatus} onChange={(e) => setForm((f) => ({ ...f, boltStatus: e.target.value }))} sx={inputSx}>
-                    {platformOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                  </TextField>
-                  <TextField select fullWidth size="small" label="Alte platforme" value={form.otherPlatformsStatus} onChange={(e) => setForm((f) => ({ ...f, otherPlatformsStatus: e.target.value }))} sx={inputSx}>
-                    {triOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                  </TextField>
+                  <OptionSelect label="Uber" value={form.uberStatus} options={platformOptions} onChange={(uberStatus) => setForm((f) => ({ ...f, uberStatus }))} />
+                  <OptionSelect label="Bolt" value={form.boltStatus} options={platformOptions} onChange={(boltStatus) => setForm((f) => ({ ...f, boltStatus }))} />
+                  <OptionSelect
+                    label="Alte platforme"
+                    value={form.otherPlatformsStatus}
+                    options={triOptions}
+                    onChange={(otherPlatformsStatus) => setForm((f) => ({ ...f, otherPlatformsStatus }))}
+                  />
                 </>
               ) : (
                 <>
@@ -791,12 +666,18 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
             {renderFormStack(
               editable ? (
                 <>
-                  <TextField select fullWidth size="small" label="Are venituri cash" value={form.cashRevenueStatus} onChange={(e) => setForm((f) => ({ ...f, cashRevenueStatus: e.target.value }))} sx={inputSx}>
-                    {triOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                  </TextField>
-                  <TextField select fullWidth size="small" label="Are casă de marcat" value={form.cashRegisterStatus} onChange={(e) => setForm((f) => ({ ...f, cashRegisterStatus: e.target.value }))} sx={inputSx}>
-                    {cashRegisterOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                  </TextField>
+                  <OptionSelect
+                    label="Are venituri cash"
+                    value={form.cashRevenueStatus}
+                    options={triOptions}
+                    onChange={(cashRevenueStatus) => setForm((f) => ({ ...f, cashRevenueStatus }))}
+                  />
+                  <OptionSelect
+                    label="Are casă de marcat"
+                    value={form.cashRegisterStatus}
+                    options={cashRegisterOptions}
+                    onChange={(cashRegisterStatus) => setForm((f) => ({ ...f, cashRegisterStatus }))}
+                  />
                 </>
               ) : (
                 <>
@@ -816,10 +697,20 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
             {renderFormStack(
               editable ? (
                 <>
-                  <TextField select fullWidth size="small" label="Tip utilizare auto" value={form.vehicleUsageType} onChange={(e) => setForm((f) => ({ ...f, vehicleUsageType: e.target.value }))} sx={inputSx}>
-                    {vehicleOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-                  </TextField>
-                  <TextField fullWidth size="small" label="Document justificativ auto" value={form.vehicleSupportingDocumentLabel} onChange={(e) => setForm((f) => ({ ...f, vehicleSupportingDocumentLabel: e.target.value }))} placeholder="Ex: Contract de comodat verificat" sx={inputSx} />
+                  <OptionSelect
+                    label="Tip utilizare auto"
+                    value={form.vehicleUsageType}
+                    options={vehicleOptions}
+                    onChange={(vehicleUsageType) => setForm((f) => ({ ...f, vehicleUsageType }))}
+                  />
+                  <Field label="Document justificativ auto" htmlFor="fs-vehicle-doc">
+                    <Input
+                      id="fs-vehicle-doc"
+                      value={form.vehicleSupportingDocumentLabel}
+                      onChange={(e) => setForm((f) => ({ ...f, vehicleSupportingDocumentLabel: e.target.value }))}
+                      placeholder="Ex: Contract de comodat verificat"
+                    />
+                  </Field>
                 </>
               ) : (
                 <>
@@ -854,13 +745,10 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
         return (
           <>
             {renderDetailHeader('Permisiuni Fleet')}
-            <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.sm}px`, maxWidth: 480, mb: 2 }}>
-              Conturile fleet sunt create de RIDElance și pot fi utilizate de suport și contabil.
-            </Alert>
-            <Box sx={{ maxWidth: 480 }}>
+            <div className="p-fsform">
               <SettingRow label="Permisiune conturi fleet" value={settings.fleetConsent.fleetAccountsAccepted ? 'Acceptată' : 'Neacceptată'} />
               <SettingRow label="Bolt Fleet API" value={settings.fleetConsent.boltApiAccepted ? 'Acceptat' : 'Neacceptat'} />
-            </Box>
+            </div>
           </>
         )
 
@@ -871,118 +759,56 @@ export function PfaFiscalSettingsPanel({ pfaId, editable = false, clientUserId }
 
   if (loading) {
     return (
-      <Box sx={{ py: 6, display: 'flex', justifyContent: 'center' }}>
-        <CircularProgress size={26} sx={{ color: TOKENS.primary }} />
-      </Box>
+      <div className="p-center" style={{ padding: '48px 0' }}>
+        <Spinner />
+      </div>
     )
   }
 
   if (error) {
-    return <Alert severity="error">{error}</Alert>
+    return <Note tone="neg" title={error} />
   }
 
   if (!settings) return null
 
   return (
-    <Stack spacing={2}>
-      {apiUnavailable && (
-        <Alert severity="warning" sx={{ borderRadius: `${TOKENS.radius.sm}px` }}>
-          API-ul pentru profil fiscal nu este încă disponibil pe backend. Afișez valorile implicite.
-        </Alert>
-      )}
+    <div className="p-stack" style={{ gap: 16 }}>
+      {apiUnavailable && <Note tone="warn" title="API-ul pentru profil fiscal nu este încă disponibil pe backend. Afișez valorile implicite." />}
 
-      <Box
-        sx={{
-          borderRadius: `${TOKENS.radius.lg}px`,
-          border: `1px solid ${alpha(TOKENS.ink, 0.08)}`,
-          bgcolor: TOKENS.paper,
-          overflow: 'hidden',
-          boxShadow: TOKENS.shadow.sm,
-        }}
-      >
-        {/* Locked fiscal strip — always visible */}
-        <Box
-          sx={{
-            px: { xs: 2, md: 3 },
-            py: 2,
-            bgcolor: alpha(TOKENS.primary, 0.035),
-            borderBottom: `1px solid ${alpha(TOKENS.primary, 0.12)}`,
-          }}
-        >
-          <Typography variant="caption" sx={{ color: TOKENS.textSubtle, fontWeight: 700, letterSpacing: '0.04em', display: 'block', mb: 1.25 }}>
-            Profil fiscal standard · blocat
-          </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 1.5 }}>
+      <section className="p-card p-card--flush p-fs">
+        {/* Profilul fiscal standard — mereu vizibil, blocat */}
+        <div className="p-fs__locked">
+          <span className="p-fs__lockedlabel">Profil fiscal standard · blocat</span>
+          <div className="p-fs__lockedgrid">
             {FIXED_FISCAL_FIELDS.map((field) => (
               <LockedField key={field.label} label={field.label} value={field.value} />
             ))}
-          </Box>
-        </Box>
+          </div>
+        </div>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '240px 1fr' }, minHeight: 420 }}>
-          {/* Sidebar — desktop */}
-          {!isMobile && (
-            <Box
-              sx={{
-                borderRight: `1px solid ${alpha(TOKENS.ink, 0.06)}`,
-                bgcolor: TOKENS.surfaceAlt,
-                py: 2,
-                px: 1,
-              }}
-            >
-              {renderNav()}
-            </Box>
-          )}
+        <div className="p-fs__layout">
+          {!isMobile && <aside className="p-fs__side">{renderNav()}</aside>}
 
-          {/* Detail pane */}
-          <Box sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}>
+          <div className="p-fs__detail">
             {isMobile && (
-              <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 2 }}>
-                <IconButton
-                  onClick={() => setMobileNavOpen(true)}
-                  aria-label="Deschide meniul secțiuni"
-                  sx={{
-                    border: `1px solid ${alpha(TOKENS.ink, 0.1)}`,
-                    borderRadius: `${TOKENS.radius.sm}px`,
-                  }}
-                >
-                  <MenuRoundedIcon />
-                </IconButton>
-                <Typography variant="body2" sx={{ fontWeight: 700, color: TOKENS.textMuted }}>
+              <div className="p-row" style={{ gap: 8, marginBottom: 16 }}>
+                <IconButton icon={LuMenu} label="Deschide meniul secțiuni" outline onClick={() => setMobileNavOpen(true)} />
+                <span className="p-small" style={{ fontWeight: 600, color: 'var(--ink-2)' }}>
                   {activeNav?.label ?? 'Secțiune'}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             )}
 
-            {!editable && section !== 'overview' && (
-              <Typography variant="caption" sx={{ display: 'block', color: TOKENS.textSubtle, mb: 2, fontWeight: 600 }}>
-                Mod doar citire
-              </Typography>
-            )}
+            {!editable && section !== 'overview' && <span className="p-fs__readonly">Mod doar citire</span>}
 
             {renderDetail()}
-          </Box>
-        </Box>
-      </Box>
+          </div>
+        </div>
+      </section>
 
-      <Drawer
-        anchor="left"
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        slotProps={{
-          paper: { sx: { width: 280, bgcolor: TOKENS.surfaceAlt } },
-        }}
-      >
-        <Box sx={{ p: 2, borderBottom: `1px solid ${alpha(TOKENS.ink, 0.06)}` }}>
-          <Typography sx={{ fontWeight: 800 }}>Profil fiscal</Typography>
-          <Typography variant="caption" sx={{ color: TOKENS.textMuted }}>Alege secțiunea</Typography>
-        </Box>
+      <Sheet open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} side="left" width={280} title="Profil fiscal">
         {renderNav(true)}
-      </Drawer>
-
-      <Snackbar open={snackbar.open} autoHideDuration={3500} onClose={() => setSnackbar((s) => ({ ...s, open: false }))}>
-        <Alert severity={snackbar.severity} sx={{ borderRadius: 2, fontWeight: 700 }}>{snackbar.message}</Alert>
-      </Snackbar>
-    </Stack>
+      </Sheet>
+    </div>
   )
 }

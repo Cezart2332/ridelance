@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Box, Button, Divider, Stack, TextField, Typography } from '@mui/material'
+
+import { Button, Textarea } from '../../../../components/dashboard/pfa-ui'
 
 import { pfaService } from '../../../../services/pfa.service'
 import { formatDateTime, formatPeriod } from '../../format'
@@ -37,46 +38,40 @@ export function ClientHistorySection({ pfaId, year, month, refreshKey }: { pfaId
   }
 
   return (
-    <Stack spacing={3}>
-      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.2fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
+    <div className="ac-stack ac-stack--lg">
+      <div className="ac-twocol">
         <Card title={`Note interne · ${formatPeriod(period)}`}>
-          <Stack spacing={2}>
-            <TextField
-              multiline
-              minRows={2}
-              placeholder="Notă vizibilă doar contabililor"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <Button
-              variant="contained"
-              sx={{ alignSelf: 'flex-start' }}
-              disabled={!draft.trim()}
-              onClick={() =>
-                void act(
-                  async () => {
-                    await pfaService.createInternalNote(pfaId, year, month, draft.trim())
-                    setDraft('')
-                  },
-                  'Nota a fost adăugată.',
-                  'Adăugarea notei a eșuat.',
-                )
-              }
-            >
-              Adaugă notă
-            </Button>
+          <div className="ac-stack">
+            <Textarea className="ac-textarea" rows={2} placeholder="Notă vizibilă doar contabililor" value={draft} onChange={(event) => setDraft(event.target.value)} />
+            <div>
+              <Button
+                variant="primary"
+                disabled={!draft.trim()}
+                onClick={() =>
+                  void act(
+                    async () => {
+                      await pfaService.createInternalNote(pfaId, year, month, draft.trim())
+                      setDraft('')
+                    },
+                    'Nota a fost adăugată.',
+                    'Adăugarea notei a eșuat.',
+                  )
+                }
+              >
+                Adaugă notă
+              </Button>
+            </div>
             {!notes && <LoadingBlock />}
             {notes?.length === 0 && <EmptyText>Nicio notă în această lună.</EmptyText>}
             {notes?.map((note) => (
-              <Box key={note.id}>
-                <Divider sx={{ mb: 1.5 }} />
+              <div key={note.id} className="ac-note">
                 {editing?.id === note.id ? (
-                  <Stack spacing={1}>
-                    <TextField multiline minRows={2} value={editing.content} onChange={(event) => setEditing({ id: note.id, content: event.target.value })} />
-                    <Stack direction="row" sx={{ gap: 1 }}>
+                  <div className="ac-stack ac-stack--sm">
+                    <Textarea className="ac-textarea" rows={2} value={editing.content} onChange={(event) => setEditing({ id: note.id, content: event.target.value })} />
+                    <div className="ac-row">
                       <Button
-                        size="small"
-                        variant="contained"
+                        size="sm"
+                        variant="primary"
                         disabled={!editing.content.trim()}
                         onClick={() =>
                           void act(
@@ -91,72 +86,65 @@ export function ClientHistorySection({ pfaId, year, month, refreshKey }: { pfaId
                       >
                         Salvează
                       </Button>
-                      <Button size="small" onClick={() => setEditing(null)}>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
                         Anulează
                       </Button>
-                    </Stack>
-                  </Stack>
+                    </div>
+                  </div>
                 ) : (
-                  <Stack spacing={0.5}>
-                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                      {note.content}
-                    </Typography>
-                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-                      <Typography variant="caption" color="text.secondary">
+                  <div className="ac-stack ac-stack--sm" style={{ gap: 4 }}>
+                    <p className="ac-note__text">{note.content}</p>
+                    <div className="ac-row ac-row--between">
+                      <span className="ac-caption">
                         {note.createdByUserName} · {formatDateTime(note.createdAtUtc)}
-                      </Typography>
-                      <Stack direction="row">
-                        <Button size="small" onClick={() => setEditing({ id: note.id, content: note.content })}>
+                      </span>
+                      <div className="ac-row" style={{ gap: 0 }}>
+                        <Button size="sm" variant="ghost" onClick={() => setEditing({ id: note.id, content: note.content })}>
                           Editează
                         </Button>
                         <Button
-                          size="small"
-                          color="error"
+                          size="sm"
+                          variant="ghost"
+                          className="ac-neg"
                           onClick={() => void act(() => pfaService.deleteInternalNote(note.id), 'Nota a fost ștearsă.', 'Ștergerea notei a eșuat.')}
                         >
                           Șterge
                         </Button>
-                      </Stack>
-                    </Stack>
-                  </Stack>
+                      </div>
+                    </div>
+                  </div>
                 )}
-              </Box>
+              </div>
             ))}
-          </Stack>
+          </div>
         </Card>
 
         <Card title="Activitate client">
           {!activity && <LoadingBlock />}
           {activity?.length === 0 && <EmptyText>Nicio activitate.</EmptyText>}
-          <Stack spacing={1.5} sx={{ maxHeight: 480, overflowY: 'auto' }}>
+          <div className="ac-feed">
             {activity?.map((log) => (
-              <Stack key={log.id} spacing={0.25} sx={{ pl: 1.5, borderLeft: 2, borderColor: log.activityType === 'MonthProcessed' ? 'success.main' : 'primary.main' }}>
-                <Typography variant="body2">{log.description}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {formatDateTime(log.createdAtUtc)}
-                </Typography>
-              </Stack>
+              <div key={log.id} className={`ac-feed__item${log.activityType === 'MonthProcessed' ? ' ac-feed__item--pos' : ''}`}>
+                <p>{log.description}</p>
+                <span className="ac-caption">{formatDateTime(log.createdAtUtc)}</span>
+              </div>
             ))}
-          </Stack>
+          </div>
         </Card>
-      </Box>
+      </div>
 
-      <Stack spacing={1.5}>
-        <Typography variant="subtitle2" component="h2">
-          Modificări contabile
-        </Typography>
+      <div className="ac-stack" style={{ gap: 12 }}>
+        <h2 className="ac-subtitle">Modificări contabile</h2>
         <AuditTab pfaId={pfaId} />
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Panel sx={{ px: 2.5, py: 2 }}>
-      <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, mb: 1.5 }}>
-        {title}
-      </Typography>
+    <Panel style={{ padding: '16px 20px' }}>
+      <h2 className="ac-cardtitle ac-cardtitle--mb">{title}</h2>
       {children}
     </Panel>
   )

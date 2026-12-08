@@ -1,4 +1,4 @@
-import type { SvgIconComponent } from '@mui/icons-material'
+import type { IconType } from 'react-icons'
 
 import type { OwnerType } from './ownerType'
 
@@ -24,10 +24,10 @@ export type NavLeaf = {
 }
 
 export type NavEntry =
-  | ({ kind: 'link'; icon: SvgIconComponent } & NavLeaf)
-  | { kind: 'group'; id: string; label: string; icon: SvgIconComponent; children: NavLeaf[] }
+  | ({ kind: 'link'; icon: IconType } & NavLeaf)
+  | { kind: 'group'; id: string; label: string; icon: IconType; children: NavLeaf[] }
   | { kind: 'separator'; id: string }
-  | { kind: 'action'; id: string; label: string; icon: SvgIconComponent }
+  | { kind: 'action'; id: string; label: string; icon: IconType }
 
 export type NavGroupEntry = Extract<NavEntry, { kind: 'group' }>
 export type NavLinkEntry = Extract<NavEntry, { kind: 'link' }>
@@ -39,7 +39,7 @@ export type NavLinkEntry = Extract<NavEntry, { kind: 'link' }>
 export type MobileTab = {
   path: string
   label: string
-  icon: SvgIconComponent
+  icon: IconType
   /**
    * Tab-ul rămâne aprins pe toate paginile de sub acest prefix. „Documente” deschide documentele
    * personale, dar e tot tab-ul activ și pe documentele PFA sau ale mașinii.
@@ -66,7 +66,7 @@ export interface DashboardNavConfig {
   /** Destinațiile directe din bara de jos de pe mobil. Restul intră sub „Meniu". */
   mobileTabs: readonly MobileTab[]
   /** Iconița fiecărei pagini în meniul de pe mobil. Paginile fără iconiță o iau pe a categoriei. */
-  leafIcons?: Record<string, SvgIconComponent>
+  leafIcons?: Record<string, IconType>
   /**
    * Itemi de navigație randați în subsol, sub lista principală și deasupra blocului de
    * identitate. Spec §2.1 cere ca Setările să iasă din listă fără să devină un buton
@@ -177,7 +177,7 @@ export interface QuickAction {
   id: string
   label: string
   hint: string
-  icon: SvgIconComponent
+  icon: IconType
   /** Acțiunea principală a dashboardului, marcată în meniu. */
   primary?: boolean
   to: (pathname: string) => string
@@ -187,7 +187,7 @@ export interface QuickAction {
 export interface QuickActionsMenu {
   title: string
   subtitle: string
-  icon: SvgIconComponent
+  icon: IconType
   items: readonly QuickAction[]
 }
 

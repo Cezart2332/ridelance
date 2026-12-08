@@ -1,19 +1,6 @@
 import { useState, type MouseEvent } from 'react'
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  ListSubheader,
-  Menu,
-  MenuItem,
-  Stack,
-  Typography,
-} from '@mui/material'
+
+import { Button, Check, Dialog, MenuItem, Note, Popover } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { BankClassification, RegisterExceptionItem, RegisterExceptionKind, RegisterExceptions } from '../../api/types'
@@ -53,62 +40,61 @@ function ExceptionRow({
   }
 
   return (
-    <Stack sx={{ py: 1.25, gap: 0.75 }}>
-      <Stack direction="row" sx={{ gap: 2, alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <Typography variant="body2" sx={{ minWidth: 84, fontVariantNumeric: 'tabular-nums' }}>
-          {formatDate(item.date)}
-        </Typography>
-        <Typography variant="body2" sx={{ minWidth: 96, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: item.amount > 0 ? 'success.main' : 'text.primary' }}>
+    <div className="ac-exc">
+      <div className="ac-exc__main">
+        <span className="ac-exc__date">{formatDate(item.date)}</span>
+        <span className={`ac-exc__amt${item.amount > 0 ? ' ac-exc__amt--in' : ''}`}>
           {item.amount > 0 ? '+' : '−'}
           {formatAmount(Math.abs(item.amount))}
-        </Typography>
-        <Typography variant="body2" sx={{ flex: 1, minWidth: 160, wordBreak: 'break-word' }}>
-          {item.bankDetails}
-        </Typography>
-      </Stack>
-      <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap', pl: { sm: '196px' } }}>
+        </span>
+        <span className="ac-exc__details">{item.bankDetails}</span>
+      </div>
+      <div className="ac-exc__actions">
         {kind !== 'UNRECONCILED_PAYOUT' && kind !== 'MISSING_DOCUMENT' && (
-          <Typography variant="body2" color={item.proposal ? 'text.primary' : 'text.secondary'} sx={{ mr: 1 }}>
+          <span className={item.proposal ? 'ac-text' : 'ac-text ac-muted'} style={{ marginRight: 8 }}>
             {item.proposal ? `Propunere: ${item.proposal.label}` : 'Fără propunere'}
-          </Typography>
+          </span>
         )}
         {item.proposal && (
-          <Button size="small" variant="contained" disabled={busy} onClick={() => onClassify(item, item.proposal!.classification, false)}>
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => onClassify(item, item.proposal!.classification, false)}>
             Confirmă
           </Button>
         )}
         {item.proposal && item.canApplyToSimilar && (
-          <Button size="small" variant="outlined" disabled={busy} onClick={() => onClassify(item, item.proposal!.classification, true)}>
+          <Button size="sm" disabled={busy} onClick={() => onClassify(item, item.proposal!.classification, true)}>
             Aplică la toate similare
           </Button>
         )}
         {item.options.length > 0 && (
-          <Button size="small" variant={item.proposal ? 'text' : 'outlined'} disabled={busy} onClick={open}>
+          <Button size="sm" variant={item.proposal ? 'ghost' : 'secondary'} disabled={busy} onClick={open}>
             {item.proposal ? 'Schimbă' : 'Clasifică'}
           </Button>
         )}
         {kind === 'MISSING_DOCUMENT' && (
-          <Button size="small" variant="contained" disabled={busy} onClick={() => onDocument(item)}>
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => onDocument(item)}>
             Asociază document
           </Button>
         )}
-      </Stack>
-      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+      </div>
+      <Popover anchor={anchor} onClose={() => setAnchor(null)} align="start" width={280} label="Clasificare">
         {item.canApplyToSimilar && (
-          <MenuItem dense onClick={() => setSimilar((value) => !value)}>
-            <Checkbox size="small" checked={similar} sx={{ p: 0, mr: 1 }} />
-            Aplică la toate similare
-          </MenuItem>
+          <>
+            <div className="ac-menucheck">
+              <Check checked={similar} onChange={setSimilar}>
+                Aplică la toate similare
+              </Check>
+            </div>
+            <hr className="p-menu-sep" />
+          </>
         )}
-        {item.canApplyToSimilar && <Divider />}
-        <ListSubheader sx={{ lineHeight: '32px' }}>Clasificare</ListSubheader>
+        <div className="ac-menulabel">Clasificare</div>
         {item.options.map((option) => (
           <MenuItem key={option.classification} onClick={() => choose(option.classification)}>
             {option.label}
           </MenuItem>
         ))}
-      </Menu>
-    </Stack>
+      </Popover>
+    </div>
   )
 }
 
@@ -151,40 +137,36 @@ export function RegisterExceptionsDialog({
     )
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{data ? `RJIP ${year}: ${data.total} de rezolvat` : `RJIP ${year}`}</DialogTitle>
-      <DialogContent dividers>
-        <Alert severity="info" sx={{ mb: 2 }}>Clasifici aceleași tranzacții din „Încasări și plăți”. Încadrarea stabilește ce reprezintă banii și efectul în REF; pentru dată, sumă, categorie sau document folosește „Modifică”. Pentru TVA nerecuperabil achitat, folosește „Asociază D301” la plata bancară.</Alert>
+    <Dialog open={open} onClose={onClose} title={data ? `RJIP ${year}: ${data.total} de rezolvat` : `RJIP ${year}`} width={900} footer={<Button onClick={onClose}>Închide</Button>}>
+      <div className="ac-stack">
+        <Note tone="accent">
+          Clasifici aceleași tranzacții din „Încasări și plăți”. Încadrarea stabilește ce reprezintă banii și efectul în REF; pentru dată, sumă, categorie sau document folosește „Modifică”. Pentru TVA nerecuperabil achitat, folosește „Asociază D301” la plata bancară.
+        </Note>
         {exceptions.error && <ErrorBlock message={exceptions.error} onRetry={exceptions.reload} />}
         {!data && !exceptions.error && <LoadingBlock />}
         {data && data.total === 0 && <EmptyText>Nimic de rezolvat.</EmptyText>}
-        {data && readOnly && data.total > 0 && <Alert severity="info">Dosar inactiv: doar consultare.</Alert>}
+        {data && readOnly && data.total > 0 && <Note tone="accent">Dosar inactiv: doar consultare.</Note>}
         {data?.groups.map((group) => (
-          <Stack key={group.kind} component="section" aria-label={group.label} sx={{ mb: 2 }}>
-            <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+          <section key={group.kind} aria-label={group.label} className="ac-group">
+            <h3>
               {group.label} ({group.items.length})
-            </Typography>
-            <Stack divider={<Divider flexItem />}>
-              {group.items.map((item) => (
-                <ExceptionRow
-                  key={item.ledgerEntryId}
-                  item={readOnly ? { ...item, proposal: item.proposal, options: [], canApplyToSimilar: false } : item}
-                  kind={group.kind}
-                  busy={busy !== null || readOnly}
-                  onClassify={classify}
-                  onDocument={() => {
-                    onClose()
-                    nav.openPfa(pfaId, 'banca')
-                  }}
-                />
-              ))}
-            </Stack>
-          </Stack>
+            </h3>
+            {group.items.map((item) => (
+              <ExceptionRow
+                key={item.ledgerEntryId}
+                item={readOnly ? { ...item, proposal: item.proposal, options: [], canApplyToSimilar: false } : item}
+                kind={group.kind}
+                busy={busy !== null || readOnly}
+                onClassify={classify}
+                onDocument={() => {
+                  onClose()
+                  nav.openPfa(pfaId, 'banca')
+                }}
+              />
+            ))}
+          </section>
         ))}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Închide</Button>
-      </DialogActions>
+      </div>
     </Dialog>
   )
 }

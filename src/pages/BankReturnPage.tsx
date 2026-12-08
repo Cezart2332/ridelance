@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import { LuCircleCheck } from 'react-icons/lu'
 
 import { bankService } from '../services/bank.service'
-import { TOKENS } from '../constants/tokens'
+import { Button, Spinner } from '../components/dashboard/pfa-ui'
 
 /**
  * Unde aterizează utilizatorul după ce autorizează la bancă.
@@ -39,50 +38,20 @@ export default function BankReturnPage() {
   }, [])
 
   return (
-    <Stack
-      spacing={2.5}
-      sx={{
-        minHeight: '100vh',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 3,
-        textAlign: 'center',
-        backgroundColor: TOKENS.surface,
-      }}
-    >
-      {done ? (
-        <Box sx={{ color: '#10b981' }}>
-          <CheckCircleRoundedIcon sx={{ fontSize: 56 }} />
-        </Box>
-      ) : (
-        <CircularProgress sx={{ color: TOKENS.primary }} />
-      )}
+    <div className="s-sign s-sign--center">
+      <div className="s-sign__done s-sign__done--bank">
+        {done ? <LuCircleCheck aria-hidden /> : <Spinner size="lg" />}
 
-      <Typography sx={{ fontSize: '1.25rem', fontWeight: 800, color: TOKENS.ink }}>
-        {done ? 'Gata, am primit confirmarea' : 'Verificăm confirmarea băncii…'}
-      </Typography>
+        <h1>{done ? 'Gata, am primit confirmarea' : 'Verificăm confirmarea băncii…'}</h1>
 
-      <Typography sx={{ color: TOKENS.textMuted, maxWidth: 420 }}>
-        {done
-          ? 'Poți închide fila asta și continua în RIDElance — fereastra din care ai plecat se actualizează singură.'
-          : 'Durează câteva secunde.'}
-      </Typography>
+        <p>
+          {done
+            ? 'Poți închide fila asta și continua în RIDElance — fereastra din care ai plecat se actualizează singură.'
+            : 'Durează câteva secunde.'}
+        </p>
 
-      {done && (
-        <Button
-          onClick={() => window.close()}
-          variant="outlined"
-          sx={{
-            borderRadius: `${TOKENS.radius.full}px`,
-            textTransform: 'none',
-            fontWeight: 700,
-            color: TOKENS.ink,
-            borderColor: TOKENS.borderHover,
-          }}
-        >
-          Închide fila
-        </Button>
-      )}
-    </Stack>
+        {done && <Button onClick={() => window.close()}>Închide fila</Button>}
+      </div>
+    </div>
   )
 }

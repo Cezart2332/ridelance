@@ -1,6 +1,7 @@
-import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
-import { Divider, IconButton, Menu, MenuItem, Tooltip } from '@mui/material'
 import { useState, type ReactNode } from 'react'
+import { LuEllipsis } from 'react-icons/lu'
+
+import { IconButton, Popover } from '../dashboard/pfa-ui'
 
 export interface ActionMenuItem {
   key: string
@@ -18,54 +19,35 @@ export interface ActionMenuItem {
  * Dropdown-ul „⋯". Ține acțiunile secundare în afara ecranului până sunt cerute, ca pe rând să
  * rămână un singur lucru de citit.
  */
-export function ActionMenu({
-  items,
-  label = 'Mai multe acțiuni',
-  size = 'small',
-}: {
-  items: ActionMenuItem[]
-  label?: string
-  size?: 'small' | 'medium'
-}) {
+export function ActionMenu({ items, label = 'Mai multe acțiuni' }: { items: ActionMenuItem[]; label?: string; size?: 'small' | 'medium' }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   if (items.length === 0) return null
 
   return (
     <>
-      <Tooltip title={label}>
-        <IconButton
-          size={size}
-          aria-label={label}
-          onClick={(e) => setAnchor(e.currentTarget)}
-          sx={{ color: 'text.secondary' }}
-        >
-          <MoreHorizRoundedIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Menu
-        open={anchor !== null}
-        anchorEl={anchor}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        {items.flatMap((item) => [
-          ...(item.dividerBefore ? [<Divider key={`${item.key}-divider`} />] : []),
-          <MenuItem
-            key={item.key}
-            disabled={item.disabled}
-            onClick={() => {
-              setAnchor(null)
-              item.onClick()
-            }}
-            sx={item.destructive ? { color: 'error.main' } : undefined}
-          >
-            {item.label}
-          </MenuItem>,
-        ])}
-      </Menu>
+      <IconButton icon={LuEllipsis} label={label} title={label} size="sm" onClick={(e) => setAnchor(anchor ? null : e.currentTarget)} />
+      <Popover anchor={anchor} onClose={() => setAnchor(null)} label={label}>
+        {items.map((item) => (
+          <div key={item.key}>
+            {item.dividerBefore && <hr className="p-menu-sep" />}
+            <button
+              type="button"
+              role="menuitem"
+              className="p-menu-item"
+              disabled={item.disabled}
+              style={item.destructive ? { color: 'var(--neg)' } : undefined}
+              onClick={() => {
+                setAnchor(null)
+                item.onClick()
+              }}
+            >
+              {item.icon}
+              <span style={{ minWidth: 0 }}>{item.label}</span>
+            </button>
+          </div>
+        ))}
+      </Popover>
     </>
   )
 }

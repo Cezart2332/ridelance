@@ -1,4 +1,3 @@
-import { Alert, Snackbar, Stack } from '@mui/material'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -12,6 +11,7 @@ import { useMotionTokens } from '../motion'
 import { useMicroSteps } from '../useMicroSteps'
 import { useOnboarding } from '../useOnboarding'
 import { useOnboardingSupport } from '../supportContext'
+import { FloatingNotice } from '../shell/FloatingNotice'
 import { BlockedStateCard } from './BlockedStateCard'
 import { AutoAdvanceFooter } from './AutoAdvanceFooter'
 import { AcknowledgeAnswerDialog } from './AcknowledgeAnswerDialog'
@@ -446,7 +446,7 @@ export function OnboardingRunner() {
           exit={{ opacity: 0, y: -8 }}
           transition={stepMotion}
         >
-          <Stack
+          <div
             onKeyDown={handleKeyDown}
             // Faza de bubble, nu capture: în capture, React re-randa câmpul cu valoarea veche înainte ca
             // `onChange`-ul lui să apuce să citească tasta — și litera dispărea. Aici update-ul e în
@@ -469,14 +469,14 @@ export function OnboardingRunner() {
                 subtitle={def.subtitle}
                 footer={footer()}
               >
-                <Stack spacing={2.5}>
+                <div className="o-stack" style={{ gap: 20 }}>
                   {def.slotBeforeBody && def.slot && <MicroStepSlotContent slot={def.slot} context={context} />}
                   {body()}
                   {def.slot && !def.slotBeforeBody && <MicroStepSlotContent slot={def.slot} context={context} />}
-                </Stack>
+                </div>
               </OnboardingCard>
             )}
-          </Stack>
+          </div>
         </motion.div>
       </AnimatePresence>
 
@@ -499,16 +499,9 @@ export function OnboardingRunner() {
         onContactSupport={support.openChat}
       />
 
-      <Snackbar
-        open={error !== null}
-        autoHideDuration={6000}
-        onClose={() => setError(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="error" onClose={() => setError(null)}>
-          {error ?? ''}
-        </Alert>
-      </Snackbar>
+      <FloatingNotice open={error !== null} tone="neg" onClose={() => setError(null)}>
+        {error ?? ''}
+      </FloatingNotice>
     </>
   )
 }

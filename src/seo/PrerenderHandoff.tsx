@@ -15,7 +15,7 @@ import { useEffect } from 'react'
  */
 
 /** Tot ce are `#root` de încărcat înainte să poată înlocui copia: indicatoare și schelete. */
-const LOADING = '#root main [role="progressbar"], #root main .MuiSkeleton-root'
+const LOADING = '#root main [role="progressbar"], #root main .p-skel'
 
 /** Dacă pagina vie nu se liniștește (o cerere agățată), copia nu rămâne pe ecran la nesfârșit. */
 const MAX_WAIT_MS = 6000

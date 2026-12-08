@@ -1,17 +1,11 @@
-import { Box, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
+import { LuCar } from 'react-icons/lu'
 
-import { DASHBOARD_TOKENS } from '../dashboardTheme'
 import { Amount } from '../ui'
 import type { CarDraft } from './wizardModel'
 
 /**
- * Cum va arăta anunțul în marketplace, actualizat în timp ce se completează formularul.
- *
- * Nu e decor: prețul, titlul și fotografia principală sunt tot ce vede cineva care derulează
- * lista, iar diferența dintre „Tesla Model 3" și „Tesla Model 3 Dual Motor, 2021" se observă
- * abia când o vezi în cardul real.
+ * Cum va arăta anunțul în marketplace, actualizat în timp ce se completează formularul. Prețul,
+ * titlul și fotografia principală sunt tot ce vede cineva care derulează lista.
  */
 interface ListingPreviewProps {
   draft: CarDraft
@@ -26,101 +20,40 @@ export function ListingPreview({ draft, coverUrl, photoCount }: ListingPreviewPr
   const price = Number(draft.pricePerWeek)
 
   return (
-    <Box
-      sx={{
-        borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-        bgcolor: DASHBOARD_TOKENS.paper,
-        boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        overflow: 'hidden',
-      }}
-    >
-      <Box
-        sx={{
-          aspectRatio: '4 / 3',
-          bgcolor: alpha(DASHBOARD_TOKENS.ink, 0.04),
-          display: 'grid',
-          placeItems: 'center',
-          position: 'relative',
-        }}
-      >
+    <div className="p-lpreview">
+      <div className="p-lpreview__cover">
         {coverUrl ? (
-          <Box
-            component="img"
-            src={coverUrl}
-            alt=""
-            sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
+          <img src={coverUrl} alt="" />
         ) : (
-          <Stack spacing={0.8} sx={{ alignItems: 'center' }}>
-            <DirectionsCarFilledRoundedIcon sx={{ fontSize: 40, color: DASHBOARD_TOKENS.textSubtle }} />
-            <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textSubtle }}>
-              Fotografia principală
-            </Typography>
-          </Stack>
+          <span className="p-lpreview__empty">
+            <LuCar aria-hidden />
+            Fotografia principală
+          </span>
         )}
+        {photoCount > 1 && <span className="p-lpreview__count">{photoCount} poze</span>}
+      </div>
 
-        {photoCount > 1 && (
-          <Box
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              right: 10,
-              px: 1,
-              py: 0.3,
-              borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-              bgcolor: alpha(DASHBOARD_TOKENS.paper, 0.92),
-              fontSize: '0.7rem',
-              fontWeight: 700,
-              color: DASHBOARD_TOKENS.ink,
-            }}
-          >
-            {photoCount} poze
-          </Box>
-        )}
-      </Box>
-
-      <Stack spacing={0.8} sx={{ p: 2 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: '1rem', color: DASHBOARD_TOKENS.ink }}>
+      <div className="p-lpreview__body">
+        <strong className="p-lpreview__title">
           {title || 'Marcă și model'}
           {draft.year ? `, ${draft.year}` : ''}
-        </Typography>
-
-        <Typography sx={{ fontSize: '0.82rem', color: DASHBOARD_TOKENS.textMuted }}>
-          {meta.length > 0 ? meta.join(' · ') : 'Detaliile apar pe măsură ce le completezi'}
-        </Typography>
-
-        <Stack direction="row" spacing={0.8} sx={{ alignItems: 'baseline', pt: 0.5 }}>
+        </strong>
+        {meta.length > 0 && <span className="p-lpreview__meta">{meta.join(' · ')}</span>}
+        <div>
           {Number.isFinite(price) && price > 0 ? (
             <Amount value={price} unit="lei/săpt." size="card" decimals={0} />
           ) : (
-            <Typography sx={{ fontSize: '1.1rem', fontWeight: 900, color: DASHBOARD_TOKENS.textSubtle }}>
-              — lei/săpt.
-            </Typography>
+            <span className="p-lpreview__noprice">— lei/săpt.</span>
           )}
-        </Stack>
-
+        </div>
         {draft.badges.length > 0 && (
-          <Stack direction="row" spacing={0.6} useFlexGap sx={{ flexWrap: 'wrap', pt: 0.5 }}>
+          <div className="p-lpreview__badges">
             {draft.badges.map((badge) => (
-              <Box
-                key={badge}
-                sx={{
-                  px: 1,
-                  py: 0.25,
-                  borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                  border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: DASHBOARD_TOKENS.textMuted,
-                }}
-              >
-                {badge}
-              </Box>
+              <span key={badge}>{badge}</span>
             ))}
-          </Stack>
+          </div>
         )}
-      </Stack>
-    </Box>
+      </div>
+    </div>
   )
 }

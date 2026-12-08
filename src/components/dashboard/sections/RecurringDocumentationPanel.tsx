@@ -1,21 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  IconButton,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import UploadRoundedIcon from '@mui/icons-material/UploadRounded'
-import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded'
+import { LuCircleCheck, LuCircleX, LuDownload, LuExternalLink, LuUpload } from 'react-icons/lu'
 
 import {
   RECURRING_DOCUMENTATION_ITEMS,
@@ -23,7 +7,7 @@ import {
   recurringItemUsesExpenseUpload,
 } from '../../../constants/recurringDocumentationItems'
 import { documentService, type DocumentSummary } from '../../../services/document.service'
-import { documentStatusColors, documentStatusLabel, normalizeDocumentStatus } from '../../../utils/documentStatus'
+import { documentStatusLabel, normalizeDocumentStatus } from '../../../utils/documentStatus'
 import {
   accountingMonthKey,
   formatAccountingDeadline,
@@ -34,8 +18,10 @@ import {
 } from '../../../utils/accountingPeriod'
 import { notificationService } from '../../../services/notification.service'
 import { NOTIFICATIONS_CHANGED } from '../../notifications/useNotifications'
-import { DASHBOARD_TOKENS } from '../dashboardTheme'
+import { Badge, Button, Card, IconButton, Loading, Note, Spinner, cx, type Tone } from '../pfa-ui'
 import { openDocument } from '../../common/documentViewerBus'
+
+const STATUS_TONE: Record<string, Tone> = { verified: 'accent', rejected: 'neg', pending: 'neutral' }
 
 type RecurringDocumentationPanelProps = {
   year?: number
@@ -195,60 +181,32 @@ export function RecurringDocumentationPanel({
   const deadlineLabel = formatAccountingDeadline(target)
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2.5, md: 3 },
-        borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-        boxShadow: DASHBOARD_TOKENS.shadow.sm,
-      }}
+    <Card
+      className="p-recdocs"
+      title={isContabil ? `Încărcate de client · ${monthLabel}` : `Documentație lunară — ${monthLabel}`}
     >
-      <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: isContabil ? 2 : 0 }}>
-        {isContabil ? `Încărcate de client · ${monthLabel}` : `Documentație lunară — ${monthLabel}`}
-      </Typography>
       {!isContabil && (
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
-          sx={{ mt: 0.7, mb: 2, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
-        >
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>
+        <div className="p-recdocs__intro">
+          <span className="p-muted">
             {`Încarcă bonurile fiscale pentru ${formatAccountingMonth(target)} până pe ${deadlineLabel}.`}
-          </Typography>
+          </span>
           {confirmedMonths !== null &&
             (monthConfirmed ? (
-              <Chip
-                icon={<CheckCircleRoundedIcon sx={{ fontSize: 16 }} />}
-                label="Luna e completă"
-                size="small"
-                sx={{
-                  fontWeight: 700,
-                  color: DASHBOARD_TOKENS.stateActive,
-                  bgcolor: alpha(DASHBOARD_TOKENS.stateActive, 0.1),
-                  '& .MuiChip-icon': { color: DASHBOARD_TOKENS.stateActive },
-                }}
-              />
+              <Badge tone="pos" icon={LuCircleCheck}>
+                Luna e completă
+              </Badge>
             ) : (
-              <Button
-                size="small"
-                variant="outlined"
-                disabled={confirming}
-                onClick={() => void confirmMonth()}
-                sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}
-              >
+              <Button size="sm" disabled={confirming} loading={confirming} onClick={() => void confirmMonth()}>
                 Nu am bonuri de încărcat
               </Button>
             ))}
-        </Stack>
+        </div>
       )}
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-          <CircularProgress size={28} sx={{ color: DASHBOARD_TOKENS.primary }} />
-        </Box>
+        <Loading />
       ) : (
-        <Stack spacing={1.2}>
+        <div className="p-recdocs__list">
           {RECURRING_DOCUMENTATION_ITEMS.map((item) => {
             if (recurringItemUsesExpenseUpload(item)) {
               const expenseDocs = documents.filter(
@@ -256,220 +214,137 @@ export function RecurringDocumentationPanel({
                   d.category === 'Cheltuiala' && isUploadedInAccountingMonth(d.uploadedAtUtc, target),
               )
               const fulfilled = expenseDocs.length > 0
-              const statusStyle = fulfilled
-                ? documentStatusColors('Verified')
-                : { color: DASHBOARD_TOKENS.textMuted, bg: alpha(DASHBOARD_TOKENS.ink, 0.06) }
 
               return (
-                <Paper
-                  key={item.id}
-                  elevation={0}
-                  sx={{
-                    p: 1.5,
-                    borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                    border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                    bgcolor: DASHBOARD_TOKENS.surface,
-                  }}
-                >
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 700, color: DASHBOARD_TOKENS.ink, fontSize: '0.9rem' }}>
-                        {item.label}
-                      </Typography>
-                      <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted, mt: 0.3 }}>
+                <div key={item.id} className="p-recdoc">
+                  <div className="p-recdoc__head">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="p-recdoc__title">{item.label}</div>
+                      <div className="p-recdoc__meta">
                         {fulfilled
                           ? `${expenseDocs.length} factură/facturi pentru luna aceasta — secțiunea Cheltuieli`
                           : 'Adaugă facturile în secțiunea Cheltuieli deductibile'}
-                      </Typography>
-                    </Box>
-                    <Chip
-                      label={fulfilled ? `${expenseDocs.length} încărcate` : 'Lipsă'}
-                      size="small"
-                      sx={{
-                        fontWeight: 700,
-                        fontSize: '0.72rem',
-                        color: statusStyle.color,
-                        bgcolor: statusStyle.bg,
-                        borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                      }}
-                    />
-                  </Stack>
-                </Paper>
+                      </div>
+                    </div>
+                    <Badge tone={fulfilled ? 'accent' : 'neutral'}>
+                      {fulfilled ? `${expenseDocs.length} încărcate` : 'Lipsă'}
+                    </Badge>
+                  </div>
+                </div>
               )
             }
 
             const doc = docsByCategory.get(item.category)
             const status = doc ? normalizeDocumentStatus(doc.status) : null
-            const statusStyle = doc
-              ? documentStatusColors(doc.status)
-              : { color: DASHBOARD_TOKENS.textMuted, bg: alpha(DASHBOARD_TOKENS.ink, 0.06) }
             // Deconturi (TVA intracomunitar, taxă nerezident) are uploaded by the
             // accountant; everything else is uploaded by the client.
             const uploadedByContabil = recurringItemUploadedByContabil(item)
             const canUpload = uploadedByContabil ? isContabil : !isContabil
+            const uploading = uploadingCategory === item.category
 
             return (
-              <Paper
-                key={item.id}
-                elevation={0}
-                sx={{
-                  p: 1.5,
-                  borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                  border: `1px solid ${status === 'verified' ? alpha(DASHBOARD_TOKENS.stateActive, 0.22) : DASHBOARD_TOKENS.border}`,
-                  bgcolor: DASHBOARD_TOKENS.surface,
-                }}
-              >
-                <Stack spacing={1}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-                    <Typography sx={{ fontWeight: 700, color: DASHBOARD_TOKENS.ink, fontSize: '0.9rem' }}>
-                      {item.label}
-                    </Typography>
-                    <Chip
-                      label={doc ? documentStatusLabel(doc.status) : 'Lipsă'}
-                      size="small"
-                      sx={{
-                        fontWeight: 700,
-                        fontSize: '0.72rem',
-                        color: statusStyle.color,
-                        bgcolor: statusStyle.bg,
-                        borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                      }}
-                    />
-                  </Stack>
+              <div key={item.id} className={cx('p-recdoc', status === 'verified' && 'is-verified')}>
+                <div className="p-recdoc__head">
+                  <div className="p-recdoc__title">{item.label}</div>
+                  <Badge tone={status ? (STATUS_TONE[status] ?? 'neutral') : 'neutral'}>
+                    {doc ? documentStatusLabel(doc.status) : 'Lipsă'}
+                  </Badge>
+                </div>
+
+                {doc && (
+                  <div className="p-recdoc__meta p-ellipsis">
+                    {doc.originalFileName} · {new Date(doc.uploadedAtUtc).toLocaleDateString('ro-RO')}
+                  </div>
+                )}
+
+                {uploadedByContabil && !isContabil && !doc && (
+                  <div className="p-recdoc__meta">Acest decont este întocmit și încărcat lunar de contabilul tău.</div>
+                )}
+
+                <div className="p-recdoc__actions">
+                  {canUpload && (
+                    <label className={cx('p-btn p-btn--primary p-btn--sm', uploading && 'is-disabled')}>
+                      {uploading ? <Spinner size="sm" /> : <LuUpload aria-hidden />}
+                      {doc ? 'Reîncarcă' : 'Încarcă'}
+                      <input
+                        type="file"
+                        hidden
+                        disabled={uploading}
+                        accept=".pdf,.png,.jpg,.jpeg,.webp"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) void handleUpload(item.category, file, item.label)
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                  )}
 
                   {doc && (
-                    <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }} noWrap>
-                      {doc.originalFileName} ·{' '}
-                      {new Date(doc.uploadedAtUtc).toLocaleDateString('ro-RO')}
-                    </Typography>
-                  )}
-
-                  {uploadedByContabil && !isContabil && !doc && (
-                    <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
-                      Acest decont este întocmit și încărcat lunar de contabilul tău.
-                    </Typography>
-                  )}
-
-                  <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-                    {canUpload && (
+                    <>
                       <Button
-                        variant="contained"
-                        component="label"
-                        size="small"
-                        disabled={uploadingCategory === item.category}
-                        startIcon={
-                          uploadingCategory === item.category ? (
-                            <CircularProgress size={16} color="inherit" />
-                          ) : (
-                            <UploadRoundedIcon sx={{ fontSize: 18 }} />
-                          )
-                        }
-                        sx={{
-                          textTransform: 'none',
-                          fontWeight: 700,
-                          borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                          bgcolor: DASHBOARD_TOKENS.primary,
-                          boxShadow: 'none',
-                          '&:hover': { bgcolor: DASHBOARD_TOKENS.primaryStrong },
+                        size="sm"
+                        variant="ink"
+                        icon={LuExternalLink}
+                        loading={openingId === doc.id}
+                        disabled={openingId === doc.id}
+                        onClick={() => {
+                          setOpeningId(doc.id)
+                          try {
+                            openDocument(doc.id, doc.originalFileName)
+                          } finally {
+                            setOpeningId(null)
+                          }
                         }}
                       >
-                        {doc ? 'Reîncarcă' : 'Încarcă'}
-                        <input
-                          type="file"
-                          hidden
-                          accept=".pdf,.png,.jpg,.jpeg,.webp"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0]
-                            if (file) void handleUpload(item.category, file, item.label)
-                            e.target.value = ''
-                          }}
-                        />
+                        Deschide
                       </Button>
-                    )}
-
-                    {doc && (
-                      <>
-                        <Button
-                          size="small"
-                          variant="contained"
-                          onClick={async () => {
-                            setOpeningId(doc.id)
-                            try {
-                              openDocument(doc.id, doc.originalFileName)
-                            } finally {
-                              setOpeningId(null)
-                            }
-                          }}
-                          disabled={openingId === doc.id}
-                          startIcon={
-                            openingId === doc.id ? (
-                              <CircularProgress size={14} color="inherit" />
-                            ) : (
-                              <OpenInNewRoundedIcon sx={{ fontSize: 18 }} />
-                            )
-                          }
-                          sx={{
-                            textTransform: 'none',
-                            borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                            boxShadow: 'none',
-                          }}
-                        >
-                          Deschide
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => handleDownload(doc)}
-                          disabled={downloadingId === doc.id}
-                          startIcon={
-                            downloadingId === doc.id ? (
-                              <CircularProgress size={14} />
-                            ) : (
-                              <FileDownloadRoundedIcon sx={{ fontSize: 18 }} />
-                            )
-                          }
-                          sx={{ textTransform: 'none', borderRadius: `${DASHBOARD_TOKENS.radius.full}px` }}
-                        >
-                          Descarcă
-                        </Button>
-                        {isContabil && normalizeDocumentStatus(doc.status) === 'pending' && (
-                          <>
-                            <IconButton
-                              size="small"
-                              onClick={() => handleStatus(doc.id, 'Verified')}
-                              disabled={statusUpdatingId === doc.id}
-                              sx={{ color: DASHBOARD_TOKENS.stateActive }}
-                              title="Aprobă"
-                            >
-                              <CheckCircleRoundedIcon fontSize="small" />
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              onClick={() => handleStatus(doc.id, 'Rejected')}
-                              disabled={statusUpdatingId === doc.id}
-                              sx={{ color: DASHBOARD_TOKENS.stateError }}
-                              title="Respinge"
-                            >
-                              <CancelRoundedIcon fontSize="small" />
-                            </IconButton>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </Stack>
-                </Stack>
-              </Paper>
+                      <Button
+                        size="sm"
+                        icon={LuDownload}
+                        loading={downloadingId === doc.id}
+                        disabled={downloadingId === doc.id}
+                        onClick={() => void handleDownload(doc)}
+                      >
+                        Descarcă
+                      </Button>
+                      {isContabil && status === 'pending' && (
+                        <>
+                          <IconButton
+                            className="p-recdoc__ok"
+                            icon={LuCircleCheck}
+                            label="Aprobă"
+                            title="Aprobă"
+                            disabled={statusUpdatingId === doc.id}
+                            onClick={() => void handleStatus(doc.id, 'Verified')}
+                          />
+                          <IconButton
+                            className="p-recdoc__no"
+                            icon={LuCircleX}
+                            label="Respinge"
+                            title="Respinge"
+                            disabled={statusUpdatingId === doc.id}
+                            onClick={() => void handleStatus(doc.id, 'Rejected')}
+                          />
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
             )
           })}
-        </Stack>
+        </div>
       )}
 
       {!loading && !isContabil && (
-        <Alert severity="info" sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontSize: '0.85rem' }}>
-          Documentele marcate „Verificat” au fost validate de contabil. La începutul fiecărei luni primești o
-          notificare pentru a reîncărca documentația.
-        </Alert>
+        <div style={{ marginTop: 16 }}>
+          <Note>
+            Documentele marcate „Verificat” au fost validate de contabil. La începutul fiecărei luni primești o
+            notificare pentru a reîncărca documentația.
+          </Note>
+        </div>
       )}
-    </Paper>
+    </Card>
   )
 }

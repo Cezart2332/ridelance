@@ -1,7 +1,5 @@
-import { Box, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 
-import { TOKENS } from './onboardingTheme'
 import { UploadField } from './UploadField'
 import { MAX_UPLOAD_MB } from '../../utils/uploadValidation'
 
@@ -78,29 +76,17 @@ export function TwoSidedUpload({
   const pdfCoversBothSides = front !== null && isPdf(front)
 
   return (
-    <Stack spacing={1.5}>
-      <Stack spacing={0.5}>
-        {hint && (
-          <Typography sx={{ fontSize: '0.9rem', fontWeight: 600, color: TOKENS.ink }}>
-            {hint}
-          </Typography>
-        )}
-        <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted }}>
+    <div className="o-stack" style={{ gap: 12 }}>
+      <div className="o-twohead">
+        {hint && <p className="o-twohead__hint">{hint}</p>}
+        <p className="o-small">
           {label} are date pe ambele fețe: încarcă-le separat, câte una în fiecare casetă. Dacă ai
           deja un PDF cu ambele fețe, pune-l în prima casetă și e de ajuns.
-        </Typography>
-        <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted }}>
-          JPG, PNG sau PDF · maximum {MAX_UPLOAD_MB} MB
-        </Typography>
-      </Stack>
+        </p>
+        <p className="o-tiny">JPG, PNG sau PDF · maximum {MAX_UPLOAD_MB} MB</p>
+      </div>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 1.5,
-          gridTemplateColumns: { xs: '1fr', sm: pdfCoversBothSides ? '1fr' : '1fr 1fr' },
-        }}
-      >
+      <div className={`o-two${pdfCoversBothSides ? '' : ' o-two--pair'}`}>
         <UploadField
           label={pdfCoversBothSides ? 'PDF cu ambele fețe' : 'Față'}
           files={front ? [front] : []}
@@ -118,15 +104,14 @@ export function TwoSidedUpload({
             disabled={disabled}
           />
         )}
-      </Box>
+      </div>
 
       {/* Starea documentului, în cuvinte: altfel nu se vede de ce încă nu s-a întâmplat nimic. */}
       {!pdfCoversBothSides && (front === null) !== (back === null) && (
-        <Typography role="status" aria-live="polite" sx={{ fontSize: '0.82rem', color: TOKENS.pending }}>
-          Mai lipsește {front === null ? 'fața' : 'versoul'}. Încărcarea pornește singură când ai
-          ambele.
-        </Typography>
+        <p role="status" aria-live="polite" className="o-warnline">
+          Mai lipsește {front === null ? 'fața' : 'versoul'}. Încărcarea pornește singură când ai ambele.
+        </p>
       )}
-    </Stack>
+    </div>
   )
 }

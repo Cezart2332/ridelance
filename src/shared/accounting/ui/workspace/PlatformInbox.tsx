@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import { Autocomplete, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
+import { LuFileUp } from 'react-icons/lu'
+
+import { Button, Combobox, Dialog } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { ClientWorkspaceRow, Period, PlatformInboxItem, PlatformInboxResult, PlatformInboxStatus } from '../../api/types'
@@ -8,7 +9,7 @@ import { formatPeriod } from '../../format'
 import { useAction } from '../notify'
 import { errorMessage } from '../useApi'
 import { MonthSelect, Panel, SectionTitle, StatusPill } from './parts'
-import { HAIRLINE, INK, type Cell } from './status'
+import type { Cell } from './status'
 
 const STATUS_CELL: Record<PlatformInboxStatus, Cell> = {
   MATCHING: { tone: 'blue', label: 'Se caută clientul' },
@@ -85,68 +86,54 @@ export function UploadDocumentsDialog({
   }
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-      <DialogTitle>Încarcă documente</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <MonthSelect value={period} current={current} onChange={setPeriod} />
-          <ButtonBase
-            onClick={() => input.current?.click()}
-            onDragOver={(event) => {
-              event.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={drop}
-            disabled={busy}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1,
-              py: 4,
-              borderRadius: '12px',
-              border: '1.5px dashed',
-              borderColor: dragging ? 'var(--rl-fg)' : 'var(--rl-border-strong)',
-              bgcolor: dragging ? 'var(--rl-hover)' : 'var(--rl-card-alt)',
-              color: INK,
-              fontFamily: 'inherit',
-            }}
-          >
-            <UploadFileRoundedIcon />
-            <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{busy ? 'Se încarcă…' : 'Alege sau trage fișierele PDF'}</Typography>
-          </ButtonBase>
-          <input
-            ref={input}
-            type="file"
-            accept="application/pdf,.pdf"
-            multiple
-            hidden
-            aria-label="Fișiere PDF"
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])]
-              event.target.value = ''
-              void upload(files)
-            }}
-          />
-          {error && <Typography sx={{ color: 'var(--rl-red-text)', fontSize: 14 }}>{error}</Typography>}
-          {results.length > 0 && (
-            <Stack divider={<Box sx={{ borderTop: `1px solid ${HAIRLINE}` }} />}>
-              {results.map((result, index) => (
-                <Stack key={`${result.itemId ?? result.fileName}-${index}`} sx={{ py: 1.25, gap: 0.5 }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
-                    <Typography sx={{ fontWeight: 600, fontSize: 14, overflowWrap: 'anywhere' }}>{result.fileName}</Typography>
-                    <StatusPill cell={resultCell(result)} />
-                  </Stack>
-                  {result.status !== 'ASSIGNED' && <Typography sx={{ fontSize: 13, color: 'var(--rl-text-muted)' }}>{withoutStatus(result.message)}</Typography>}
-                </Stack>
-              ))}
-            </Stack>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={close}>Închide</Button>
-      </DialogActions>
+    <Dialog open={open} onClose={close} title="Încarcă documente" width={600} footer={<Button onClick={close}>Închide</Button>}>
+      <div className="ac-stack">
+        <MonthSelect value={period} current={current} onChange={setPeriod} />
+        <button
+          type="button"
+          className={`ac-drop${dragging ? ' is-drag' : ''}`}
+          onClick={() => input.current?.click()}
+          onDragOver={(event) => {
+            event.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={drop}
+          disabled={busy}
+        >
+          <LuFileUp aria-hidden />
+          {busy ? 'Se încarcă…' : 'Alege sau trage fișierele PDF'}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          hidden
+          aria-label="Fișiere PDF"
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])]
+            event.target.value = ''
+            void upload(files)
+          }}
+        />
+        {error && <p className="ac-text ac-neg">{error}</p>}
+        {results.length > 0 && (
+          <div className="ac-results">
+            {results.map((result, index) => (
+              <div key={`${result.itemId ?? result.fileName}-${index}`}>
+                <div className="ac-row ac-row--between" style={{ flexWrap: 'nowrap', gap: 12 }}>
+                  <span className="ac-name" style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                    {result.fileName}
+                  </span>
+                  <StatusPill cell={resultCell(result)} />
+                </div>
+                {result.status !== 'ASSIGNED' && <span className="ac-muted" style={{ fontSize: 13 }}>{withoutStatus(result.message)}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </Dialog>
   )
 }
@@ -164,33 +151,43 @@ function InboxRow({
   onAssign: (pfaId: string) => void
   onDismiss: () => void
 }) {
+  const [query, setQuery] = useState('')
+  const label = (client: ClientWorkspaceRow) => (client.cui ? `${client.name} · ${client.cui}` : client.name)
+  const needle = query.trim().toLowerCase()
+  const matches = needle ? clients.filter((client) => label(client).toLowerCase().includes(needle)) : clients
+
   return (
-    <Stack direction={{ xs: 'column', md: 'row' }} sx={{ px: 2.5, py: 1.5, gap: 1.5, alignItems: { md: 'center' } }}>
-      <Stack sx={{ flex: 1, minWidth: 0, gap: 0.5 }}>
-        <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 14, overflowWrap: 'anywhere' }}>{item.fileName}</Typography>
-          <Typography sx={{ fontSize: 13, color: 'var(--rl-text-muted)' }}>{formatPeriod(item.period)}</Typography>
+    <div className="ac-inbox">
+      <div className="ac-inbox__main">
+        <div className="ac-row" style={{ gap: 10 }}>
+          <span className="ac-name" style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+            {item.fileName}
+          </span>
+          <span className="ac-muted" style={{ fontSize: 13 }}>
+            {formatPeriod(item.period)}
+          </span>
           <StatusPill cell={STATUS_CELL[item.status]} />
-        </Stack>
-        {item.reason && <Typography sx={{ fontSize: 13, color: 'var(--rl-text-muted)' }}>{withoutStatus(item.reason)}</Typography>}
-      </Stack>
+        </div>
+        {item.reason && <span className="ac-muted" style={{ fontSize: 13 }}>{withoutStatus(item.reason)}</span>}
+      </div>
       {item.status !== 'MATCHING' && (
-        <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-          <Autocomplete
-            options={clients}
-            getOptionLabel={(client) => (client.cui ? `${client.name} · ${client.cui}` : client.name)}
-            onChange={(_, client) => client && onAssign(client.pfaId)}
+        <div className="ac-inbox__assign">
+          <Combobox
+            value={query}
+            onInputChange={setQuery}
+            options={matches}
+            getLabel={label}
+            onPick={(client) => onAssign(client.pfaId)}
             disabled={busy}
-            size="small"
-            sx={{ width: { xs: '100%', md: 260 } }}
-            renderInput={(params) => <TextField {...params} placeholder="Alocă la client" />}
+            placeholder="Alocă la client"
+            aria-label="Alocă la client"
           />
-          <Button color="inherit" disabled={busy} onClick={onDismiss}>
+          <Button variant="ghost" disabled={busy} onClick={onDismiss}>
             Respinge
           </Button>
-        </Stack>
+        </div>
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -219,23 +216,19 @@ export function UnassignedDocuments({
 
   return (
     <Panel>
-      <Box sx={{ px: 2.5, pt: 2, pb: 1 }}>
+      <div style={{ padding: '16px 20px 8px' }}>
         <SectionTitle tone={review > 0 ? 'red' : 'blue'} title="Documente nealocate" count={items.length} />
-      </Box>
-      <Stack divider={<Box sx={{ borderTop: `1px solid ${HAIRLINE}` }} />}>
-        {items.map((item) => (
-          <InboxRow
-            key={item.id}
-            item={item}
-            clients={clients}
-            busy={busy === item.id}
-            onAssign={(pfaId) =>
-              void run(item.id, () => accountingApi.platformInbox.assign(item.id, pfaId), 'Document alocat.').then((ok) => ok && onChanged())
-            }
-            onDismiss={() => void run(item.id, () => accountingApi.platformInbox.dismiss(item.id), 'Document respins.').then((ok) => ok && onChanged())}
-          />
-        ))}
-      </Stack>
+      </div>
+      {items.map((item) => (
+        <InboxRow
+          key={item.id}
+          item={item}
+          clients={clients}
+          busy={busy === item.id}
+          onAssign={(pfaId) => void run(item.id, () => accountingApi.platformInbox.assign(item.id, pfaId), 'Document alocat.').then((ok) => ok && onChanged())}
+          onDismiss={() => void run(item.id, () => accountingApi.platformInbox.dismiss(item.id), 'Document respins.').then((ok) => ok && onChanged())}
+        />
+      ))}
     </Panel>
   )
 }

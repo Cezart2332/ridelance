@@ -1,16 +1,10 @@
 import { Suspense } from 'react'
-import { ToggleButton, ToggleButtonGroup } from '@mui/material'
-import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded'
-import BugReportRoundedIcon from '@mui/icons-material/BugReportRounded'
-import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded'
-import CloudSyncRoundedIcon from '@mui/icons-material/CloudSyncRounded'
-import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded'
-import RuleRoundedIcon from '@mui/icons-material/RuleRounded'
-import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded'
+import { LuBadgeCheck, LuBug, LuCloudCog, LuFileText, LuListChecks, LuScale, LuWallet } from 'react-icons/lu'
 import { useSearchParams } from 'react-router-dom'
 
 import { PanelLayout, type PanelNavItem } from '../../../components/panel/PanelLayout'
 import { PanelThemeProvider } from '../../../components/panel/PanelThemeProvider'
+import { Segmented } from '../../../components/dashboard/pfa-ui'
 import type { AccountingRole } from '../api/types'
 import AccountingArea, { type AccountingView } from '../ui/AccountingArea'
 import type { AccountingTabs } from '../ui/navigation'
@@ -23,12 +17,12 @@ const TABS: Record<AccountingRole, Required<AccountingTabs>> = {
 }
 
 const VIEWS: [keyof AccountingTabs, AccountingView, string, PanelNavItem['icon']][] = [
-  ['today', 'today', 'Rezumat', <ChecklistRoundedIcon key="today" />],
-  ['pfa', 'clients', 'Clienți PFA', <AccountBalanceWalletRoundedIcon key="pfa" />],
-  ['declarations', 'declarations', 'Declarații', <DescriptionRoundedIcon key="declarations" />],
-  ['vat', 'vat', 'Cod TVA', <VerifiedRoundedIcon key="vat" />],
-  ['anaf', 'anaf', 'ANAF', <CloudSyncRoundedIcon key="anaf" />],
-  ['rules', 'rules', 'Reguli fiscale', <RuleRoundedIcon key="rules" />],
+  ['today', 'today', 'Rezumat', <LuListChecks key="today" />],
+  ['pfa', 'clients', 'Clienți PFA', <LuWallet key="pfa" />],
+  ['declarations', 'declarations', 'Declarații', <LuFileText key="declarations" />],
+  ['vat', 'vat', 'Cod TVA', <LuBadgeCheck key="vat" />],
+  ['anaf', 'anaf', 'ANAF', <LuCloudCog key="anaf" />],
+  ['rules', 'rules', 'Reguli fiscale', <LuScale key="rules" />],
 ]
 
 /**
@@ -53,7 +47,7 @@ export default function AccountingDevShell() {
 
   const navItems: PanelNavItem[] = [
     ...VIEWS.filter(([key]) => role === 'Admin' || key !== 'anaf').map(([key, , label, icon]) => ({ id: tabs[key], label, group: 'Contabilitate', icon })),
-    { id: 'fixtures', label: 'Fixtures', group: 'Dev', icon: <BugReportRoundedIcon /> },
+    { id: 'fixtures', label: 'Fixtures', group: 'Dev', icon: <LuBug /> },
   ]
 
   return (
@@ -67,16 +61,15 @@ export default function AccountingDevShell() {
         userName={role}
         userRole="mock"
         actions={
-          <ToggleButtonGroup
-            size="small"
-            exclusive
+          <Segmented
+            label="Rol"
             value={role}
-            onChange={(_, value: AccountingRole | null) => value && open(entry ? TABS[value][entry[0]] : null, value)}
-            sx={{ '& .MuiToggleButton-root': { height: 30, px: 1.25, fontSize: 12, textTransform: 'none' } }}
-          >
-            <ToggleButton value="Admin">Admin</ToggleButton>
-            <ToggleButton value="Contabil">Contabil</ToggleButton>
-          </ToggleButtonGroup>
+            onChange={(value) => open(entry ? TABS[value][entry[0]] : null, value)}
+            options={[
+              { value: 'Admin' as AccountingRole, label: 'Admin' },
+              { value: 'Contabil' as AccountingRole, label: 'Contabil' },
+            ]}
+          />
         }
       >
         {view ? (

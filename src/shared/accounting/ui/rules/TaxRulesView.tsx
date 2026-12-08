@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Alert, Button, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
+
+import { Button, Note, Tabs } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import {
@@ -17,6 +18,7 @@ import {
 import { formatDate, formatRate } from '../../format'
 import { DEDUCTIBILITY_TYPE_LABEL } from '../../statusLabels'
 import { StatusBadge } from '../../../../components/admin'
+import { TextInput } from '../components'
 import { useAccountingNav } from '../navigation'
 import { errorMessage } from '../useApi'
 import { RuleTable, type RuleField } from './RuleTable'
@@ -40,7 +42,7 @@ function CertificateStatus({ validTo, now }: { validTo: string | null; now: numb
   const days = Math.ceil((new Date(`${validTo}T00:00:00`).getTime() - now) / 864e5)
   if (days < 0) return <StatusBadge label={`Expirat la ${formatDate(validTo)}`} tone="error" />
   if (days < 60) return <StatusBadge label={`Expiră în ${days} ${days === 1 ? 'zi' : 'zile'}`} tone="warning" />
-  return <Typography variant="body2">până la {formatDate(validTo)}</Typography>
+  return <span>până la {formatDate(validTo)}</span>
 }
 
 const validityFields = <T extends { id: string }>(): RuleField<T>[] => [
@@ -80,26 +82,24 @@ function ExchangeRateLookup() {
   }
 
   return (
-    <Paper sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Typography variant="h2">Curs valutar</Typography>
-        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
-          <TextField label="Monedă" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
+    <section className="ac-card">
+      <div className="ac-stack">
+        <h2 className="ac-title">Curs valutar</h2>
+        <div className="ac-inlineform">
+          <TextInput label="Monedă" value={currency} onChange={(value) => setCurrency(value.toUpperCase())} />
           <DateField label="Data" value={date} onChange={(value) => setDate(value)} />
-          <Button variant="outlined" onClick={lookup}>
-            Caută
-          </Button>
-        </Stack>
-        {result?.error && <Alert severity="error">{result.error}</Alert>}
+          <Button onClick={lookup}>Caută</Button>
+        </div>
+        {result?.error && <Note tone="neg">{result.error}</Note>}
         {result && !result.error && (
-          <Typography variant="body2">
+          <p className="ac-text">
             {result.rate
               ? `1 ${result.rate.currency} = ${result.rate.rate} lei la ${formatDate(result.rate.date)} (${result.rate.source})`
               : `Niciun curs ${currency} până la ${formatDate(date)}.`}
-          </Typography>
+          </p>
         )}
-      </Stack>
-    </Paper>
+      </div>
+    </section>
   )
 }
 
@@ -128,16 +128,10 @@ export function TaxRulesView() {
   ]
 
   return (
-    <Stack spacing={3}>
-      <Typography variant="h1">Reguli fiscale</Typography>
+    <div className="ac-stack ac-stack--lg">
+      <h1 className="ac-pagetitle">Reguli fiscale</h1>
 
-      <Paper sx={{ px: 1 }}>
-        <Tabs value={section} onChange={(_, value: Section) => setSection(value)} variant="scrollable" allowScrollButtonsMobile>
-          {SECTIONS.map((item) => (
-            <Tab key={item} value={item} label={SECTION_LABEL[item]} />
-          ))}
-        </Tabs>
-      </Paper>
+      <Tabs label="Secțiuni reguli" value={section} onChange={(value: Section) => setSection(value)} items={SECTIONS.map((item) => ({ value: item, label: SECTION_LABEL[item] }))} />
 
       {section === 'furnizori' && (
         <RuleTable<SupplierTaxProfile>
@@ -152,17 +146,11 @@ export function TaxRulesView() {
               label: 'Furnizor',
               render: (item) => (
                 <>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {item.supplierName}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <span className="ac-name">{item.supplierName}</span>
+                  <span className="ac-caption">
                     {item.country} · {item.vatId}
-                  </Typography>
-                  {item.note && (
-                    <Typography variant="caption" color="warning.main" component="div">
-                      {item.note}
-                    </Typography>
-                  )}
+                  </span>
+                  {item.note && <span className="ac-caption ac-warn">{item.note}</span>}
                 </>
               ),
             },
@@ -170,10 +158,10 @@ export function TaxRulesView() {
             {
               label: 'Cotă D100',
               render: (item) => (
-                <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-                  <Typography variant="body2">{formatRate(item.d100Rate)}</Typography>
+                <div className="ac-stack" style={{ gap: 4, alignItems: 'flex-start' }}>
+                  <span>{formatRate(item.d100Rate)}</span>
                   {!item.d100RateConfirmed && <StatusBadge label="Neconfirmată" tone="warning" />}
-                </Stack>
+                </div>
               ),
             },
             { label: 'Certificat de rezidență', render: (item) => <CertificateStatus validTo={item.residenceCertValidTo} now={now} /> },
@@ -209,10 +197,10 @@ export function TaxRulesView() {
             {
               label: 'Stare',
               render: (item) => (
-                <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
+                <div className="ac-row" style={{ gap: 4 }}>
                   <StatusBadge label={item.enabled ? 'Activă' : 'Dezactivată'} tone={item.enabled ? 'success' : 'neutral'} />
                   {item.pendingConfirmation && <StatusBadge label="DE CONFIRMAT" tone="warning" />}
-                </Stack>
+                </div>
               ),
             },
           ]}
@@ -267,6 +255,6 @@ export function TaxRulesView() {
       )}
 
       {section === 'curs' && <ExchangeRateLookup />}
-    </Stack>
+    </div>
   )
 }

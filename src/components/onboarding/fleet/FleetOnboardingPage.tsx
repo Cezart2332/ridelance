@@ -1,22 +1,6 @@
 import { STRIPE_PUBLIC_KEY } from '../../../lib/runtimeConfig'
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  CircularProgress,
-  FormControlLabel,
-  Link,
-  MenuItem,
-  Stack,
-  TextField,
-  ThemeProvider,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
 import { loadStripe } from '@stripe/stripe-js'
 import {
   EmbeddedCheckout,
@@ -41,8 +25,7 @@ import { ROUTES } from '../../../constants/routes'
 import { AutoContinue } from '../AutoContinue'
 import { OnboardingCard } from '../micro/OnboardingCard'
 import type { MicroStepIcon } from '../microStepTypes'
-import { onboardingMuiTheme } from '../onboardingMuiTheme'
-import { TOKENS } from '../onboardingTheme'
+import { Button, Check, Field, Input, Note, Select, Spinner, useMediaQuery } from '../../dashboard/pfa-ui'
 import { OnboardingChrome } from '../shell/OnboardingChrome'
 import { StepIntroCard } from '../shell/StepIntroCard'
 import type { StepView } from '../stepModel'
@@ -79,9 +62,8 @@ const money = (bani: number) =>
 export default function FleetOnboardingPage() {
   const role = useAppSelector((s) => s.auth.role)
   const navigate = useNavigate()
-  const theme = useTheme()
   // Aceeași ruptură ca la PFA: sub 900px rail-ul devine bara mobilă de pași.
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
+  const isMobile = useMediaQuery('(max-width: 899.95px)')
   const [params] = useSearchParams()
   const [state, setState] = useState<FleetState | null>(null)
   const [step, setStep] = useState(0)
@@ -181,111 +163,85 @@ export default function FleetOnboardingPage() {
   }
 
   return (
-    <ThemeProvider theme={onboardingMuiTheme}>
-      <OnboardingChrome
-        steps={stepViews}
-        activeKey={def?.key ?? null}
-        onSelectStep={goToStep}
-        stepPosition={defIndex + 1}
-        stepTotal={FLEET_STEPS.length}
-        stepLabel={def?.label ?? null}
-        canGoBack={canGoBack}
-        onBack={goBack}
-        onLogout={handleLogout}
-        brandCaption="Onboarding SRL"
-        isMobile={isMobile}
-      >
-        {error && (
-          <Alert severity="error" sx={{ mb: 2, maxWidth: 720, mx: 'auto' }}>
+    <OnboardingChrome
+      steps={stepViews}
+      activeKey={def?.key ?? null}
+      onSelectStep={goToStep}
+      stepPosition={defIndex + 1}
+      stepTotal={FLEET_STEPS.length}
+      stepLabel={def?.label ?? null}
+      canGoBack={canGoBack}
+      onBack={goBack}
+      onLogout={handleLogout}
+      brandCaption="Onboarding SRL"
+      isMobile={isMobile}
+    >
+      {error && (
+        <div className="o-fleeterr">
+          <Note
+            tone="neg"
+            actions={
+              !state ? (
+                <Button size="sm" onClick={() => window.location.reload()}>
+                  Reîncearcă
+                </Button>
+              ) : undefined
+            }
+          >
             {error}
-            {!state && (
-              <Button onClick={() => window.location.reload()}>Reîncearcă</Button>
-            )}
-          </Alert>
-        )}
+          </Note>
+        </div>
+      )}
 
-        {!state ? (
-          !error && (
-            <Stack spacing={2} sx={{ alignItems: 'center', py: 8 }}>
-              <CircularProgress sx={{ color: TOKENS.primary }} />
-              <Typography sx={{ color: TOKENS.textMuted, fontWeight: 600 }}>
-                Se încarcă...
-              </Typography>
-            </Stack>
-          )
-        ) : state.dashboardAllowed ? (
-          // Efectul de mai sus tocmai a cerut navigarea; ecranul ăsta se vede o clipă, între
-          // confirmarea plății și dashboard. Nu e o recapitulare — e continuarea așteptării.
-          <Stack spacing={2} sx={{ alignItems: 'center', py: 8 }}>
-            <CircularProgress sx={{ color: TOKENS.primary }} />
-            <Typography sx={{ color: TOKENS.textMuted, fontWeight: 600 }}>
-              Plata e confirmată. Te ducem în dashboard...
-            </Typography>
-          </Stack>
-        ) : (
-          <>
-            <StepIntroCard
-              stepKey={def?.key ?? null}
-              position={defIndex + 1}
-              total={FLEET_STEPS.length}
-              label={def?.label ?? null}
-              estimate={null}
-              intros={FLEET_STEP_INTRO}
-            />
+      {!state ? (
+        !error && (
+          <div className="o-waiting">
+            <Spinner size="lg" />
+            <p>Se încarcă...</p>
+          </div>
+        )
+      ) : state.dashboardAllowed ? (
+        // Efectul de mai sus tocmai a cerut navigarea; ecranul ăsta se vede o clipă, între
+        // confirmarea plății și dashboard. Nu e o recapitulare — e continuarea așteptării.
+        <div className="o-waiting">
+          <Spinner size="lg" />
+          <p>Plata e confirmată. Te ducem în dashboard...</p>
+        </div>
+      ) : (
+        <>
+          <StepIntroCard
+            stepKey={def?.key ?? null}
+            position={defIndex + 1}
+            total={FLEET_STEPS.length}
+            label={def?.label ?? null}
+            estimate={null}
+            intros={FLEET_STEP_INTRO}
+          />
 
-            {params.has('payment') && !state.progress.completedAtUtc ? (
-              <OnboardingCard
-                eyebrow="PLATĂ"
-                icon="checkCircle"
-                title="Așteptăm confirmarea plății."
-              >
-                <Stack spacing={2}>
-                  <Typography sx={{ color: TOKENS.textMuted }}>
-                    Accesul se activează automat după confirmare.
-                  </Typography>
-                  <Stack direction="row" spacing={1.5}>
-                    <Button
-                      onClick={() =>
-                        void refresh().catch((e) =>
-                          setError(getErrorMessage(e, 'Nu am putut verifica plata.')),
-                        )
-                      }
-                    >
-                      Verifică plata
-                    </Button>
-                    <Button onClick={() => window.location.assign('/onboarding-srl')}>
-                      Revino la configurare
-                    </Button>
-                  </Stack>
-                </Stack>
-              </OnboardingCard>
-            ) : (
-              <OnboardingCard
-                eyebrow={def?.eyebrow ?? 'SRL'}
-                icon={FLEET_STEP_ICONS[def?.key ?? ''] ?? 'folder'}
-                title={def?.title ?? ''}
-              >
-                <FleetStep
-                  key={step}
-                  step={step}
-                  state={state}
-                  busy={busy}
-                  save={save}
-                  refresh={refresh}
-                />
-              </OnboardingCard>
-            )}
-
-            <Typography
-              variant="caption"
-              sx={{ display: 'block', mt: 2, textAlign: 'center', color: TOKENS.textMuted }}
-            >
-              Progresul se salvează la fiecare pas. Poți reveni oricând.
-            </Typography>
-          </>
-        )}
-      </OnboardingChrome>
-    </ThemeProvider>
+          {params.has('payment') && !state.progress.completedAtUtc ? (
+            <OnboardingCard eyebrow="PLATĂ" icon="checkCircle" title="Așteptăm confirmarea plății.">
+              <div className="o-stack" style={{ gap: 16 }}>
+                <p className="o-small">Accesul se activează automat după confirmare.</p>
+                <div className="o-yesno">
+                  <Button
+                    onClick={() => void refresh().catch((e) => setError(getErrorMessage(e, 'Nu am putut verifica plata.')))}
+                  >
+                    Verifică plata
+                  </Button>
+                  <Button variant="ghost" onClick={() => window.location.assign('/onboarding-srl')}>
+                    Revino la configurare
+                  </Button>
+                </div>
+              </div>
+            </OnboardingCard>
+          ) : (
+            <OnboardingCard eyebrow={def?.eyebrow ?? 'SRL'} icon={FLEET_STEP_ICONS[def?.key ?? ''] ?? 'folder'} title={def?.title ?? ''}>
+              <FleetStep key={step} step={step} state={state} busy={busy} save={save} refresh={refresh} />
+            </OnboardingCard>
+          )}
+        </>
+      )}
+    </OnboardingChrome>
   )
 }
 
@@ -316,21 +272,16 @@ function FleetStep({ step, state, busy, save, refresh }: StepProps) {
   const company = searching ? null : (p.pendingCompany ?? p.company)
   if (step === 1)
     return (
-      <Stack spacing={3}>
+      <div className="o-stack o-full" style={{ gap: 20 }}>
         {!company ? (
           <>
-            <Typography>
-              Introdu CUI-ul firmei, iar noi vom completa automat datele
-              disponibile.
-            </Typography>
-            <TextField
-              label="CUI / CIF"
-              value={cui}
-              onChange={(e) => setCui(e.target.value)}
-            />
+            <p className="o-q">Introdu CUI-ul firmei, iar noi vom completa automat datele disponibile.</p>
+            <Field label="CUI / CIF" htmlFor="fleet-cui">
+              <Input id="fleet-cui" value={cui} onChange={(e) => setCui(e.target.value)} />
+            </Field>
             <Button
+              variant="primary"
               disabled={busy || !cui.trim()}
-              variant="contained"
               onClick={async () => {
                 if (await save({ step: 1, cui })) setSearching(false)
               }}
@@ -340,16 +291,8 @@ function FleetStep({ step, state, busy, save, refresh }: StepProps) {
           </>
         ) : (
           <>
-            <Typography variant="h6">{company.name}</Typography>
-            <Box
-              component="dl"
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: '1fr 1.4fr' },
-                gap: 1.5,
-                m: 0,
-              }}
-            >
+            <h3 className="o-company">{company.name}</h3>
+            <dl className="o-facts">
               {Object.entries({
                 CUI: company.cui,
                 'Nr. Registrul Comerțului': company.registrationNumber,
@@ -361,42 +304,26 @@ function FleetStep({ step, state, busy, save, refresh }: StepProps) {
                 'Data înregistrării': company.registrationDate,
                 'Status firmă': company.status,
                 'Plătitor TVA': company.vatPayer ? 'Da' : 'Nu',
-                'TVA la încasare':
-                  company.vatOnCollection == null
-                    ? null
-                    : company.vatOnCollection
-                      ? 'Da'
-                      : 'Nu',
+                'TVA la încasare': company.vatOnCollection == null ? null : company.vatOnCollection ? 'Da' : 'Nu',
               }).map(([label, value]) => (
-                <Box key={label} sx={{ display: 'contents' }}>
-                  <Typography component="dt" color="text.secondary">
-                    {label}
-                  </Typography>
-                  <Typography
-                    component="dd"
-                    sx={{ m: 0, overflowWrap: 'anywhere' }}
-                  >
-                    {value || 'Indisponibil în ANAF'}
-                  </Typography>
-                </Box>
+                <div key={label} style={{ display: 'contents' }}>
+                  <dt>{label}</dt>
+                  <dd>{value || 'Indisponibil în ANAF'}</dd>
+                </div>
               ))}
-            </Box>
-            <Typography>Aceasta este firma ta?</Typography>
-            <Button
-              disabled={busy}
-              variant="contained"
-              onClick={() => void save({ step: 1, confirmCompany: true })}
-            >
+            </dl>
+            <p className="o-q">Aceasta este firma ta?</p>
+            <Button variant="primary" disabled={busy} onClick={() => void save({ step: 1, confirmCompany: true })}>
               Da, e firma mea
             </Button>
             {!p.company && (
-              <Button disabled={busy} onClick={() => setSearching(true)}>
+              <Button variant="ghost" disabled={busy} onClick={() => setSearching(true)}>
                 Caută altă firmă
               </Button>
             )}
           </>
         )}
-      </Stack>
+      </div>
     )
   if (step === 2) {
     const contactReady =
@@ -416,37 +343,22 @@ function FleetStep({ step, state, busy, save, refresh }: StepProps) {
         ]}
       >
         <FleetContactVerification state={state} refresh={refresh} />
-        <TextField
-          label="Prenume"
-          value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
-          autoComplete="given-name"
-        />
-        <TextField
-          label="Nume"
-          value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
-          autoComplete="family-name"
-        />
-        <TextField
-          select
-          label="Funcția în companie"
-          value={position}
-          onChange={(e) => setPosition(e.target.value)}
-        >
-          {positions.map((item) => (
-            <MenuItem key={item} value={item}>
-              {item}
-            </MenuItem>
-          ))}
-        </TextField>
-        {position === 'Altă funcție' && (
-          <TextField
-            label="Funcția ta"
-            value={other}
-            onChange={(e) => setOther(e.target.value)}
-          />
-        )}
+        <div className="o-stack o-full" style={{ gap: 16 }}>
+          <Field label="Prenume" htmlFor="fleet-first">
+            <Input id="fleet-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
+          </Field>
+          <Field label="Nume" htmlFor="fleet-last">
+            <Input id="fleet-last" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" />
+          </Field>
+          <Field label="Funcția în companie" htmlFor="fleet-position">
+            <Select id="fleet-position" value={position} onValueChange={setPosition} placeholder="Alege funcția" options={positions.map((item) => ({ value: item, label: item }))} />
+          </Field>
+          {position === 'Altă funcție' && (
+            <Field label="Funcția ta" htmlFor="fleet-other">
+              <Input id="fleet-other" value={other} onChange={(e) => setOther(e.target.value)} />
+            </Field>
+          )}
+        </div>
       </AutoContinue>
     )
   }
@@ -460,46 +372,33 @@ function FleetStep({ step, state, busy, save, refresh }: StepProps) {
         onContinue={() => void save({ step: 3, platforms, vehicleCount: Number(count) })}
         reasons={['Alege platformele și scrie câte mașini administrezi.']}
       >
-        <Typography>
-          Cu ce platforme de ridesharing lucrează flota ta?
-        </Typography>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: 1.5,
-          }}
-        >
-          {['Uber', 'Bolt', 'Blue', 'BlackCab', 'Altele', 'Niciuna'].map(
-            (item) => (
-              <Button
-                key={item}
-                aria-pressed={platforms.includes(item)}
-                variant={platforms.includes(item) ? 'contained' : 'outlined'}
-                sx={{ py: 2 }}
-                onClick={() =>
-                  setPlatforms((previous) =>
-                    item === 'Niciuna'
-                      ? ['Niciuna']
-                      : previous.includes(item)
-                        ? previous.filter((x) => x !== item)
-                        : [...previous.filter((x) => x !== 'Niciuna'), item],
-                  )
-                }
-              >
-                {item === 'Niciuna' ? 'Momentan cu niciuna' : item}
-              </Button>
-            ),
-          )}
-        </Box>
-        <TextField
-          label="Câte mașini administrezi în prezent?"
-          value={count}
-          type="number"
-          slotProps={{ htmlInput: { min: 0, max: 1000000, step: 1 } }}
-          onChange={(e) => setCount(e.target.value)}
-          helperText="Poți introduce 0 dacă firma încă își construiește flota."
-        />
+        <p className="o-q">Cu ce platforme de ridesharing lucrează flota ta?</p>
+        <div className="o-platforms">
+          {['Uber', 'Bolt', 'Blue', 'BlackCab', 'Altele', 'Niciuna'].map((item) => (
+            <Button
+              key={item}
+              aria-pressed={platforms.includes(item)}
+              variant={platforms.includes(item) ? 'primary' : 'secondary'}
+              size="lg"
+              onClick={() =>
+                setPlatforms((previous) =>
+                  item === 'Niciuna'
+                    ? ['Niciuna']
+                    : previous.includes(item)
+                      ? previous.filter((x) => x !== item)
+                      : [...previous.filter((x) => x !== 'Niciuna'), item],
+                )
+              }
+            >
+              {item === 'Niciuna' ? 'Momentan cu niciuna' : item}
+            </Button>
+          ))}
+        </div>
+        <div className="o-full">
+          <Field label="Câte mașini administrezi în prezent?" htmlFor="fleet-count" hint="Poți introduce 0 dacă firma încă își construiește flota.">
+            <Input id="fleet-count" value={count} type="number" min={0} max={1000000} step={1} onChange={(e) => setCount(e.target.value)} />
+          </Field>
+        </div>
       </AutoContinue>
     )
   }
@@ -541,9 +440,9 @@ function FleetPlanStep({
   const bcrActive = p.bcrEligibleAtUtc != null
 
   return (
-    <Stack spacing={3}>
+    <div className="o-stack" style={{ gap: 24 }}>
       {/* Același comutator ca pe pagina publică de Abonamente și la alegerea planului PFA. */}
-      <Stack sx={{ alignItems: 'center' }}>
+      <div className="o-centerrow">
         <Switcher
           value={annual ? 'Annual' : 'Monthly'}
           onChange={onCycle}
@@ -552,7 +451,7 @@ function FleetPlanStep({
             { value: 'Annual', label: 'Anual', badge: `-${Math.round(ANNUAL_DISCOUNT * 100)}%` },
           ]}
         />
-      </Stack>
+      </div>
 
       <PlanCard
         title={plan.title}
@@ -580,9 +479,9 @@ function FleetPlanStep({
         priceNote={annual ? plan.noteAnnual : plan.noteMonthly}
         belowPrice={
           p.bcrRequested && !bcrActive ? (
-            <Alert severity="info" sx={{ mt: 1.5 }}>
-              Beneficiul BCR se aplică după confirmarea eligibilității.
-            </Alert>
+            <div style={{ marginTop: 12 }}>
+              <Note>Beneficiul BCR se aplică după confirmarea eligibilității.</Note>
+            </div>
           ) : undefined
         }
         summary={plan.summary}
@@ -593,7 +492,7 @@ function FleetPlanStep({
         footnote={plan.footnote}
         cta={plan.cta}
       />
-    </Stack>
+    </div>
   )
 }
 
@@ -648,17 +547,16 @@ function FleetPayment({
   const discounted = state.amountDueBani < state.regularAmountBani
 
   return (
-    <Stack spacing={3}>
+    <div className="o-stack" style={{ gap: 20 }}>
       {/*
         Prețul prin `PlanPrice`, ca peste tot în produs. Aici era scris de mână, cu fontul de
-        titlu (`displaySx`) și o scară proprie — singurul loc din onboarding unde apărea alt font
-        în interiorul unui card.
+        titlu și o scară proprie — singurul loc din onboarding unde apărea alt font în interiorul
+        unui card.
       */}
-      <Box>
-        <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.9rem' }}>
-          Fleet · {annual ? 'abonament anual' : 'abonament lunar'} ·{' '}
-          {state.progress.company?.name}
-        </Typography>
+      <div>
+        <p className="o-small">
+          Fleet · {annual ? 'abonament anual' : 'abonament lunar'} · {state.progress.company?.name}
+        </p>
         <PlanPrice
           monthlyLei={state.regularAmountBani / 100}
           unit={annual ? '/ an' : '/ lună'}
@@ -673,80 +571,43 @@ function FleetPayment({
           }
           size="md"
         />
-      </Box>
+      </div>
 
-      {discounted && (
-        <Alert severity="success">
-          Beneficiu BCR · −{money(state.regularAmountBani - state.amountDueBani)} lei
-        </Alert>
-      )}
+      {discounted && <Note tone="pos">Beneficiu BCR · −{money(state.regularAmountBani - state.amountDueBani)} lei</Note>}
       {!secret ? (
         <>
-          <FormControlLabel
-            sx={{ m: 0, alignItems: 'center' }}
-            control={
-              <Checkbox
-                checked={terms}
-                onChange={(e) => setTerms(e.target.checked)}
-              />
-            }
-            label={
-              <Typography variant="body2">
-                Am citit și accept{' '}
-                <Link
-                  href="/termeni-si-conditii"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Termenii și Condițiile
-                </Link>
-              </Typography>
-            }
-          />
-          <FormControlLabel
-            sx={{ m: 0, alignItems: 'center' }}
-            control={
-              <Checkbox
-                checked={privacy}
-                onChange={(e) => setPrivacy(e.target.checked)}
-              />
-            }
-            label={
-              <Typography variant="body2">
-                Am citit{' '}
-                <Link
-                  href="/privacy-policy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Politica de Confidențialitate
-                </Link>
-              </Typography>
-            }
-          />
-          <Button
-            variant="contained"
-            disabled={busy || !terms || !privacy}
-            onClick={() => void pay()}
-          >
+          <Check checked={terms} onChange={setTerms}>
+            Am citit și accept{' '}
+            <a href="/termeni-si-conditii" target="_blank" rel="noopener noreferrer" className="o-inlink">
+              Termenii și Condițiile
+            </a>
+          </Check>
+          <Check checked={privacy} onChange={setPrivacy}>
+            Am citit{' '}
+            <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="o-inlink">
+              Politica de Confidențialitate
+            </a>
+          </Check>
+          <Button variant="primary" size="lg" disabled={busy || !terms || !privacy} onClick={() => void pay()}>
             Plătește și intră în RIDElance
           </Button>
         </>
       ) : (
-        <Box>
-        <DiscountCodeField busy={busy} applied={code} onApply={(next) => void applyCode(next)} />
-        <EmbeddedCheckoutProvider
-          key={secret}
-          stripe={stripePromise}
-          options={{ clientSecret: secret, onComplete: () => navigate('/onboarding-srl?payment=returned', { replace: true }) }}
-        >
-          <EmbeddedCheckout />
-        </EmbeddedCheckoutProvider>
-        </Box>
+        <div>
+          <DiscountCodeField busy={busy} applied={code} onApply={(next) => void applyCode(next)} />
+          <EmbeddedCheckoutProvider
+            key={secret}
+            stripe={stripePromise}
+            options={{ clientSecret: secret, onComplete: () => navigate('/onboarding-srl?payment=returned', { replace: true }) }}
+          >
+            <EmbeddedCheckout />
+          </EmbeddedCheckoutProvider>
+        </div>
       )}
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Note tone="neg">{error}</Note>}
       {state.progress.checkoutAttemptId && (
         <Button
+          variant="ghost"
           disabled={busy}
           onClick={async () => {
             setBusy(true)
@@ -756,9 +617,7 @@ function FleetPayment({
               setSecret('')
               await refresh()
             } catch (e) {
-              setError(
-                getErrorMessage(e, 'Nu am putut închide sesiunea de plată.'),
-              )
+              setError(getErrorMessage(e, 'Nu am putut închide sesiunea de plată.'))
             } finally {
               setBusy(false)
             }
@@ -767,6 +626,6 @@ function FleetPayment({
           Anulează sesiunea și modifică abonamentul
         </Button>
       )}
-    </Stack>
+    </div>
   )
 }

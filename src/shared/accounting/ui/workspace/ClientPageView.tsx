@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import { Alert, Box, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material'
+import { LuArrowLeft } from 'react-icons/lu'
 
 import { ActionMenu } from '../../../../components/admin'
+import { IconButton, Note, Tabs } from '../../../../components/dashboard/pfa-ui'
 import { usePanelTrail } from '../../../../components/panel/panelTrail'
 import { Badge, SideSheet } from '../../../../components/panel/ui'
 import { ClientNotificationDialog } from '../../../../components/contabil/ClientNotificationDialog'
@@ -62,51 +62,35 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
   ]
 
   return (
-    <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Tooltip title="Înapoi la clienți">
-          <IconButton aria-label="Înapoi la clienți" size="small" onClick={() => nav.openPfaList(pfa.readOnly ? 'inactive' : 'active')}>
-            <ArrowBackRoundedIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-            <Typography component="h1" noWrap sx={{ m: 0, fontSize: 18, fontWeight: 650, color: 'var(--rl-fg)' }}>
-              {pfa.name}
-            </Typography>
+    <div className="ac-stack" style={{ gap: 12 }}>
+      <div className="ac-clienthead">
+        <IconButton icon={LuArrowLeft} label="Înapoi la clienți" size="sm" onClick={() => nav.openPfaList(pfa.readOnly ? 'inactive' : 'active')} />
+        <div className="ac-grow">
+          <div className="ac-clienthead__name">
+            <h1>{pfa.name}</h1>
             {pfa.readOnly && <Badge>Inactiv</Badge>}
-          </Stack>
-          {contact && (
-            <Typography noWrap sx={{ fontSize: 12, color: 'var(--rl-text-muted)' }}>
-              {contact}
-            </Typography>
-          )}
-        </Box>
+          </div>
+          {contact && <p className="ac-clienthead__contact">{contact}</p>}
+        </div>
         <MonthSelect value={period} current={pfa.currentPeriod ?? current} onChange={(value) => nav.setParam('luna', value)} />
-        <ActionMenu items={menuItems} size="medium" />
-      </Stack>
+        <ActionMenu items={menuItems} />
+      </div>
 
       {pfa.readOnly && (
-        <Alert severity="info" sx={{ py: 0 }}>
+        <Note tone="accent">
           Inactiv din {formatDate(pfa.engagement.endDate)}
           {pfa.retentionUntil && ` · păstrare până la ${formatDate(pfa.retentionUntil)}`}
-        </Alert>
+        </Note>
       )}
 
       <Tabs
+        label="Secțiuni client"
         value={section}
-        onChange={(_, next: ClientSection) => openSection(next)}
-        variant="scrollable"
-        allowScrollButtonsMobile
-        aria-label="Secțiuni client"
-        sx={{ minHeight: 36, borderBottom: '1px solid var(--rl-border)', '& .MuiTab-root': { minHeight: 36, px: 1.5, minWidth: 0 } }}
-      >
-        {CLIENT_SECTIONS.map((value) => (
-          <Tab key={value} value={value} label={CLIENT_SECTION_LABEL[value]} />
-        ))}
-      </Tabs>
+        onChange={(next: ClientSection) => openSection(next)}
+        items={CLIENT_SECTIONS.map((value) => ({ value, label: CLIENT_SECTION_LABEL[value] }))}
+      />
 
-      <Box sx={{ minWidth: 0 }}>
+      <div style={{ minWidth: 0 }}>
         {section === 'luna' && <MonthTab key={period} summary={pfa} period={period} onSummaryChanged={summary.reload} />}
         {section === 'banca' && <TransactionsTab key={period} {...tabProps} period={period} />}
         {section === 'cheltuieli' && (
@@ -124,13 +108,13 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
         {section === 'mesaje' && userId && <ProfessionalChatBox clientUserId={userId} clientName={pfa.name} />}
         {section === 'setari' && <SettingsTab {...tabProps} />}
         {section === 'istoric' && <ClientHistorySection pfaId={pfa.id} year={year} month={month} refreshKey={historyKey} />}
-      </Box>
+      </div>
 
       <SideSheet open={profileOpen} title="Profil fiscal" onClose={() => setProfileOpen(false)} width={640}>
-        <Stack spacing={2}>
+        <div className="ac-stack">
           <FiscalProfilePanel mode={staffMode} pfaId={pfa.id} />
           <EstimatedTaxesCard mode={staffMode} pfaId={pfa.id} />
-        </Stack>
+        </div>
       </SideSheet>
 
       {menu.dialogs}
@@ -145,6 +129,6 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
           notify(pushSent > 0 ? 'Notificarea a fost trimisă, inclusiv pe telefon.' : 'Notificarea a fost trimisă în aplicație.', 'success')
         }}
       />
-    </Stack>
+    </div>
   )
 }

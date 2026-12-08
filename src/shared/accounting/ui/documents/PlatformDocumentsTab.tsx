@@ -1,32 +1,13 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import CloudUploadRoundedIcon from '@mui/icons-material/CloudUploadRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  IconButton,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Tooltip,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { visuallyHidden } from '@mui/utils'
+import { LuCloudUpload, LuTrash2 } from 'react-icons/lu'
 
+import { Button, IconButton, Note } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import { isAccountingApiError } from '../../api/errors'
 import type { Platform, PlatformDocumentListItem, PlatformDocumentStatus, PlatformDocumentType } from '../../api/types'
 import { EMPTY, formatDateTime, formatMoney, formatPeriod } from '../../format'
 import { PLATFORM_DOCUMENT_STATUS, PLATFORM_DOCUMENT_TYPE_LABEL, PLATFORM_LABEL } from '../../statusLabels'
-import { AccountingBadge, ConfirmDialog, EmptyText, ErrorBlock, LoadingBlock, PeriodSelect } from '../components'
+import { AccountingBadge, BoxCheck, ConfirmDialog, EmptyText, ErrorBlock, LoadingBlock, PeriodSelect } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useAction, useNotify } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
@@ -143,20 +124,20 @@ export function PlatformDocumentsTab({ summary, onSummaryChanged, periodInHeader
   }
 
   return (
-    <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+    <div className="ac-stack ac-stack--lg">
+      <div className="ac-row ac-row--between ac-row--lg">
         {periodInHeader ? <span /> : <PeriodSelect pfaId={summary.id} value={period} onChange={(value) => nav.setParam('luna', value)} />}
         {!readOnly && pending.length > 0 && (
-          <Button variant="contained" disabled={selectedPending.length === 0 || busy !== null} onClick={confirmSelected}>
+          <Button variant="primary" disabled={selectedPending.length === 0 || busy !== null} onClick={confirmSelected}>
             {busy === 'bulk' ? 'Se confirmă…' : `Confirmă selectate${selectedPending.length ? ` (${selectedPending.length})` : ''}`}
           </Button>
         )}
-      </Stack>
+      </div>
 
       {documents.error && <ErrorBlock message={documents.error} onRetry={documents.reload} />}
 
       {/* Sloturile așteptate pe platformă: facturile de comision (Uber: săptămânale) și raportul lunar. */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
+      <div className="ac-slots">
         {summary.platforms.flatMap((platform) =>
           SLOT_TYPES.map(({ type, label, plural }) => {
             const documents = slotDocuments(platform, type)
@@ -165,69 +146,57 @@ export function PlatformDocumentsTab({ summary, onSummaryChanged, periodInHeader
             const sameCurrency = documents.every((item) => item.currency === document?.currency)
             const total = documents.reduce((sum, item) => sum + (item.mainAmount ?? 0), 0)
             return (
-              <Paper key={`${platform}-${type}`} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1, borderColor: document ? 'divider' : 'warning.dark' }}>
-                <Typography variant="subtitle2">
+              <div key={`${platform}-${type}`} className={`ac-slot${document ? '' : ' ac-slot--missing'}`}>
+                <h4 className="ac-subtitle" style={{ fontSize: 13.5 }}>
                   {documents.length > 1 ? `${plural} ${PLATFORM_LABEL[platform]} · ${documents.length}` : `${label} ${PLATFORM_LABEL[platform]}`}
-                </Typography>
+                </h4>
                 {document ? (
                   <>
                     <AccountingBadge descriptor={PLATFORM_DOCUMENT_STATUS[document.status]} />
-                    <Typography variant="body2">
+                    <span className="ac-text ac-num">
                       {documents.length > 1 && sameCurrency ? formatMoney(total, document.currency) : formatMoney(document.mainAmount, document.currency)}
-                    </Typography>
-                    <Box sx={{ mt: 'auto', pt: 1 }}>
-                      <Button size="small" variant="outlined" onClick={() => openDocument(document.id)}>
+                    </span>
+                    <div className="ac-slot__foot">
+                      <Button size="sm" onClick={() => openDocument(document.id)}>
                         {document.status === 'NEEDS_REVIEW' || document.status === 'PENDING_CONFIRMATION' ? 'Verifică' : 'Deschide'}
                       </Button>
-                    </Box>
+                    </div>
                   </>
                 ) : (
                   <>
-                    <Typography variant="body2" color="warning.main" sx={{ fontWeight: 600 }}>
+                    <span className="ac-warn" style={{ fontSize: 13.5, fontWeight: 600 }}>
                       Lipsește
-                    </Typography>
+                    </span>
                     {!readOnly && (
-                      <Box sx={{ mt: 'auto', pt: 1 }}>
-                        <Button size="small" variant="outlined" startIcon={<CloudUploadRoundedIcon />} onClick={() => inputRef.current?.click()}>
+                      <div className="ac-slot__foot">
+                        <Button size="sm" icon={LuCloudUpload} onClick={() => inputRef.current?.click()}>
                           Încarcă PDF
                         </Button>
-                      </Box>
+                      </div>
                     )}
                   </>
                 )}
-              </Paper>
+              </div>
             )
           }),
         )}
-      </Box>
+      </div>
 
       {!readOnly && (
-        <Box
+        <div
+          className={`ac-dropzone${dragging ? ' is-drag' : ''}`}
           onDragOver={(event) => {
             event.preventDefault()
             setDragging(true)
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          sx={(theme) => ({
-            border: 2,
-            borderStyle: 'dashed',
-            borderColor: dragging ? 'primary.main' : 'divider',
-            borderRadius: 2,
-            bgcolor: dragging ? alpha(theme.palette.primary.main, 0.06) : 'background.paper',
-            p: 3,
-            textAlign: 'center',
-          })}
         >
-          <Stack spacing={1} sx={{ alignItems: 'center' }}>
-            <CloudUploadRoundedIcon color="action" />
-            <Typography variant="body2">
-              Trage aici PDF-urile Uber și Bolt
-            </Typography>
-            <Button variant="outlined" size="small" onClick={() => inputRef.current?.click()} disabled={uploading > 0}>
-              {uploading > 0 ? `Se încarcă ${uploading}…` : 'Alege fișiere'}
-            </Button>
-          </Stack>
+          <LuCloudUpload aria-hidden />
+          <span>Trage aici PDF-urile Uber și Bolt</span>
+          <Button size="sm" onClick={() => inputRef.current?.click()} disabled={uploading > 0}>
+            {uploading > 0 ? `Se încarcă ${uploading}…` : 'Alege fișiere'}
+          </Button>
           <input
             ref={inputRef}
             type="file"
@@ -240,126 +209,130 @@ export function PlatformDocumentsTab({ summary, onSummaryChanged, periodInHeader
               if (files.length) void upload(files)
             }}
           />
-        </Box>
+        </div>
       )}
 
       {issues.length > 0 && (
-        <Alert severity="warning" onClose={() => setIssues([])}>
-          <Stack spacing={0.5}>
+        <Note
+          tone="warn"
+          actions={
+            <Button size="sm" variant="ghost" onClick={() => setIssues([])}>
+              Închide
+            </Button>
+          }
+        >
+          <div className="ac-stack" style={{ gap: 4 }}>
             {issues.map((issue) => (
-              <Box key={issue.fileName}>
+              <div key={issue.fileName}>
                 <strong>{issue.fileName}</strong>: {issue.message}{' '}
                 {issue.existingDocumentId && (
-                  <Button size="small" onClick={() => openDocument(issue.existingDocumentId!)}>
+                  <Button size="sm" variant="link" onClick={() => openDocument(issue.existingDocumentId!)}>
                     Deschide documentul existent
                   </Button>
                 )}
-              </Box>
+              </div>
             ))}
-          </Stack>
-        </Alert>
+          </div>
+        </Note>
       )}
 
       {skipped.length > 0 && (
-        <Alert severity="info" onClose={() => setSkipped([])}>
+        <Note
+          tone="accent"
+          actions={
+            <Button size="sm" variant="ghost" onClick={() => setSkipped([])}>
+              Închide
+            </Button>
+          }
+        >
           Nu s-au confirmat {skipped.length}: {skipped.map((item) => item.reason).join(' · ')}
-        </Alert>
+        </Note>
       )}
 
-      <Paper>
+      <section className="ac-surface">
         {!documents.data && !documents.error && <LoadingBlock />}
         {documents.data && list.length === 0 && (
-          <Stack sx={{ px: 2.5 }}>
+          <div style={{ padding: '0 20px' }}>
             <EmptyText>Niciun document încărcat pentru {formatPeriod(period)}.</EmptyText>
-          </Stack>
+          </div>
         )}
         {list.length > 0 && (
-          <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table>
-              <TableHead>
-                <TableRow>
+          <div className="ac-tablewrap ac-tablewrap--flat">
+            <table className="p-table">
+              <thead>
+                <tr>
                   {!readOnly && (
-                    <TableCell padding="checkbox">
-                      <Checkbox
+                    <th style={{ width: 40 }}>
+                      <BoxCheck
+                        label="Selectează documentele de confirmat"
                         disabled={pending.length === 0}
                         checked={pending.length > 0 && selectedPending.length === pending.length}
                         indeterminate={selectedPending.length > 0 && selectedPending.length < pending.length}
-                        onChange={(event) => setSelected(event.target.checked ? pending.map((document) => document.id) : [])}
-                        slotProps={{ input: { 'aria-label': 'Selectează documentele de confirmat' } }}
+                        onChange={(checked) => setSelected(checked ? pending.map((document) => document.id) : [])}
                       />
-                    </TableCell>
+                    </th>
                   )}
-                  <TableCell>Document</TableCell>
-                  <TableCell align="right">Sumă</TableCell>
-                  <TableCell>Verificări</TableCell>
-                  <TableCell>Încărcat</TableCell>
-                  <TableCell>Status</TableCell>
+                  <th>Document</th>
+                  <th className="p-r">Sumă</th>
+                  <th>Verificări</th>
+                  <th>Încărcat</th>
+                  <th>Status</th>
                   {canDelete && (
-                    <TableCell align="right" sx={{ width: 56 }}>
-                      <Box component="span" sx={visuallyHidden}>
-                        Acțiuni
-                      </Box>
-                    </TableCell>
+                    <th className="p-r" style={{ width: 56 }}>
+                      <span className="ac-sr">Acțiuni</span>
+                    </th>
                   )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
+                </tr>
+              </thead>
+              <tbody>
                 {list.map((document: PlatformDocumentListItem) => {
                   const selectable = document.status === 'PENDING_CONFIRMATION'
                   return (
-                    <TableRow key={document.id} hover sx={{ cursor: 'pointer' }} onClick={() => openDocument(document.id)}>
+                    <tr key={document.id} className="ac-tr-click" onClick={() => openDocument(document.id)}>
                       {!readOnly && (
-                        <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}>
-                          <Checkbox
+                        <td onClick={(event) => event.stopPropagation()}>
+                          <BoxCheck
+                            label={`Selectează ${document.fileName}`}
                             disabled={!selectable}
                             checked={selected.includes(document.id)}
-                            onChange={(event) =>
-                              setSelected((current) => (event.target.checked ? [...current, document.id] : current.filter((id) => id !== document.id)))
-                            }
-                            slotProps={{ input: { 'aria-label': `Selectează ${document.fileName}` } }}
+                            onChange={(checked) => setSelected((current) => (checked ? [...current, document.id] : current.filter((id) => id !== document.id)))}
                           />
-                        </TableCell>
+                        </td>
                       )}
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                      <td>
+                        <span className="ac-name" style={{ overflowWrap: 'anywhere' }}>
                           {document.fileName}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        </span>
+                        <span className="ac-caption">
                           {PLATFORM_DOCUMENT_TYPE_LABEL[document.documentType]}
                           {document.platform ? ` ${PLATFORM_LABEL[document.platform]}` : ''}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        {formatMoney(document.mainAmount, document.currency)}
-                      </TableCell>
-                      <TableCell>
+                        </span>
+                      </td>
+                      <td className="p-r ac-num ac-nowrap">{formatMoney(document.mainAmount, document.currency)}</td>
+                      <td>
                         {document.mainAmount === null && document.failedChecks === 0
                           ? EMPTY
                           : document.failedChecks > 0
                             ? `${document.failedChecks} ${document.failedChecks === 1 ? 'picată' : 'picate'}`
                             : 'Toate trecute'}
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(document.uploadedAt)}</TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="ac-nowrap">{formatDateTime(document.uploadedAt)}</td>
+                      <td>
                         <AccountingBadge descriptor={PLATFORM_DOCUMENT_STATUS[document.status]} />
-                      </TableCell>
+                      </td>
                       {canDelete && (
-                        <TableCell align="right" onClick={(event) => event.stopPropagation()}>
-                          <Tooltip title="Șterge documentul">
-                            <IconButton size="small" aria-label={`Șterge ${document.fileName}`} onClick={() => setDeleting(document)}>
-                              <DeleteOutlineRoundedIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </TableCell>
+                        <td className="p-r" onClick={(event) => event.stopPropagation()}>
+                          <IconButton size="sm" icon={LuTrash2} label={`Șterge ${document.fileName}`} onClick={() => setDeleting(document)} />
+                        </td>
                       )}
-                    </TableRow>
+                    </tr>
                   )
                 })}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         )}
-      </Paper>
+      </section>
 
       <ConfirmDialog
         open={deleting !== null}
@@ -386,6 +359,6 @@ export function PlatformDocumentsTab({ summary, onSummaryChanged, periodInHeader
           onChanged={changed}
         />
       )}
-    </Stack>
+    </div>
   )
 }

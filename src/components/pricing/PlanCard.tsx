@@ -1,14 +1,7 @@
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import StarRoundedIcon from '@mui/icons-material/StarRounded'
-import { Box, Button, Paper, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+import { LuCheck, LuStar } from 'react-icons/lu'
 import type { ReactNode } from 'react'
 
-import { TOKENS } from '../../constants/tokens'
-
-/** Umbrele de accent ale cardului. Nu sunt în TOKENS: le folosește doar alegerea planului. */
-const SELECTED_GLOW = '0 8px 40px rgba(92,203,245,0.28)'
-const HIGHLIGHT_GLOW = '0 4px 24px rgba(92,203,245,0.18)'
+import { Button, cx } from '../dashboard/pfa-ui'
 
 /**
  * Cardul de plan din alegerea abonamentului.
@@ -58,156 +51,55 @@ export function PlanCard({
   disabled = false,
 }: PlanCardProps) {
   return (
-    <Paper
-      elevation={0}
+    <div
       onClick={disabled ? undefined : onSelect}
-      sx={{
-        p: { xs: 3, md: 4 },
-        borderRadius: `${TOKENS.radius.xl}px`,
-        cursor: disabled ? 'default' : 'pointer',
-        border: selected
-          ? `2px solid ${TOKENS.primary}`
-          : highlighted
-            ? `2px solid ${alpha(TOKENS.primary, 0.35)}`
-            : `1px solid ${TOKENS.border}`,
-        // Cardul ales iese mai tare decât cel recomandat: alegerea proprie bate sugestia.
-        boxShadow: selected ? SELECTED_GLOW : highlighted ? HIGHLIGHT_GLOW : TOKENS.shadow.sm,
-        backgroundColor: selected ? alpha(TOKENS.primary, 0.04) : TOKENS.paper,
-        transition: 'all 0.2s ease',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        ...(disabled
-          ? {}
-          : {
-              '&:hover': {
-                boxShadow: HIGHLIGHT_GLOW,
-                borderColor: TOKENS.primary,
-                transform: 'translateY(-3px)',
-              },
-            }),
-      }}
+      className={cx('p-pick', selected && 'is-selected', highlighted && 'is-highlighted', disabled && 'is-disabled')}
     >
       {highlighted && (
-        <Box
-          sx={{
-            position: 'absolute',
-            top: -12,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            px: 2,
-            py: 0.5,
-            borderRadius: `${TOKENS.radius.full}px`,
-            backgroundColor: TOKENS.primary,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.5,
-          }}
-        >
-          <StarRoundedIcon sx={{ fontSize: 13, color: '#fff' }} />
-          <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: '0.75rem' }}>
-            Cel mai popular
-          </Typography>
-        </Box>
+        <span className="p-pick__flag">
+          <LuStar aria-hidden />
+          Cel mai popular
+        </span>
       )}
-
       {selected && (
-        <Box
-          sx={{
-            position: 'absolute',
-            top: 14,
-            right: 14,
-            width: 24,
-            height: 24,
-            borderRadius: '50%',
-            backgroundColor: TOKENS.primary,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <CheckCircleOutlineRoundedIcon sx={{ fontSize: 16, color: '#fff' }} />
-        </Box>
+        <span className="p-pick__tick" aria-hidden>
+          <LuCheck />
+        </span>
       )}
 
-      <Box>
-        <Typography sx={{ fontWeight: 800, fontSize: '1.2rem', color: TOKENS.ink, mb: 0.5 }}>
-          {title}
-        </Typography>
+      <div>
+        <div className="p-pick__title">{title}</div>
         {price}
-        {priceNote && (
-          <Typography
-            sx={{ color: TOKENS.textMuted, fontSize: '0.78rem', mt: 0.5, fontStyle: 'italic' }}
-          >
-            {priceNote}
-          </Typography>
-        )}
+        {priceNote && <p className="p-pick__note">{priceNote}</p>}
         {belowPrice}
-      </Box>
+      </div>
 
-      {summary && (
-        <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.9rem', lineHeight: 1.65 }}>
-          {summary}
-        </Typography>
-      )}
+      {summary && <p className="p-pick__summary">{summary}</p>}
+      {intro && <p className="p-pick__intro">{intro}</p>}
 
-      {intro && (
-        <Typography sx={{ fontSize: '0.88rem', fontWeight: 700, color: TOKENS.ink }}>
-          {intro}
-        </Typography>
-      )}
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.2, flexGrow: 1 }}>
+      <ul className="p-pick__features">
         {features.map((point) => (
-          <Box
-            key={point}
-            sx={{ display: 'flex', flexDirection: 'row', gap: 1.2, alignItems: 'flex-start' }}
-          >
-            <CheckCircleOutlineRoundedIcon
-              sx={{ color: TOKENS.primary, fontSize: 17, flexShrink: 0, mt: 0.15 }}
-            />
-            <Typography
-              sx={{ fontSize: '0.88rem', color: alpha(TOKENS.ink, 0.82), lineHeight: 1.55 }}
-            >
-              {point}
-            </Typography>
-          </Box>
+          <li key={point}>
+            <LuCheck aria-hidden />
+            <span>{point}</span>
+          </li>
         ))}
-      </Box>
+      </ul>
 
-      {footnote && (
-        <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted, fontStyle: 'italic' }}>
-          {footnote}
-        </Typography>
-      )}
+      {footnote && <p className="p-pick__note">{footnote}</p>}
 
       <Button
-        variant={selected ? 'contained' : 'outlined'}
-        fullWidth
+        variant={selected ? 'primary' : 'secondary'}
+        size="lg"
+        block
         disabled={disabled}
         onClick={(e) => {
           e.stopPropagation()
           onSelect()
         }}
-        sx={{
-          mt: 1,
-          py: 1.2,
-          fontWeight: 700,
-          fontSize: '0.95rem',
-          borderRadius: `${TOKENS.radius.md}px`,
-          borderColor: selected ? 'transparent' : TOKENS.borderHover,
-          color: selected ? '#fff' : TOKENS.ink,
-          backgroundColor: selected ? TOKENS.primary : 'transparent',
-          '&:hover': {
-            backgroundColor: selected ? TOKENS.primaryStrong : alpha(TOKENS.primary, 0.06),
-            borderColor: TOKENS.primary,
-            color: selected ? '#fff' : TOKENS.primary,
-          },
-        }}
       >
         {selected ? '✓ Selectat' : cta}
       </Button>
-    </Paper>
+    </div>
   )
 }

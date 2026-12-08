@@ -1,5 +1,3 @@
-import { Box } from '@mui/material'
-
 import type {
   AdminCompanyPageDetail,
   AdminCompanyPageVersion,
@@ -7,16 +5,11 @@ import type {
 import type { BlockableSectionId, PublicCompany } from '../../../../../services/company.service'
 import { CompanySite } from '../../../../company/CompanySite'
 import { withoutBlockedSections } from '../../../../company/sections'
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../../panel/tokens'
 
 /**
- * Pagina firmei, randată exact cu componenta pe care o vede vizitatorul.
- *
- * Moderarea se face uitându-te la pagină, nu citind câmpuri într-un tabel. Un titlu inofensiv
- * lângă o fotografie nepotrivită arată altfel decât suma celor două citite separat — iar decizia
- * se ia pe ce se vede.
- *
- * Mașinile lipsesc: au propriul drum de aprobare, iar aici întrebarea e ce a scris firma.
+ * Pagina firmei, randată exact cu componenta pe care o vede vizitatorul. Moderarea se face
+ * uitându-te la pagină, nu citind câmpuri într-un tabel. Mașinile lipsesc: au propriul drum de
+ * aprobare, iar aici întrebarea e ce a scris firma.
  */
 interface CompanyPagePreviewProps {
   detail: AdminCompanyPageDetail
@@ -26,33 +19,17 @@ interface CompanyPagePreviewProps {
   maxHeight?: number | string
 }
 
-export function CompanyPagePreview({
-  detail,
-  version,
-  blockedSections,
-  maxHeight = 620,
-}: CompanyPagePreviewProps) {
+export function CompanyPagePreview({ detail, version, blockedSections, maxHeight = 620 }: CompanyPagePreviewProps) {
   const company = withoutBlockedSections(toPublicCompany(detail, version), blockedSections)
 
   return (
-    <Box
-      sx={{
-        borderRadius: `${TOKENS.radius.md}px`,
-        border: `1px solid var(--rl-border)`,
-        overflow: 'hidden',
-        maxHeight,
-        overflowY: 'auto',
-      }}
-    >
+    <div className="p-preview-frame" style={{ maxHeight }}>
       <CompanySite company={company} preview />
-    </Box>
+    </div>
   )
 }
 
-function toPublicCompany(
-  detail: AdminCompanyPageDetail,
-  version: AdminCompanyPageVersion,
-): PublicCompany {
+function toPublicCompany(detail: AdminCompanyPageDetail, version: AdminCompanyPageVersion): PublicCompany {
   return {
     legalName: detail.legalName,
     slug: detail.slug,

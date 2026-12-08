@@ -7,7 +7,6 @@ import { getPartnerShowcase } from '../../../../data/partnerShowcases'
 import { BcrOffer } from '../../../partners/BcrOffer'
 import { EldriveOffer } from '../../../partners/EldriveOffer'
 import { PartnerShowcase } from '../../../partners/PartnerShowcase'
-import { DASHBOARD_TOKENS } from '../../dashboardTheme'
 import { Badge, Button, Page, PageHeader } from '../../pfa-ui'
 
 /**
@@ -90,9 +89,9 @@ function PartnerPanel({ partner, onNavigate }: { partner: PartnerBenefit; onNavi
           </div>
         )}
 
-        {partner.showBcrOffers && <BcrOffer tokens={DASHBOARD_TOKENS} />}
-        {partner.slug === 'eldrive' && <EldriveOffer tokens={DASHBOARD_TOKENS} title="Oferta Eldrive pentru RIDElance" />}
-        {showcase && <PartnerShowcase showcase={showcase} tokens={DASHBOARD_TOKENS} />}
+        {partner.showBcrOffers && <BcrOffer />}
+        {partner.slug === 'eldrive' && <EldriveOffer title="Oferta Eldrive pentru RIDElance" />}
+        {showcase && <PartnerShowcase showcase={showcase} />}
 
         {partner.blocks.length > 0 && (
           <div className={partner.blocks.length > 1 ? 'p-grid p-grid--2' : 'p-grid'}>

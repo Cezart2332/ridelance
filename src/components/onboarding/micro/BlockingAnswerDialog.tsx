@@ -1,7 +1,4 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-
-import { TOKENS } from '../onboardingTheme'
+import { Button, Dialog } from '../../dashboard/pfa-ui'
 
 interface BlockingAnswerDialogProps {
   open: boolean
@@ -17,27 +14,29 @@ interface BlockingAnswerDialogProps {
  */
 export function BlockingAnswerDialog({ open, title, message, onClose, onContactSupport }: BlockingAnswerDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="blocking-answer-title">
-      <DialogTitle id="blocking-answer-title" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 700 }}>
-        <InfoOutlinedIcon sx={{ color: TOKENS.primary }} />
-        {title}
-      </DialogTitle>
-      <DialogContent>
-        <Typography sx={{ color: TOKENS.textMuted, lineHeight: 1.6 }}>{message}</Typography>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-        <Button
-          onClick={() => {
-            onClose()
-            onContactSupport()
-          }}
-        >
-          Scrie-ne
-        </Button>
-        <Button variant="contained" onClick={onClose} autoFocus>
-          Am înțeles
-        </Button>
-      </DialogActions>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      width={440}
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onClose()
+              onContactSupport()
+            }}
+          >
+            Scrie-ne
+          </Button>
+          <Button variant="primary" onClick={onClose} autoFocus>
+            Am înțeles
+          </Button>
+        </>
+      }
+    >
+      <p className="o-dialogtext">{message}</p>
     </Dialog>
   )
 }

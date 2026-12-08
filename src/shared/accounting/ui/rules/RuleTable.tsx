@@ -1,30 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  MenuItem,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Button, Check, Dialog, Note } from '../../../../components/dashboard/pfa-ui'
 import type { RuleResource } from '../../api/contract'
 import type { RuleInput, Validity } from '../../api/types'
 import { formatValidity, parseAmount } from '../../format'
-import { ConfirmDialog, EmptyText, ErrorBlock, LoadingBlock } from '../components'
+import { ConfirmDialog, EmptyText, ErrorBlock, LoadingBlock, SelectField, TextInput } from '../components'
 import { useNotify } from '../notify'
 import { errorMessage, useApi } from '../useApi'
 import { DateField } from '../../../../components/common/DateField'
@@ -179,57 +159,54 @@ export function RuleTable<T extends Validity & { id: string }>({
   const set = (key: string, value: FormValue) => setEditing((current) => current && { ...current, form: { ...current.form, [key]: value } })
 
   return (
-    <Paper component="section" aria-label={title}>
-      <Stack direction="row" sx={{ px: 2.5, pt: 2.5, pb: 1.5, gap: 2, justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <Stack spacing={0.5}>
-          <Typography variant="h2">{title}</Typography>
-          {description && (
-            <Typography variant="body2" color="text.secondary">
-              {description}
-            </Typography>
-          )}
-        </Stack>
-        <Button variant="contained" onClick={() => openForm(null)}>
+    <section className="ac-surface" aria-label={title}>
+      <div className="ac-row ac-row--between ac-row--lg" style={{ padding: '20px 20px 12px', alignItems: 'flex-start' }}>
+        <div className="ac-stack" style={{ gap: 4 }}>
+          <h2 className="ac-title">{title}</h2>
+          {description && <p className="ac-text ac-muted">{description}</p>}
+        </div>
+        <Button variant="primary" onClick={() => openForm(null)}>
           Adaugă
         </Button>
-      </Stack>
+      </div>
       {rules.error && <ErrorBlock message={rules.error} onRetry={rules.reload} />}
       {!rules.data && !rules.error && <LoadingBlock />}
       {rules.data && rules.data.length === 0 && (
-        <Stack sx={{ px: 2.5 }}>
+        <div style={{ padding: '0 20px' }}>
           <EmptyText>Nicio regulă.</EmptyText>
-        </Stack>
+        </div>
       )}
       {rules.data && rules.data.length > 0 && (
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
+        <div className="ac-tablewrap ac-tablewrap--flat">
+          <table className="p-table ac-table--dense">
+            <thead>
+              <tr>
                 {columns.map((column) => (
-                  <TableCell key={column.label} align={column.align}>
+                  <th key={column.label} className={column.align === 'right' ? 'p-r' : undefined}>
                     {column.label}
-                  </TableCell>
+                  </th>
                 ))}
-                <TableCell>Valabilitate</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
+                <th>Valabilitate</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
               {rules.data.map((item) => (
-                <TableRow key={item.id} hover>
+                <tr key={item.id}>
                   {columns.map((column) => (
-                    <TableCell key={column.label} align={column.align}>
+                    <td key={column.label} className={column.align === 'right' ? 'p-r' : undefined}>
                       {column.render(item)}
-                    </TableCell>
+                    </td>
                   ))}
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatValidity(item.validFrom, item.validTo)}</TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    <Button size="small" onClick={() => openForm(item)}>
+                  <td className="ac-nowrap">{formatValidity(item.validFrom, item.validTo)}</td>
+                  <td className="p-r ac-nowrap">
+                    <Button size="sm" variant="ghost" onClick={() => openForm(item)}>
                       Modifică
                     </Button>
                     {item.validTo === null && (
                       <Button
-                        size="small"
+                        size="sm"
+                        variant="ghost"
                         onClick={() => {
                           setError(null)
                           setCloseDate(new Date().toISOString().slice(0, 10))
@@ -240,81 +217,85 @@ export function RuleTable<T extends Validity & { id: string }>({
                       </Button>
                     )}
                     {resource.remove && (
-                      <Button size="small" color="error" onClick={() => setDeleting(item)}>
+                      <Button size="sm" variant="ghost" className="ac-neg" onClick={() => setDeleting(item)}>
                         Șterge
                       </Button>
                     )}
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+            </tbody>
+          </table>
+        </div>
       )}
 
-      <Dialog open={editing !== null} onClose={closeForm} maxWidth="sm" fullWidth>
-        <DialogTitle>{editing?.item ? `Modifică: ${title}` : `Adaugă: ${title}`}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 0.5 }}>
-            {editing &&
-              fields.map((field) =>
-                field.kind === 'bool' ? (
-                  <FormControlLabel
+      <Dialog
+        open={editing !== null}
+        onClose={closeForm}
+        title={editing?.item ? `Modifică: ${title}` : `Adaugă: ${title}`}
+        width={600}
+        footer={
+          <>
+            <Button onClick={closeForm} disabled={busy}>
+              Renunță
+            </Button>
+            <Button variant="primary" onClick={save} disabled={busy}>
+              {busy ? 'Se salvează…' : 'Salvează'}
+            </Button>
+          </>
+        }
+      >
+        <div className="ac-stack">
+          {editing &&
+            fields.map((field) => {
+              const label = `${field.label}${field.nullable ? ' (opțional)' : ''}`
+              const value = editing.form[field.key] as string
+              if (field.kind === 'bool')
+                return (
+                  <Check key={field.key} checked={Boolean(editing.form[field.key])} disabled={field.readOnly} onChange={(checked) => set(field.key, checked)}>
+                    {field.label}
+                  </Check>
+                )
+              if (field.kind === 'select')
+                return (
+                  <SelectField
                     key={field.key}
+                    label={label}
+                    value={value}
                     disabled={field.readOnly}
-                    control={<Checkbox checked={Boolean(editing.form[field.key])} onChange={(event) => set(field.key, event.target.checked)} />}
-                    label={field.label}
+                    onChange={(next) => set(field.key, next)}
+                    options={field.options ?? []}
                   />
-                ) : (
-                  <TextField
-                    key={field.key}
-                    select={field.kind === 'select'}
-                    type={field.kind === 'date' ? 'date' : 'text'}
-                    label={`${field.label}${field.nullable ? ' (opțional)' : ''}`}
-                    value={editing.form[field.key] as string}
-                    disabled={field.readOnly}
-                    helperText={field.helperText}
-                    onChange={(event) => set(field.key, event.target.value)}
-                    slotProps={{ inputLabel: { shrink: true } }}
-                  >
-                    {field.options?.map((option) => (
-                      <MenuItem key={option.value} value={option.value}>
-                        {option.label}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                ),
-              )}
-            {error && <Alert severity="error">{error}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={closeForm} disabled={busy}>
-            Renunță
-          </Button>
-          <Button variant="contained" onClick={save} disabled={busy}>
-            {busy ? 'Se salvează…' : 'Salvează'}
-          </Button>
-        </DialogActions>
+                )
+              if (field.kind === 'date')
+                return <DateField key={field.key} label={label} value={value} disabled={field.readOnly} helperText={field.helperText} onChange={(next) => set(field.key, next)} fullWidth />
+              return <TextInput key={field.key} label={label} value={value} disabled={field.readOnly} hint={field.helperText} onChange={(next) => set(field.key, next)} />
+            })}
+          {error && <Note tone="neg">{error}</Note>}
+        </div>
       </Dialog>
 
-      <Dialog open={closing !== null} onClose={() => setClosing(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Închide regula</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 0.5 }}>
-            <Typography variant="body2">Regula rămâne în istoric și se aplică până la data aleasă, inclusiv.</Typography>
-            <DateField label="Valabil până la" value={closeDate} onChange={(value) => setCloseDate(value)} />
-            {error && <Alert severity="error">{error}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setClosing(null)} disabled={busy}>
-            Renunță
-          </Button>
-          <Button variant="contained" onClick={closeRule} disabled={busy || !closeDate}>
-            Închide regula
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={closing !== null}
+        onClose={() => setClosing(null)}
+        title="Închide regula"
+        width={440}
+        footer={
+          <>
+            <Button onClick={() => setClosing(null)} disabled={busy}>
+              Renunță
+            </Button>
+            <Button variant="primary" onClick={closeRule} disabled={busy || !closeDate}>
+              Închide regula
+            </Button>
+          </>
+        }
+      >
+        <div className="ac-stack">
+          <p className="ac-text">Regula rămâne în istoric și se aplică până la data aleasă, inclusiv.</p>
+          <DateField label="Valabil până la" value={closeDate} onChange={(value) => setCloseDate(value)} />
+          {error && <Note tone="neg">{error}</Note>}
+        </div>
       </Dialog>
 
       {resource.remove && (
@@ -333,6 +314,6 @@ export function RuleTable<T extends Validity & { id: string }>({
           }}
         />
       )}
-    </Paper>
+    </section>
   )
 }

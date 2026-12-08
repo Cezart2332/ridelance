@@ -96,21 +96,21 @@ test('meniul de pe telefon e o pagină cu iconițe, iar „Înapoi” se întoar
 
   // Pornim din tab-ul Documente: Acasă are nevoie de date reale de venituri.
   await page.goto('/app/dashboard/documente/personale')
-  const tabs = page.locator('.MuiBottomNavigation-root')
-  await expect(tabs.getByRole('button', { name: 'Documente' })).toHaveClass(/Mui-selected/)
+  const tabs = page.locator('.p-tabbar')
+  await expect(tabs.getByRole('link', { name: 'Documente' })).toHaveAttribute('aria-current', 'page')
 
-  await tabs.getByRole('button', { name: 'Meniu' }).click()
+  await tabs.getByRole('link', { name: 'Meniu' }).click()
   await expect(page).toHaveURL(/\/app\/dashboard\/meniu$/)
   await expect(page.getByRole('region', { name: 'Contabilitate' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cheltuieli' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Profil Datele/ })).toBeVisible()
   // Fără sertarul de site: meniul e în pagină.
-  await expect(page.locator('.MuiDrawer-paper:visible')).toHaveCount(0)
+  await expect(page.locator('.p-sheet:visible')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/native-mobile-menu.png', fullPage: true })
 
   await page.getByRole('button', { name: /^Profil Datele/ }).click()
   await expect(page).toHaveURL(/\/app\/dashboard\/profil$/)
-  await expect(tabs.getByRole('button', { name: 'Meniu' })).toHaveClass(/Mui-selected/)
+  await expect(tabs.getByRole('link', { name: 'Meniu' })).toHaveAttribute('aria-current', 'page')
   await page.screenshot({ path: 'test-results/native-mobile-subpage.png' })
 
   await page.getByRole('button', { name: 'Înapoi' }).click()

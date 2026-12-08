@@ -1,30 +1,16 @@
-import { Button, Stack, Typography } from '@mui/material'
+import { Button } from '../dashboard/pfa-ui'
 
 /** Text și, dacă există ceva de făcut, o acțiune. Fără ilustrații. */
-export function EmptyState({
-  title,
-  description,
-  action,
-}: {
-  title: string
-  description?: string
-  action?: { label: string; onClick: () => void }
-}) {
+export function EmptyState({ title, description, action }: { title: string; description?: string; action?: { label: string; onClick: () => void } }) {
   return (
-    <Stack spacing={1} sx={{ py: 3, alignItems: 'flex-start' }}>
-      <Typography variant="body2" color="text.secondary">
-        {title}
-      </Typography>
-      {description && (
-        <Typography variant="body2" color="text.disabled">
-          {description}
-        </Typography>
-      )}
+    <div className="p-adm-empty">
+      <p>{title}</p>
+      {description && <p className="p-adm-empty__sub">{description}</p>}
       {action && (
-        <Button size="small" variant="text" onClick={action.onClick}>
+        <Button size="sm" variant="ghost" onClick={action.onClick}>
           {action.label}
         </Button>
       )}
-    </Stack>
+    </div>
   )
 }

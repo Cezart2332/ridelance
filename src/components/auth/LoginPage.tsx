@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Box, Button, Checkbox, FormControlLabel, Link, Stack, TextField, Typography } from '@mui/material'
-import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { AuthLayout } from './shell/AuthLayout'
 import { AuthFormHeader } from './shell/AuthFormHeader'
 import { AuthSwitchLink } from './shell/AuthSwitchLink'
@@ -9,7 +8,7 @@ import { curtain } from '../../native/launch/curtainStore'
 import { NativeLoginButton } from '../../native/launch/NativeLoginButton'
 import { PasswordField } from './shell/PasswordField'
 import { TrustRow } from './shell/TrustRow'
-import { AUTH_COLORS, AUTH_DENSITY, authInputSx, authPrimaryButtonSx } from './shell/authShellSx'
+import { AuthAlert, AuthButton, AuthInput, AuthLink } from './shell/authUi'
 import { mapAuthError, validateEmail, validateLoginPassword, type AuthErrorInfo } from './authValidation'
 import { authService, isTwoFactorChallenge, type TwoFactorChallenge } from '../../services/auth.service'
 import { TwoFactorStep } from './TwoFactorStep'
@@ -92,16 +91,14 @@ export default function LoginPage() {
 
       {/* Vine de la resetarea parolei: parola s-a schimbat, acum se intră cu ea. */}
       {typeof location.state?.notice === 'string' && !serverError && (
-        <Alert severity="success" sx={{ mb: 3 }}>
+        <AuthAlert severity="success" className="a-gap-alert">
           {location.state.notice}
-        </Alert>
+        </AuthAlert>
       )}
 
-      <Box component="form" onSubmit={handleSubmit} noValidate>
-        <Stack sx={AUTH_DENSITY.betweenFields}>
-          <TextField
-            fullWidth
-            hiddenLabel
+      <form className="a-form" onSubmit={handleSubmit} noValidate>
+        <div className="a-fields">
+          <AuthInput
             // În aplicație, focusul din prima clipă deschide tastatura peste animația de pornire.
             autoFocus={!IS_NATIVE_APP}
             type="email"
@@ -111,10 +108,9 @@ export default function LoginPage() {
             onChange={(event) => setEmail(event.target.value)}
             onBlur={() => setTouched((current) => ({ ...current, email: current.email || Boolean(email.trim()) }))}
             disabled={isLoading}
-            error={Boolean(emailError)}
-            helperText={emailError}
-            slotProps={{ htmlInput: { 'aria-label': 'Email', 'aria-required': true } }}
-            sx={authInputSx}
+            error={emailError}
+            aria-label="Email"
+            aria-required
           />
 
           <PasswordField
@@ -127,56 +123,30 @@ export default function LoginPage() {
             disabled={isLoading}
             error={passwordError}
           />
-        </Stack>
+        </div>
 
-        <Stack
-          direction="row"
-          sx={{ ...AUTH_DENSITY.fieldsToMeta, alignItems: 'center', justifyContent: 'space-between' }}
-        >
+        <div className="a-meta">
           {/*
             Backendul fixează cookie-ul de refresh la 7 zile, deci bifa nu schimbă încă nimic;
             devine reală când `Login.cs` primește un `MaxAge` variabil.
           */}
-          <FormControlLabel
-            control={
-              <Checkbox
-                size="small"
-                disabled={isLoading}
-                sx={{ p: 0.25, color: AUTH_COLORS.textSubtle, '&.Mui-checked': { color: AUTH_COLORS.primary } }}
-              />
-            }
-            label={
-              <Typography variant="body2" sx={{ color: AUTH_COLORS.textMuted }}>
-                Ține-mă minte
-              </Typography>
-            }
-            sx={{ m: 0, gap: 1 }}
-          />
-          <Link
-            component={RouterLink}
-            to={ROUTES.forgotPassword}
-            underline="hover"
-            variant="body2"
-            sx={{ fontWeight: 600, color: AUTH_COLORS.primary }}
-          >
+          <label className="a-check">
+            <input type="checkbox" disabled={isLoading} />
+            Ține-mă minte
+          </label>
+          <AuthLink to={ROUTES.forgotPassword} small>
             Ai uitat parola?
-          </Link>
-        </Stack>
+          </AuthLink>
+        </div>
 
         {IS_NATIVE_APP ? (
-          <NativeLoginButton loading={isLoading} sx={AUTH_DENSITY.metaToCta} />
+          <NativeLoginButton loading={isLoading} style={{ marginTop: 'var(--auth-action-gap, 24px)' }} />
         ) : (
-          <Button
-            type="submit"
-            variant="contained"
-            fullWidth
-            loading={isLoading}
-            sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}
-          >
+          <AuthButton type="submit" loading={isLoading} className="a-gap-cta">
             Intră în RIDElance
-          </Button>
+          </AuthButton>
         )}
-      </Box>
+      </form>
 
       <TrustRow />
     </AuthLayout>

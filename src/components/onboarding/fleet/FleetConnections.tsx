@@ -1,16 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material'
-import {
   bankService,
   type BankConnectionDto,
 } from '../../../services/bank.service'
@@ -18,6 +7,7 @@ import { BankConnectPanel } from '../../banking/BankConnectPanel'
 import { BCR_ONBOARDING_URL } from '../../../data/partners'
 import { readBcrDiscountIntent } from '../../../data/bcrDiscount'
 import { AutoContinue } from '../AutoContinue'
+import { Button, Dialog, Note } from '../../dashboard/pfa-ui'
 import type {
   FleetInput,
   FleetState,
@@ -50,21 +40,23 @@ function NoAccountDialog({
   children: ReactNode
 }) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="no-account-title">
-      <DialogTitle id="no-account-title" sx={{ fontWeight: 700 }}>
-        {title}
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>{children}</Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-        <Button onClick={onClose} disabled={busy}>
-          Înapoi
-        </Button>
-        <Button variant="contained" onClick={onLater} disabled={busy} autoFocus>
-          Continuă
-        </Button>
-      </DialogActions>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      width={440}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            Înapoi
+          </Button>
+          <Button variant="primary" onClick={onLater} disabled={busy} autoFocus>
+            Continuă
+          </Button>
+        </>
+      }
+    >
+      <div className="o-bcr">{children}</div>
     </Dialog>
   )
 }
@@ -113,13 +105,13 @@ export function FleetBankStep({ state, busy, save, refresh }: Props) {
   }, [])
 
   return (
-    <Stack spacing={2.5}>
-      <Typography>Ai deja un cont bancar pentru această firmă?</Typography>
-      <Stack direction="row" spacing={1}>
+    <div className="o-stack" style={{ gap: 20 }}>
+      <p className="o-q">Ai deja un cont bancar pentru această firmă?</p>
+      <div className="o-yesno">
         {[true, false].map((value) => (
           <Button
             key={String(value)}
-            variant={hasAccount === value ? 'contained' : 'outlined'}
+            variant={hasAccount === value ? 'primary' : 'secondary'}
             onClick={() => {
               setHasAccount(value)
               setOfferOpen(!value)
@@ -128,24 +120,18 @@ export function FleetBankStep({ state, busy, save, refresh }: Props) {
             {value ? 'Da' : 'Nu'}
           </Button>
         ))}
-      </Stack>
+      </div>
       {hasAccount && (
         <>
           {state.bankConnected ? (
-            <Alert severity="success">
-              Cont bancar conectat {connection?.institutionName}{' '}
-              {connection?.accounts[0]?.iban}
-            </Alert>
+            <Note tone="pos">
+              Cont bancar conectat {connection?.institutionName} {connection?.accounts[0]?.iban}
+            </Note>
           ) : (
             // Același panou ca în dashboard: alegi banca, îi dai datele pe care le cere ea și te
             // întorci. Înainte, pasul ăsta conecta „orb" — fără alegere de bancă — și cerea apoi
             // apăsarea manuală a unui buton de verificare.
-            <BankConnectPanel
-              connection={connection}
-              onRefresh={loadConnection}
-              onNotify={setError}
-              hideHeader
-            />
+            <BankConnectPanel connection={connection} onRefresh={loadConnection} onNotify={setError} hideHeader />
           )}
         </>
       )}
@@ -156,31 +142,14 @@ export function FleetBankStep({ state, busy, save, refresh }: Props) {
         onClose={() => setOfferOpen(false)}
         onLater={() => void save({ step: 4, deferred: true, bcrRequested: requested })}
       >
-        <Box
-          component="img"
-          src="/logobcr.jpeg"
-          alt="BCR"
-          sx={{ width: 90, height: 48, objectFit: 'contain' }}
-        />
-        <Typography>50 lei reducere/lună timp de 6 luni la abonamentul RIDElance.</Typography>
-        <Button
-          component="a"
-          href={BCR_ONBOARDING_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => setRequested(true)}
-          variant="outlined"
-        >
+        <img src="/logobcr.jpeg" alt="BCR" className="o-bcr__logo" />
+        <p className="o-q">50 lei reducere/lună timp de 6 luni la abonamentul RIDElance.</p>
+        <a href={BCR_ONBOARDING_URL} target="_blank" rel="noopener noreferrer" onClick={() => setRequested(true)} className="p-btn p-btn--secondary">
           Deschide cont BCR
-        </Button>
-        <Box
-          component="img"
-          src="/codqrbcr.jpeg"
-          alt="Cod QR pentru deschiderea contului BCR"
-          sx={{ width: 112, height: 112, objectFit: 'contain' }}
-        />
+        </a>
+        <img src="/codqrbcr.jpeg" alt="Cod QR pentru deschiderea contului BCR" className="o-bcr__qr" />
       </NoAccountDialog>
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Note tone="neg">{error}</Note>}
       {/* Contul tocmai conectat: pasul trece singur mai departe. Revenit aici, „Continuă”. */}
       {hasAccount && state.bankConnected && (
         <AutoContinue
@@ -192,14 +161,11 @@ export function FleetBankStep({ state, busy, save, refresh }: Props) {
           onContinue={() => void save({ step: 4, bcrRequested: requested })}
         />
       )}
-      <Button
-        disabled={busy}
-        onClick={() =>
-          void save({ step: 4, deferred: true, bcrRequested: requested })
-        }
-      >
-        Voi configura contul bancar mai târziu
-      </Button>
-    </Stack>
+      <div>
+        <Button variant="ghost" disabled={busy} onClick={() => void save({ step: 4, deferred: true, bcrRequested: requested })}>
+          Voi configura contul bancar mai târziu
+        </Button>
+      </div>
+    </div>
   )
 }

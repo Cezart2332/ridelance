@@ -1,26 +1,8 @@
 import { useState } from 'react'
 
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  CircularProgress,
-  FormControlLabel,
-  InputAdornment,
-  MenuItem,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { LuArrowLeft, LuLandmark, LuRotateCcw } from 'react-icons/lu'
 
-import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
-
-import { PANEL_COMPAT_DASHBOARD_TOKENS as T, fade as alpha } from '../panel/tokens'
+import { Button, Field, Input, Note, Search, Select, Spinner } from '../dashboard/pfa-ui'
 import type { BankConnectionDto } from '../../services/bank.service'
 import { BANK_TERMS_URL as TERMS_URL, useBankConnect } from './useBankConnect'
 
@@ -82,254 +64,149 @@ export function BankConnectPanel({
   // ── În așteptarea autorizării ─────────────────────────────────────────────
   if (waiting && !linkExpired && !restarted) {
     return (
-      <Paper elevation={0} sx={cardSx}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-          <CircularProgress size={28} sx={{ color: T.primary, flexShrink: 0 }} />
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 700, color: T.ink }}>
-              {pendingLink ? 'Deschide pagina băncii' : 'Se așteaptă confirmarea de la bancă'}
-            </Typography>
-            <Typography sx={{ color: T.textMuted, fontSize: 13.5 }}>
+      <div className="p-bank">
+        <div className="p-bank__wait">
+          <Spinner size="lg" />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <strong className="p-bank__title">{pendingLink ? 'Deschide pagina băncii' : 'Se așteaptă confirmarea de la bancă'}</strong>
+            <p className="p-bank__text">
               {pendingLink
                 ? 'Browserul a blocat deschiderea automată a filei. Apasă butonul ca să continui conectarea.'
                 : 'Termină autorizarea în fila care s-a deschis. Pagina se actualizează singură când banca răspunde — nu e nevoie să faci nimic aici.'}
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1}>
+            </p>
+          </div>
+          <div className="p-bank__row">
             {pendingLink && (
-              <Button
-                variant="contained"
-                disableElevation
-                component="a"
-                href={pendingLink}
-                target="_blank"
-                rel="noopener"
-                sx={primaryButtonSx}
-              >
+              <a className="p-btn p-btn--primary" href={pendingLink} target="_blank" rel="noopener">
                 Mergi la bancă
-              </Button>
+              </a>
             )}
             <Button
-              variant="text"
+              variant="ghost"
               onClick={() => {
                 setPendingLink(null)
                 setRestarted(true)
               }}
-              sx={{ textTransform: 'none', fontWeight: 600, color: T.textMuted }}
             >
               Începe din nou
             </Button>
-          </Stack>
-        </Stack>
-      </Paper>
+          </div>
+        </div>
+      </div>
     )
   }
 
   // ── Datele pe care le cere banca aleasă ───────────────────────────────────
   if (selected) {
     return (
-      <Paper elevation={0} sx={cardSx}>
-        <Stack spacing={2.5}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Button
-              onClick={() => setSelected(null)}
-              startIcon={<ArrowBackRoundedIcon />}
-              sx={{ textTransform: 'none', fontWeight: 600, color: T.textMuted, minWidth: 0 }}
-            >
-              Înapoi
-            </Button>
-            <Typography sx={{ fontWeight: 800, color: T.ink, fontSize: 17 }}>
-              {selected.name}
-            </Typography>
-          </Stack>
+      <div className="p-bank">
+        <div className="p-bank__row">
+          <Button variant="ghost" icon={LuArrowLeft} onClick={() => setSelected(null)}>
+            Înapoi
+          </Button>
+          <strong className="p-bank__title p-bank__title--lg">{selected.name}</strong>
+        </div>
 
-          <Typography sx={{ color: T.textMuted, fontSize: 13.5 }}>
-            Banca asta cere câteva date înainte de a-ți afișa ecranul de autorizare. Le trimitem
-            direct ei; nu le păstrăm.
-          </Typography>
+        <p className="p-bank__text">
+          Banca asta cere câteva date înainte de a-ți afișa ecranul de autorizare. Le trimitem
+          direct ei; nu le păstrăm.
+        </p>
 
-          {selected.requiresPsuId && (
-            <TextField
-              size="small"
-              label="Utilizatorul tău la bancă"
-              helperText="Numele de utilizator cu care intri în aplicația băncii."
-              value={extra.psuId}
-              onChange={(e) => setExtra((v) => ({ ...v, psuId: e.target.value }))}
-              sx={fieldSx}
-            />
-          )}
+        {selected.requiresPsuId && (
+          <Field label="Utilizatorul tău la bancă" htmlFor="bank-psu-id" hint="Numele de utilizator cu care intri în aplicația băncii.">
+            <Input id="bank-psu-id" className="p-bank__field" value={extra.psuId} onChange={(e) => setExtra((v) => ({ ...v, psuId: e.target.value }))} />
+          </Field>
+        )}
 
-          {selected.requiresPsuIdType && (
-            <TextField
-              size="small"
-              select
-              label="Tipul contului"
+        {selected.requiresPsuIdType && (
+          <Field label="Tipul contului">
+            <Select
+              className="p-bank__field"
+              aria-label="Tipul contului"
               value={extra.psuIdType}
-              onChange={(e) => setExtra((v) => ({ ...v, psuIdType: e.target.value }))}
-              sx={fieldSx}
-            >
-              <MenuItem value="PF">Persoană fizică</MenuItem>
-              <MenuItem value="PJ">Firmă</MenuItem>
-            </TextField>
-          )}
-
-          {extra.psuIdType === 'PJ' && (
-            <TextField
-              size="small"
-              label="Cod client firmă (opțional)"
-              helperText="Cerut doar de unele bănci pentru conturile de firmă."
-              value={extra.psuCorporateId}
-              onChange={(e) => setExtra((v) => ({ ...v, psuCorporateId: e.target.value }))}
-              sx={fieldSx}
+              onValueChange={(value) => setExtra((v) => ({ ...v, psuIdType: value }))}
+              options={[
+                { value: 'PF', label: 'Persoană fizică' },
+                { value: 'PJ', label: 'Firmă' },
+              ]}
             />
-          )}
+          </Field>
+        )}
 
-          {selected.requiresIban && (
-            <TextField
-              size="small"
-              label="IBAN-ul contului"
-              helperText="Banca cere dinainte contul pentru care dai acordul."
-              value={extra.iban}
-              onChange={(e) => setExtra((v) => ({ ...v, iban: e.target.value }))}
-              sx={fieldSx}
-            />
-          )}
+        {extra.psuIdType === 'PJ' && (
+          <Field label="Cod client firmă (opțional)" htmlFor="bank-corp-id" hint="Cerut doar de unele bănci pentru conturile de firmă.">
+            <Input id="bank-corp-id" className="p-bank__field" value={extra.psuCorporateId} onChange={(e) => setExtra((v) => ({ ...v, psuCorporateId: e.target.value }))} />
+          </Field>
+        )}
 
-          <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+        {selected.requiresIban && (
+          <Field label="IBAN-ul contului" htmlFor="bank-iban" hint="Banca cere dinainte contul pentru care dai acordul.">
+            <Input id="bank-iban" className="p-bank__field" value={extra.iban} onChange={(e) => setExtra((v) => ({ ...v, iban: e.target.value }))} />
+          </Field>
+        )}
 
-          {error && <Alert severity="error">{error}</Alert>}
+        <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
 
-          <Button
-            variant="contained"
-            disableElevation
-            disabled={connecting || missingField || !termsAccepted}
-            onClick={() => void connect(selected, extra)}
-            sx={{ ...primaryButtonSx, alignSelf: 'flex-start' }}
-          >
+        {error && <Note tone="neg">{error}</Note>}
+
+        <div>
+          <Button variant="primary" disabled={missingField || !termsAccepted} loading={connecting} onClick={() => void connect(selected, extra)}>
             {connecting ? 'Se deschide banca…' : 'Mergi la bancă'}
           </Button>
-        </Stack>
-      </Paper>
+        </div>
+      </div>
     )
   }
 
   // ── Selectorul de bănci ───────────────────────────────────────────────────
   return (
-    <Paper elevation={0} sx={cardSx}>
-      <Stack spacing={2.5}>
-        {!hideHeader && (
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Box
-              sx={{
-                width: 44,
-                height: 44,
-                borderRadius: `${T.radius.md}px`,
-                display: 'grid',
-                placeItems: 'center',
-                backgroundColor: alpha(T.primary, 0.12),
-                color: T.primaryStrong,
-              }}
-            >
-              <AccountBalanceRoundedIcon />
-            </Box>
-            <Box>
-              <Typography sx={{ fontWeight: 800, color: T.ink, fontSize: 17 }}>
-                Alege banca ta
-              </Typography>
-              <Typography sx={{ color: T.textMuted, fontSize: 13.5 }}>
-                Vei fi redirecționat pe pagina securizată a băncii pentru autorizare. RIDElance nu
-                vede și nu stochează parola ta de bancă.
-              </Typography>
-            </Box>
-          </Stack>
-        )}
+    <div className="p-bank">
+      {!hideHeader && (
+        <div className="p-bank__head">
+          <span className="p-bank__badge">
+            <LuLandmark aria-hidden />
+          </span>
+          <div>
+            <strong className="p-bank__title p-bank__title--lg">Alege banca ta</strong>
+            <p className="p-bank__text">
+              Vei fi redirecționat pe pagina securizată a băncii pentru autorizare. RIDElance nu
+              vede și nu stochează parola ta de bancă.
+            </p>
+          </div>
+        </div>
+      )}
 
-        {linkExpired && !restarted && (
-          <Alert severity="warning" icon={<ReplayRoundedIcon />}>
-            Autorizarea anterioară nu s-a finalizat la timp. Alege banca și reia conectarea.
-          </Alert>
-        )}
+      {linkExpired && !restarted && (
+        <Note tone="warn" icon={LuRotateCcw}>
+          Autorizarea anterioară nu s-a finalizat la timp. Alege banca și reia conectarea.
+        </Note>
+      )}
 
-        {institutionsError ? (
-          <Alert severity="info">{institutionsError}</Alert>
-        ) : institutions === null ? (
-          <Stack sx={{ alignItems: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: T.primary }} />
-          </Stack>
-        ) : (
-          <>
-            <TextField
-              size="small"
-              placeholder="Caută banca…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchRoundedIcon sx={{ fontSize: 20, color: T.textSubtle }} />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-              sx={{
-                maxWidth: 360,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: `${T.radius.full}px`,
-                  backgroundColor: T.surface,
-                },
-              }}
-            />
+      {institutionsError ? (
+        <Note tone="accent">{institutionsError}</Note>
+      ) : institutions === null ? (
+        <div className="p-bank__loading">
+          <Spinner size="lg" />
+        </div>
+      ) : (
+        <>
+          <Search value={search} onChange={setSearch} placeholder="Caută banca…" style={{ maxWidth: 360 }} />
 
-            {error && <Alert severity="error">{error}</Alert>}
+          {error && <Note tone="neg">{error}</Note>}
 
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: '1fr',
-                  sm: 'repeat(2, 1fr)',
-                  md: 'repeat(3, 1fr)',
-                },
-                gap: 1.5,
-              }}
-            >
-              {filtered.map((inst) => (
-                <Paper
-                  key={inst.id}
-                  elevation={0}
-                  component="button"
-                  type="button"
-                  disabled={connecting}
-                  onClick={() => pick(inst)}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    p: 1.75,
-                    borderRadius: `${T.radius.md}px`,
-                    border: `1px solid ${T.border}`,
-                    backgroundColor: T.paper,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all .15s ease',
-                    font: 'inherit',
-                    '&:hover': { borderColor: T.primary, boxShadow: T.shadow.glow },
-                  }}
-                >
-                  <BankLogo src={inst.logo} />
-                  <Typography sx={{ fontWeight: 700, color: T.ink, fontSize: 14, minWidth: 0 }}>
-                    {inst.name}
-                  </Typography>
-                </Paper>
-              ))}
-            </Box>
+          <div className="p-bank__grid">
+            {filtered.map((inst) => (
+              <button key={inst.id} type="button" className="p-bank__inst" disabled={connecting} onClick={() => pick(inst)}>
+                <BankLogo src={inst.logo} />
+                <span>{inst.name}</span>
+              </button>
+            ))}
+          </div>
 
-            <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
-          </>
-        )}
-      </Stack>
-    </Paper>
+          <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+        </>
+      )}
+    </div>
   )
 }
 
@@ -341,32 +218,13 @@ function BankLogo({ src }: { src: string | null }) {
   const [broken, setBroken] = useState(false)
 
   if (src && !broken) {
-    return (
-      <Box
-        component="img"
-        src={src}
-        alt=""
-        onError={() => setBroken(true)}
-        sx={{ width: 34, height: 34, borderRadius: '8px', objectFit: 'contain', flexShrink: 0 }}
-      />
-    )
+    return <img className="p-bank__logo" src={src} alt="" onError={() => setBroken(true)} />
   }
 
   return (
-    <Box
-      sx={{
-        width: 34,
-        height: 34,
-        borderRadius: '8px',
-        display: 'grid',
-        placeItems: 'center',
-        backgroundColor: T.surfaceAlt,
-        color: T.textMuted,
-        flexShrink: 0,
-      }}
-    >
-      <AccountBalanceRoundedIcon sx={{ fontSize: 20 }} />
-    </Box>
+    <span className="p-bank__logo p-bank__logo--empty">
+      <LuLandmark aria-hidden />
+    </span>
   )
 }
 
@@ -376,53 +234,19 @@ function BankLogo({ src }: { src: string | null }) {
  * Nu e o formalitate de-a noastră: furnizorul respinge deschiderea consimțământului dacă nu îi
  * trimitem acordul, deci butonul de conectare chiar depinde de bifă.
  */
-function TermsCheckbox({
-  checked,
-  onChange,
-}: {
-  checked: boolean
-  onChange: (value: boolean) => void
-}) {
+function TermsCheckbox({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <FormControlLabel
-      control={<Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} size="small" />}
-      label={
-        <Typography sx={{ fontSize: 13, color: T.textMuted }}>
-          Sunt de acord cu{' '}
-          <Box
-            component="a"
-            href={TERMS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            sx={{ color: T.primaryStrong, fontWeight: 600 }}
-          >
-            termenii serviciului de open banking
-          </Box>
-          , furnizat de Smart Fintech, autorizat de BNR.
-        </Typography>
-      }
-      sx={{ alignItems: 'flex-start', m: 0, '& .MuiCheckbox-root': { pt: 0 } }}
-    />
+    <label className="p-terms p-bank__terms">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        Sunt de acord cu{' '}
+        <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
+          termenii serviciului de open banking
+        </a>
+        , furnizat de Smart Fintech, autorizat de BNR.
+      </span>
+    </label>
   )
-}
-
-const cardSx = {
-  p: { xs: 2.5, md: 3 },
-  borderRadius: `${T.radius.lg}px`,
-  border: `1px solid ${T.border}`,
-  boxShadow: T.shadow.sm,
-  backgroundColor: T.paper,
-}
-
-const fieldSx = { maxWidth: 420 }
-
-const primaryButtonSx = {
-  borderRadius: `${T.radius.full}px`,
-  textTransform: 'none',
-  fontWeight: 700,
-  whiteSpace: 'nowrap',
-  backgroundColor: T.primary,
-  '&:hover': { backgroundColor: T.primaryStrong },
 }
 
 export default BankConnectPanel

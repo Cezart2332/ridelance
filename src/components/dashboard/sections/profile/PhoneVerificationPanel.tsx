@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import SmartphoneRoundedIcon from '@mui/icons-material/SmartphoneRounded'
+import { LuCircleCheck, LuSmartphone } from 'react-icons/lu'
 
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
+import { Badge, Button, Card, Field, Input, Note } from '../../pfa-ui'
 import { userService } from '../../../../services/user.service'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 
@@ -90,116 +88,64 @@ export function PhoneVerificationPanel() {
   if (loading) return null
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2.5, md: 3 },
-        borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-        boxShadow: DASHBOARD_TOKENS.shadow.sm,
-      }}
+    <Card
+      title="Număr de telefon"
+      icon={LuSmartphone}
+      aside={
+        verified ? (
+          <Badge tone="pos" icon={LuCircleCheck}>
+            Confirmat
+          </Badge>
+        ) : undefined
+      }
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-        <SmartphoneRoundedIcon sx={{ fontSize: 20, color: DASHBOARD_TOKENS.primaryStrong }} />
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800 }}>Număr de telefon</Typography>
-        {verified && (
-          <Chip
-            size="small"
-            icon={<CheckCircleRoundedIcon sx={{ fontSize: 15 }} />}
-            label="Confirmat"
-            sx={{ height: 22, fontWeight: 800, fontSize: '0.68rem', bgcolor: '#DCFCE7', color: '#166534' }}
+      <div className="p-fields" style={{ maxWidth: 640 }}>
+        <Field label="Număr de telefon">
+          <Input
+            type="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(event) => {
+              setPhone(event.target.value)
+              setCodeSent(false)
+            }}
+            placeholder="07XX XXX XXX"
           />
-        )}
-      </Stack>
-
-      <Typography sx={{ fontSize: '0.85rem', color: DASHBOARD_TOKENS.textMuted, mb: 2 }}>
-        {verified
-          ? 'Numărul e confirmat. Dacă îl schimbi, îți trimitem un cod nou pe numărul nou.'
-          : 'Îți trimitem un cod din șase cifre. Confirmarea arată clienților că numărul de pe anunțuri e real.'}
-      </Typography>
-
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, maxWidth: 640 }}>
-        <TextField
-          label="Număr de telefon"
-          size="small"
-          type="tel"
-          autoComplete="tel"
-          value={phone}
-          onChange={(event) => {
-            setPhone(event.target.value)
-            setCodeSent(false)
-          }}
-          placeholder="07XX XXX XXX"
-          sx={dashboardInputSx}
-        />
+        </Field>
         {codeSent && (
-          <TextField
-            label="Codul din SMS"
-            size="small"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6 } }}
-            sx={dashboardInputSx}
-          />
+          <Field label="Codul din SMS">
+            <Input value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" maxLength={6} />
+          </Field>
         )}
-      </Box>
+      </div>
 
       {error && (
-        <Alert severity="error" sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
+        <div style={{ marginTop: 16 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
       {codeSent && !error && (
-        <Alert severity="info" sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-          Am trimis codul pe {phone}. Ajunge în câteva secunde.
-        </Alert>
+        <div style={{ marginTop: 16 }}>
+          <Note>Am trimis codul pe {phone}.</Note>
+        </div>
       )}
 
-      <Stack direction="row" spacing={1.5} sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1.5 }}>
+      <div className="p-row p-row--wrap" style={{ gap: 10, marginTop: 16 }}>
         <Button
-          variant={codeSent ? 'outlined' : 'contained'}
+          variant={codeSent ? 'secondary' : 'primary'}
           onClick={() => void send()}
+          loading={sending}
           disabled={sending || !phone.trim() || cooldown > 0}
-          sx={{
-            textTransform: 'none',
-            fontWeight: 750,
-            borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-            px: 3,
-            ...(codeSent
-              ? { color: DASHBOARD_TOKENS.ink, borderColor: DASHBOARD_TOKENS.border }
-              : {
-                  bgcolor: DASHBOARD_TOKENS.primary,
-                  color: DASHBOARD_TOKENS.ink,
-                  boxShadow: 'none',
-                  '&:hover': { bgcolor: DASHBOARD_TOKENS.primaryStrong, boxShadow: 'none' },
-                }),
-          }}
         >
-          {sending && <CircularProgress size={18} color="inherit" />}
-          {!sending && cooldown > 0 && `Retrimite în ${cooldown}s`}
-          {!sending && cooldown === 0 && (codeSent ? 'Retrimite codul' : 'Trimite codul')}
+          {cooldown > 0 ? `Retrimite în ${cooldown}s` : codeSent ? 'Retrimite codul' : 'Trimite codul'}
         </Button>
 
         {codeSent && (
-          <Button
-            variant="contained"
-            onClick={() => void confirm()}
-            disabled={confirming || code.trim().length < 6}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 750,
-              borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-              px: 3,
-              bgcolor: DASHBOARD_TOKENS.primary,
-              color: DASHBOARD_TOKENS.ink,
-              boxShadow: 'none',
-              '&:hover': { bgcolor: DASHBOARD_TOKENS.primaryStrong, boxShadow: 'none' },
-            }}
-          >
-            {confirming ? <CircularProgress size={18} color="inherit" /> : 'Confirmă numărul'}
+          <Button variant="primary" onClick={() => void confirm()} loading={confirming} disabled={confirming || code.trim().length < 6}>
+            Confirmă numărul
           </Button>
         )}
-      </Stack>
-    </Paper>
+      </div>
+    </Card>
   )
 }

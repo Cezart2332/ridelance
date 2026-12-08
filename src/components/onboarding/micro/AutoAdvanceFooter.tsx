@@ -1,13 +1,6 @@
-import { Box, Button, Link, Stack, Typography } from '@mui/material'
-import { keyframes } from '@mui/material/styles'
 import { useEffect, useRef } from 'react'
 
-import { TOKENS } from '../onboardingTheme'
-
-const fill = keyframes`
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-`
+import { Button } from '../../dashboard/pfa-ui'
 
 export interface AutoAdvanceCountdown {
   /** Cât se așteaptă înainte de trecerea mai departe. */
@@ -61,80 +54,64 @@ export function AutoAdvanceFooter({ reasons = [], countdown, stayed, busy, onDon
   if (manual) {
     // O eroare pe ecran nu blochează butonul: „Continuă” e chiar reîncercarea.
     const ready = countdown != null
+    const firstReason = reasons.filter(Boolean)[0]
     return (
-      <Stack
-        direction={{ xs: 'column-reverse', sm: 'row' }}
-        spacing={1}
-        sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'flex-end' }}
-      >
-        {!ready && reasons.filter(Boolean).length > 0 && (
-          <Typography role="status" sx={{ fontSize: '0.85rem', color: TOKENS.textMuted }}>
-            {reasons.filter(Boolean)[0]}
-          </Typography>
+      <div className="o-advfoot">
+        {!ready && firstReason && (
+          <p role="status" className="o-status">
+            {firstReason}
+          </p>
         )}
-        <Button variant="contained" disabled={!ready || busy} onClick={onDone} sx={{ fontWeight: 700, minWidth: 140 }}>
+        <Button variant="primary" disabled={!ready || busy} onClick={onDone}>
           {busy ? 'Se salvează…' : 'Continuă'}
         </Button>
-      </Stack>
+      </div>
     )
   }
 
   if (busy) {
     return (
-      <Typography role="status" sx={{ fontSize: '0.85rem', color: TOKENS.textMuted, textAlign: { sm: 'right' } }}>
+      <p role="status" className="o-status o-status--end">
         Se salvează…
-      </Typography>
+      </p>
     )
   }
 
   if (countdown && stayed) {
     return (
-      <Typography role="status" sx={{ fontSize: '0.85rem', color: TOKENS.textMuted, textAlign: { sm: 'right' } }}>
+      <p role="status" className="o-status o-status--end">
         Ai rămas pe acest ecran. Când schimbi ceva, mergem mai departe singuri; poți alege și alt pas din listă.
-      </Typography>
+      </p>
     )
   }
 
   if (countdown) {
     return (
-      <Stack spacing={0.75} role="status" aria-live="polite" data-testid="auto-advance">
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
-          <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted }}>
-            {countdown.paused ? 'Mergem mai departe când se rezolvă eroarea.' : 'Continuăm automat…'}
-          </Typography>
+      <div className="o-advance" role="status" aria-live="polite" data-testid="auto-advance">
+        <div className="o-advance__top">
+          <p className="o-status">{countdown.paused ? 'Mergem mai departe când se rezolvă eroarea.' : 'Continuăm automat…'}</p>
           {!countdown.paused && (
-            <Link component="button" type="button" underline="hover" onClick={onStay} sx={{ fontSize: '0.85rem', fontWeight: 600 }}>
+            <Button variant="link" size="sm" onClick={onStay}>
               Rămân aici
-            </Link>
+            </Button>
           )}
-        </Stack>
-        <Box sx={{ height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: TOKENS.border }}>
-          {running && (
-            <Box
-              key={restartKey}
-              sx={{
-                height: '100%',
-                backgroundColor: TOKENS.primary,
-                transformOrigin: 'left',
-                animation: `${fill} ${delay}ms linear forwards`,
-                '@media (prefers-reduced-motion: reduce)': { animation: 'none', transform: 'scaleX(1)', opacity: 0.4 },
-              }}
-            />
-          )}
-        </Box>
-      </Stack>
+        </div>
+        <div className="o-advance__track">
+          {running && <div key={restartKey} className="o-advance__fill" style={{ animationDuration: `${delay}ms` }} />}
+        </div>
+      </div>
     )
   }
 
   if (reasons.length === 0) return null
 
   return (
-    <Stack role="status" aria-live="polite" spacing={0.25} sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
+    <div role="status" aria-live="polite" className="o-reasonlist">
       {reasons.map((reason) => (
-        <Typography key={reason} sx={{ fontSize: '0.85rem', color: TOKENS.textMuted }}>
+        <p key={reason} className="o-status">
           {reason}
-        </Typography>
+        </p>
       ))}
-    </Stack>
+    </div>
   )
 }

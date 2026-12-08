@@ -1,25 +1,15 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded'
-import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
-import { Box, Button, IconButton, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useEffect, useRef, useState } from 'react'
+import { LuCamera, LuCheck, LuShare } from 'react-icons/lu'
+import { MdDirectionsCarFilled } from 'react-icons/md'
 
-import { TOKENS } from '../../../constants/tokens'
+import { cx } from '../../dashboard/pfa-ui'
 import { getCarImageUrl, type CarImage } from '../../../services/cars.service'
 import { altFor } from './galleryAlt'
-import { VDP } from './vdpLayout'
 
 /**
- * Galeria din capul paginii (spec §3).
- *
- * Pe desktop, o grilă asimetrică: fotografia principală ocupă două treimi, iar celelalte două stau
- * stivuite în dreapta. Pe mobil devine carusel `scroll-snap` cu puncte — săgețile peste o imagine
- * de 390px sunt mai mult în drum decât de ajutor.
- *
- * Containerul are raport fix pentru că pozele sosesc la lățimi diferite: fără el, tot ce e sub
- * galerie sare în momentul încărcării.
+ * Galeria din capul paginii. Pe desktop, o grilă asimetrică: fotografia principală ocupă două
+ * treimi, celelalte două stau stivuite în dreapta. Pe mobil devine carusel `scroll-snap` cu puncte.
+ * Containerul are raport fix, ca nimic de sub galerie să nu sară la încărcare.
  */
 
 interface VehicleGalleryProps {
@@ -27,10 +17,7 @@ interface VehicleGalleryProps {
   /** „Dacia Logan 2022” — intră în `alt`-ul fiecărei imagini. */
   title: string
   onOpen: (index: number) => void
-  /**
-   * Linkul trimis din butonul de distribuire. Implicit adresa paginii; din dashboard (și din
-   * aplicație, unde adresa e `capacitor://…`) e pagina publică a anunțului.
-   */
+  /** Linkul trimis din butonul de distribuire. Implicit adresa paginii. */
   shareUrl?: string
 }
 
@@ -41,123 +28,56 @@ export function VehicleGallery({ images, title, onOpen, shareUrl }: VehicleGalle
 
   return (
     <>
-      <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+      <div className="s-gallery-desktop">
         <DesktopGallery images={images} title={title} onOpen={onOpen} shareUrl={shareUrl} />
-      </Box>
-      <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+      </div>
+      <div className="s-gallery-mobile">
         <MobileGallery images={images} title={title} onOpen={onOpen} shareUrl={shareUrl} />
-      </Box>
+      </div>
     </>
   )
 }
 
-function GalleryImage({
-  image,
-  alt,
-  priority,
-  onClick,
-}: {
-  image: CarImage
-  alt: string
-  priority: boolean
-  onClick: () => void
-}) {
+function GalleryImage({ image, alt, priority, onClick }: { image: CarImage; alt: string; priority: boolean; onClick: () => void }) {
   return (
-    <Box
-      component="button"
-      type="button"
-      onClick={onClick}
-      aria-label={`Deschide ${alt}`}
-      sx={{
-        display: 'block',
-        p: 0,
-        border: 'none',
-        width: '100%',
-        height: '100%',
-        cursor: 'zoom-in',
-        overflow: 'hidden',
-        borderRadius: `${VDP.radius.image}px`,
-        backgroundColor: TOKENS.surfaceAlt,
-      }}
-    >
-      <Box
-        component="img"
+    <button type="button" onClick={onClick} aria-label={`Deschide ${alt}`} className="s-gallery__image">
+      <img
         src={getCarImageUrl(image.imageUrl)}
         alt={alt}
         // Prima imagine e LCP-ul paginii; restul pot aștepta scroll-ul.
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding={priority ? 'sync' : 'async'}
-        sx={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          display: 'block',
-          transition: `transform 400ms ${TOKENS.easing}`,
-          '&:hover': { transform: 'scale(1.02)' },
-        }}
       />
-    </Box>
+    </button>
   )
 }
 
 function DesktopGallery({ images, title, onOpen, shareUrl }: VehicleGalleryProps) {
   const total = images.length
-  // Grila asimetrică are sens de la trei poze în sus; sub asta, celulele goale ar arăta a bug.
+  // Grila asimetrică are sens de la trei poze în sus.
   const asymmetric = total >= 3
   const shown = asymmetric ? images.slice(0, 3) : images.slice(0, 2)
 
   return (
-    <Box sx={{ position: 'relative' }}>
-      <Box
-        sx={{
-          display: 'grid',
-          gap: '8px',
-          aspectRatio: '16 / 10',
-          gridTemplateColumns: total === 1 ? '1fr' : '2fr 1fr',
-          gridTemplateRows: asymmetric ? 'repeat(2, 1fr)' : '1fr',
-        }}
-      >
+    <div className="s-gallery">
+      <div className={cx('s-gallery__grid', total === 1 && 's-gallery__grid--one', asymmetric && 's-gallery__grid--three')}>
         {shown.map((image, index) => (
-          <Box
-            key={image.id}
-            sx={asymmetric && index === 0 ? { gridRow: 'span 2', minHeight: 0 } : { minHeight: 0 }}
-          >
-            <GalleryImage
-              image={image}
-              alt={altFor(title, index, total)}
-              priority={index === 0}
-              onClick={() => onOpen(index)}
-            />
-          </Box>
+          <div key={image.id} className={cx('s-gallery__cell', asymmetric && index === 0 && 's-gallery__cell--main')}>
+            <GalleryImage image={image} alt={altFor(title, index, total)} priority={index === 0} onClick={() => onOpen(index)} />
+          </div>
         ))}
-      </Box>
+      </div>
 
       <ShareButton title={title} url={shareUrl} />
 
       {total > 1 && (
-        <Button
-          onClick={() => onOpen(0)}
-          startIcon={<PhotoCameraOutlinedIcon />}
-          sx={{
-            position: 'absolute',
-            right: 16,
-            bottom: 16,
-            px: 2,
-            py: 1,
-            fontWeight: 700,
-            textTransform: 'none',
-            color: TOKENS.ink,
-            borderRadius: `${TOKENS.radius.full}px`,
-            backgroundColor: '#FFFFFF',
-            boxShadow: TOKENS.shadow.md,
-            '&:hover': { backgroundColor: '#FFFFFF', boxShadow: TOKENS.shadow.lg },
-          }}
-        >
+        <button type="button" className="s-gallery__all" onClick={() => onOpen(0)}>
+          <LuCamera aria-hidden />
           Vezi toate pozele ({total})
-        </Button>
+        </button>
       )}
-    </Box>
+    </div>
   )
 }
 
@@ -166,7 +86,7 @@ function MobileGallery({ images, title, onOpen, shareUrl }: VehicleGalleryProps)
   const [active, setActive] = useState(0)
   const trackRef = useRef<HTMLDivElement | null>(null)
 
-  // Punctele urmăresc scroll-ul real, nu invers: swipe-ul e al browserului, noi doar îl citim.
+  // Punctele urmăresc scroll-ul real: swipe-ul e al browserului, noi doar îl citim.
   useEffect(() => {
     const track = trackRef.current
     if (!track) return
@@ -181,68 +101,29 @@ function MobileGallery({ images, title, onOpen, shareUrl }: VehicleGalleryProps)
   }, [total])
 
   return (
-    <Box sx={{ position: 'relative' }}>
-      <Box
-        ref={trackRef}
-        sx={{
-          display: 'flex',
-          overflowX: 'auto',
-          scrollSnapType: 'x mandatory',
-          aspectRatio: '4 / 3',
-          gap: '4px',
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-        }}
-      >
+    <div className="s-gallery">
+      <div ref={trackRef} className="s-gallery__track">
         {images.map((image, index) => (
-          <Box key={image.id} sx={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}>
-            <GalleryImage
-              image={image}
-              alt={altFor(title, index, total)}
-              priority={index === 0}
-              onClick={() => onOpen(index)}
-            />
-          </Box>
+          <div key={image.id} className="s-gallery__slide">
+            <GalleryImage image={image} alt={altFor(title, index, total)} priority={index === 0} onClick={() => onOpen(index)} />
+          </div>
         ))}
-      </Box>
+      </div>
 
       <ShareButton title={title} url={shareUrl} />
 
       {total > 1 && (
-        <Box
-          sx={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 12,
-            display: 'flex',
-            justifyContent: 'center',
-            gap: 0.75,
-          }}
-        >
+        <div className="s-gallery__dots" aria-hidden>
           {images.map((image, index) => (
-            <Box
-              key={image.id}
-              sx={{
-                width: index === active ? 18 : 6,
-                height: 6,
-                borderRadius: `${TOKENS.radius.full}px`,
-                backgroundColor: index === active ? '#FFFFFF' : alpha('#FFFFFF', 0.55),
-                boxShadow: `0 1px 2px ${alpha(TOKENS.ink, 0.25)}`,
-                transition: `width 200ms ${TOKENS.easing}`,
-              }}
-            />
+            <span key={image.id} className={cx(index === active && 'is-on')} />
           ))}
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   )
 }
 
-/**
- * Butonul rotund din colțul galeriei. În locul inimii din spec: nu avem favorite, dar o pagină de
- * anunț chiar se trimite mai departe.
- */
+/** Butonul rotund din colțul galeriei: o pagină de anunț chiar se trimite mai departe. */
 function ShareButton({ title, url: sharedUrl }: { title: string; url?: string }) {
   const [copied, setCopied] = useState(false)
 
@@ -258,40 +139,19 @@ function ShareButton({ title, url: sharedUrl }: { title: string; url?: string })
   }
 
   return (
-    <IconButton
-      onClick={share}
-      aria-label={copied ? 'Link copiat' : 'Trimite anunțul'}
-      sx={{
-        position: 'absolute',
-        top: 16,
-        right: 16,
-        backgroundColor: '#FFFFFF',
-        color: TOKENS.ink,
-        boxShadow: TOKENS.shadow.md,
-        '&:hover': { backgroundColor: '#FFFFFF', boxShadow: TOKENS.shadow.lg },
-      }}
-    >
-      {copied ? <CheckRoundedIcon fontSize="small" /> : <IosShareRoundedIcon fontSize="small" />}
-    </IconButton>
+    <button type="button" className="s-gallery__share" onClick={share} aria-label={copied ? 'Link copiat' : 'Trimite anunțul'}>
+      {copied ? <LuCheck /> : <LuShare />}
+    </button>
   )
 }
 
 function EmptyGallery() {
   return (
-    <Box
-      sx={{
-        aspectRatio: '16 / 10',
-        display: 'grid',
-        placeItems: 'center',
-        borderRadius: `${VDP.radius.image}px`,
-        border: `1px dashed ${TOKENS.borderHover}`,
-        backgroundColor: TOKENS.surfaceAlt,
-      }}
-    >
-      <Box sx={{ textAlign: 'center', color: TOKENS.textSubtle }}>
-        <DirectionsCarFilledRoundedIcon sx={{ fontSize: 64 }} />
-        <Typography sx={{ fontWeight: 600 }}>Fotografii în curs de adăugare</Typography>
-      </Box>
-    </Box>
+    <div className="s-gallery-empty">
+      <div>
+        <MdDirectionsCarFilled aria-hidden />
+        <p>Fotografii în curs de adăugare</p>
+      </div>
+    </div>
   )
 }

@@ -1,11 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import QRCode from 'qrcode'
 
 import { authService, type AuthSession, type TwoFactorChallenge } from '../../services/auth.service'
 import { getErrorMessage } from '../../utils/errorHandler'
 import { AuthFormHeader } from './shell/AuthFormHeader'
-import { AUTH_COLORS, AUTH_DENSITY, authInputSx, authPrimaryButtonSx } from './shell/authShellSx'
+import { AuthAlert, AuthButton, AuthInput } from './shell/authUi'
 
 /**
  * O singură cerere de configurare per token: efectul rulează de două ori în dev (StrictMode), iar
@@ -25,21 +24,18 @@ function requestSetup(challengeToken: string) {
   return request
 }
 
-const monoSx = { fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', letterSpacing: '0.06em' }
-
 function CodeField({ value, onChange, recovery, disabled }: { value: string; onChange: (value: string) => void; recovery: boolean; disabled: boolean }) {
   return (
-    <TextField
-      fullWidth
-      hiddenLabel
+    <AuthInput
       autoFocus
       value={value}
       onChange={(event) => onChange(recovery ? event.target.value : event.target.value.replace(/\D/g, '').slice(0, 6))}
       placeholder={recovery ? 'xxxxx-xxxxx' : '000000'}
       autoComplete="one-time-code"
       disabled={disabled}
-      slotProps={{ htmlInput: { 'aria-label': 'Cod de autentificare', inputMode: recovery ? 'text' : 'numeric', style: { ...monoSx, fontSize: 20, textAlign: 'center' } } }}
-      sx={authInputSx}
+      aria-label="Cod de autentificare"
+      inputMode={recovery ? 'text' : 'numeric'}
+      inputClassName="a-input--code"
     />
   )
 }
@@ -67,21 +63,28 @@ function VerifyStep({ challenge, onDone, onRestart }: { challenge: TwoFactorChal
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate>
+    <form className="a-form" onSubmit={submit} noValidate>
       <AuthFormHeader title="Cod de autentificare" subtitle={recovery ? 'Un cod de recuperare salvat la configurare.' : 'Codul din aplicația de autentificare.'} error={error ?? undefined} />
       <CodeField value={code} onChange={setCode} recovery={recovery} disabled={busy} />
-      <Button type="submit" variant="contained" fullWidth loading={busy} disabled={!code.trim()} sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}>
+      <AuthButton type="submit" loading={busy} disabled={!code.trim()} className="a-gap-cta">
         Verifică
-      </Button>
-      <Stack direction="row" sx={{ mt: 2, justifyContent: 'space-between' }}>
-        <Link component="button" type="button" variant="body2" underline="hover" onClick={() => { setRecovery((value) => !value); setCode('') }} sx={{ fontWeight: 600, color: AUTH_COLORS.primary }}>
+      </AuthButton>
+      <div className="a-row a-row--between a-mt-sm">
+        <button
+          type="button"
+          className="a-link a-link--sm"
+          onClick={() => {
+            setRecovery((value) => !value)
+            setCode('')
+          }}
+        >
           {recovery ? 'Folosește codul din aplicație' : 'Folosește un cod de recuperare'}
-        </Link>
-        <Link component="button" type="button" variant="body2" underline="hover" onClick={onRestart} sx={{ color: AUTH_COLORS.textMuted }}>
+        </button>
+        <button type="button" className="a-link a-link--sm a-link--muted" onClick={onRestart}>
           Înapoi
-        </Link>
-      </Stack>
-    </Box>
+        </button>
+      </div>
+    </form>
   )
 }
 
@@ -126,60 +129,62 @@ function SetupStep({ challenge, onDone, onRestart }: { challenge: TwoFactorChall
   if (done) {
     const text = done.codes.join('\n')
     return (
-      <Box>
+      <div>
         <AuthFormHeader title="Codurile de recuperare" subtitle="Fiecare merge o singură dată, dacă nu ai telefonul. Nu le mai vezi după acest pas." />
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, p: 2, borderRadius: 2, bgcolor: 'rgba(0,0,0,0.04)', ...monoSx, fontSize: 15 }}>
+        <div className="a-codes a-mono">
           {done.codes.map((item) => (
-            <Box key={item}>{item}</Box>
+            <div key={item}>{item}</div>
           ))}
-        </Box>
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-          <Button size="small" onClick={() => void navigator.clipboard?.writeText(text)}>
+        </div>
+        <div className="a-row a-mt-sm">
+          <AuthButton variant="text" onClick={() => void navigator.clipboard?.writeText(text)}>
             Copiază
-          </Button>
-          <Button size="small" href={`data:text/plain;charset=utf-8,${encodeURIComponent(`Coduri de recuperare RIDElance\n\n${text}\n`)}`} download="ridelance-coduri-recuperare.txt">
+          </AuthButton>
+          <a
+            className="a-btn a-btn--text"
+            href={`data:text/plain;charset=utf-8,${encodeURIComponent(`Coduri de recuperare RIDElance\n\n${text}\n`)}`}
+            download="ridelance-coduri-recuperare.txt"
+          >
             Descarcă
-          </Button>
-        </Stack>
-        <Button variant="contained" fullWidth onClick={() => onDone(done.session)} sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}>
+          </a>
+        </div>
+        <AuthButton onClick={() => onDone(done.session)} className="a-gap-cta">
           Am salvat codurile
-        </Button>
-      </Box>
+        </AuthButton>
+      </div>
     )
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate>
+    <form className="a-form" onSubmit={submit} noValidate>
       <AuthFormHeader title="Autentificare în doi pași" subtitle="Scanează codul cu Authy, Google Authenticator sau altă aplicație, apoi scrie codul afișat." error={error ?? undefined} />
       {setup ? (
-        <Stack sx={{ alignItems: 'center', gap: 1.5, mb: 2 }}>
-          <Box component="img" src={setup.qr} alt="Cod QR pentru aplicația de autentificare" sx={{ width: 200, height: 200, borderRadius: 2, bgcolor: '#fff' }} />
-          <Typography variant="caption" sx={{ color: AUTH_COLORS.textMuted }}>
-            Sau introdu cheia manual:
-          </Typography>
-          <Typography sx={{ ...monoSx, fontSize: 14, wordBreak: 'break-all', textAlign: 'center' }}>{setup.secret.match(/.{1,4}/g)?.join(' ')}</Typography>
-        </Stack>
+        <div className="a-qr">
+          <img src={setup.qr} alt="Cod QR pentru aplicația de autentificare" />
+          <span className="a-qr__hint">Sau introdu cheia manual:</span>
+          <span className="a-qr__secret a-mono">{setup.secret.match(/.{1,4}/g)?.join(' ')}</span>
+        </div>
       ) : (
-        !error && <Typography sx={{ color: AUTH_COLORS.textMuted, mb: 2 }}>Se pregătește codul…</Typography>
+        !error && <p className="a-status">Se pregătește codul…</p>
       )}
       {error && !setup ? (
-        <Button variant="outlined" fullWidth onClick={onRestart}>
+        <AuthButton variant="outline" onClick={onRestart}>
           Înapoi la autentificare
-        </Button>
+        </AuthButton>
       ) : (
         <>
           <CodeField value={code} onChange={setCode} recovery={false} disabled={busy || !setup} />
-          <Button type="submit" variant="contained" fullWidth loading={busy} disabled={code.length !== 6} sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}>
+          <AuthButton type="submit" loading={busy} disabled={code.length !== 6} className="a-gap-cta">
             Activează
-          </Button>
+          </AuthButton>
         </>
       )}
       {error && setup && (
-        <Alert severity="info" sx={{ mt: 2 }}>
+        <AuthAlert severity="info" className="a-mt">
           Verifică ora telefonului dacă un cod corect e refuzat.
-        </Alert>
+        </AuthAlert>
       )}
-    </Box>
+    </form>
   )
 }
 

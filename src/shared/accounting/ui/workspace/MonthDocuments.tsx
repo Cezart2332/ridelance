@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import { Alert, Box, Button, ButtonBase, IconButton, Stack, Tooltip, Typography } from '@mui/material'
+import { LuChevronDown, LuTrash2 } from 'react-icons/lu'
+
+import { Button, IconButton, Note } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import { isAccountingApiError } from '../../api/errors'
@@ -14,7 +14,6 @@ import { useNotify } from '../notify'
 import { errorMessage, POLL_INTERVAL_MS } from '../useApi'
 import { Panel, StatusPill } from './parts'
 import { documentGroups, STATUS_CELL, uploadInputId, type DocumentGroup } from './documentGroups'
-import { HAIRLINE, INK } from './status'
 
 function isPdf(file: File): boolean {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
@@ -84,21 +83,18 @@ export function MonthDocuments({
 
   return (
     <Panel>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.25, gap: 1 }}>
-        <Typography component="h2" sx={{ fontSize: 14, fontWeight: 600, color: INK }}>
-          Documente
-        </Typography>
+      <div className="ac-panelbar">
+        <h2>Documente</h2>
         {!readOnly && (
-          <Stack direction="row" sx={{ gap: 0.5 }}>
+          <div className="ac-row" style={{ gap: 4 }}>
             {onClientFiles && (
-              <Button size="small" onClick={onClientFiles}>
+              <Button size="sm" variant="ghost" onClick={onClientFiles}>
                 De la client
               </Button>
             )}
             {pending.length > 0 && (
               <Button
-                size="small"
-                variant="outlined"
+                size="sm"
                 onClick={async () => {
                   const result = await accountingApi.documents.confirmBulk({ ids: pending.map((document) => document.id) })
                   notify(result.confirmed.length === 1 ? 'Un document confirmat.' : `${result.confirmed.length} documente confirmate.`, 'success')
@@ -108,10 +104,10 @@ export function MonthDocuments({
                 Confirmă
               </Button>
             )}
-            <Button size="small" variant="outlined" disabled={uploading} component="label" htmlFor={uploadInputId(summary.id)}>
+            <label className="p-btn p-btn--secondary p-btn--sm" htmlFor={uploadInputId(summary.id)} aria-disabled={uploading || undefined} style={uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}>
               {uploading ? 'Se încarcă…' : 'Încarcă'}
-            </Button>
-          </Stack>
+            </label>
+          </div>
         )}
         <input
           id={uploadInputId(summary.id)}
@@ -125,14 +121,23 @@ export function MonthDocuments({
             if (files.length > 0) void upload(files)
           }}
         />
-      </Stack>
+      </div>
 
       {issues.length > 0 && (
-        <Alert severity="warning" onClose={() => setIssues([])} sx={{ mx: 2, mb: 1 }}>
-          {issues.map((issue) => (
-            <Box key={issue}>{issue}</Box>
-          ))}
-        </Alert>
+        <div className="ac-issues">
+          <Note
+            tone="warn"
+            actions={
+              <Button size="sm" variant="ghost" onClick={() => setIssues([])}>
+                Închide
+              </Button>
+            }
+          >
+            {issues.map((issue) => (
+              <div key={issue}>{issue}</div>
+            ))}
+          </Note>
+        </div>
       )}
 
       {groups.map((group) => {
@@ -140,64 +145,41 @@ export function MonthDocuments({
         const total = group.documents.reduce((sum, document) => sum + (document.mainAmount ?? 0), 0)
         const multiple = group.documents.length > 1
         return (
-          <Box key={group.key} sx={{ borderTop: `1px solid ${HAIRLINE}` }}>
-            <Stack direction="row" sx={{ alignItems: 'center', pr: !multiple && first && canDelete ? 1.5 : 0 }}>
-            <ButtonBase
-              onClick={() => open(group)}
-              disabled={!first}
-              aria-expanded={multiple ? expanded === group.key : undefined}
-              sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, textAlign: 'left', fontFamily: 'inherit' }}
-            >
-              <Typography sx={{ flexGrow: 1, fontSize: 13, fontWeight: 500, color: INK }}>{group.label}</Typography>
-              <Typography sx={{ fontSize: 13, color: INK, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                {first ? formatMoney(multiple ? total : first.mainAmount, first.currency) : ''}
-              </Typography>
-              <Box sx={{ minWidth: 104, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5 }}>
-                <StatusPill cell={first ? STATUS_CELL[first.status] : { tone: 'red', label: 'Lipsă' }} />
-                {multiple && (
-                  <ExpandMoreRoundedIcon
-                    fontSize="small"
-                    sx={{ color: 'var(--rl-text-muted)', transform: expanded === group.key ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }}
-                  />
-                )}
-              </Box>
-            </ButtonBase>
-              {!multiple && first && canDelete && (
-                <Tooltip title="Șterge documentul">
-                  <IconButton size="small" aria-label={`Șterge ${first.fileName}`} onClick={() => setDeleting(first)}>
-                    <DeleteOutlineRoundedIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </Stack>
+          <div key={group.key} className="ac-docgroup">
+            <div className="ac-docgroup__row" style={{ paddingRight: !multiple && first && canDelete ? 12 : 0 }}>
+              <button
+                type="button"
+                className="ac-docbtn"
+                onClick={() => open(group)}
+                disabled={!first}
+                aria-expanded={multiple ? expanded === group.key : undefined}
+              >
+                <span className="ac-docbtn__label">{group.label}</span>
+                <span className="ac-docbtn__amt">{first ? formatMoney(multiple ? total : first.mainAmount, first.currency) : ''}</span>
+                <span className="ac-docbtn__status">
+                  <StatusPill cell={first ? STATUS_CELL[first.status] : { tone: 'red', label: 'Lipsă' }} />
+                  {multiple && <LuChevronDown aria-hidden />}
+                </span>
+              </button>
+              {!multiple && first && canDelete && <IconButton size="sm" icon={LuTrash2} label={`Șterge ${first.fileName}`} onClick={() => setDeleting(first)} />}
+            </div>
             {multiple && expanded === group.key && (
-              <Box sx={{ bgcolor: 'var(--rl-card-alt)', pb: 1 }}>
+              <div className="ac-docsub">
                 {group.documents.map((document) => (
-                  <Stack key={document.id} direction="row" sx={{ alignItems: 'center', gap: 1.5, px: 2, py: 0.5 }}>
-                    <ButtonBase
-                      onClick={() => nav.setParam('document', document.id)}
-                      sx={{ flexGrow: 1, justifyContent: 'flex-start', fontFamily: 'inherit', fontSize: 12, color: 'var(--rl-fg-soft)', textAlign: 'left', minWidth: 0 }}
-                    >
-                      <Box component="span" sx={{ overflowWrap: 'anywhere' }}>
-                        {document.fileName}
-                      </Box>
-                    </ButtonBase>
-                    <Typography sx={{ fontSize: 12, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatMoney(document.mainAmount, document.currency)}</Typography>
-                    <Box sx={{ minWidth: 104, display: 'flex', justifyContent: 'flex-end' }}>
+                  <div key={document.id} className="ac-docsub__row">
+                    <button type="button" className="ac-docsub__name" onClick={() => nav.setParam('document', document.id)}>
+                      {document.fileName}
+                    </button>
+                    <span className="ac-nowrap">{formatMoney(document.mainAmount, document.currency)}</span>
+                    <span className="ac-docbtn__status">
                       <StatusPill cell={STATUS_CELL[document.status]} />
-                    </Box>
-                    {canDelete && (
-                      <Tooltip title="Șterge documentul">
-                        <IconButton size="small" aria-label={`Șterge ${document.fileName}`} onClick={() => setDeleting(document)}>
-                          <DeleteOutlineRoundedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    )}
-                  </Stack>
+                    </span>
+                    {canDelete && <IconButton size="sm" icon={LuTrash2} label={`Șterge ${document.fileName}`} onClick={() => setDeleting(document)} />}
+                  </div>
                 ))}
-              </Box>
+              </div>
             )}
-          </Box>
+          </div>
         )
       })}
 

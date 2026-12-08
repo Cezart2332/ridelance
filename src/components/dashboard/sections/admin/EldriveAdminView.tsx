@@ -1,40 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material'
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
+
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import { eldriveService, type EldriveInviteAdmin } from '../../../../services/eldrive.service'
-import { fade } from '../../../panel/tokens'
+import { Badge, Button, Card, Dialog, Loading, Note } from '../../pfa-ui'
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
-
-function Tag({ label, color }: { label: string; color: string }) {
-  return (
-    <Chip
-      label={label}
-      size="small"
-      sx={{ fontWeight: 700, fontSize: '0.68rem', bgcolor: fade(color, 0.1), color, border: `1px solid ${fade(color, 0.25)}` }}
-    />
-  )
 }
 
 /**
@@ -48,12 +19,18 @@ export function EldriveAdminView() {
   const [removing, setRemoving] = useState(false)
 
   const load = useCallback(() => {
-    eldriveService.listInvites()
-      .then((items) => { setInvites(items); setError('') })
+    eldriveService
+      .listInvites()
+      .then((items) => {
+        setInvites(items)
+        setError('')
+      })
       .catch((err) => setError(getErrorMessage(err, 'Nu am putut încărca evidența Eldrive.')))
   }, [])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+  }, [load])
 
   const remove = async () => {
     if (!pending) return
@@ -71,82 +48,88 @@ export function EldriveAdminView() {
   }
 
   return (
-    <Stack spacing={2.5}>
-      <Typography variant="h5" sx={{ fontWeight: 800, color: TOKENS.ink }}>Eldrive</Typography>
-
-      {error && <Alert severity="error">{error}</Alert>}
-
-      <Paper elevation={0} sx={{ borderRadius: `${TOKENS.radius.lg}px`, border: `1px solid ${TOKENS.border}` }}>
+    <div className="p-stack" style={{ gap: 20 }}>
+      <header className="p-head">
+        <h1>Eldrive</h1>
+      </header>
+      {error && <Note tone="neg">{error}</Note>}
+      <Card flush>
         {invites === null ? (
-          <Stack sx={{ alignItems: 'center', py: 5 }}>
-            <CircularProgress size={26} />
-          </Stack>
+          <Loading />
         ) : invites.length === 0 ? (
-          <Typography sx={{ p: 3, color: TOKENS.textMuted }}>Niciun client conectat la Eldrive.</Typography>
+          <p className="p-muted" style={{ padding: 20 }}>
+            Niciun client conectat la Eldrive.
+          </p>
         ) : (
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Client</TableCell>
-                  <TableCell>Email Eldrive</TableCell>
-                  <TableCell>ID invitație</TableCell>
-                  <TableCell>Abonament</TableCell>
-                  <TableCell>Conectat din</TableCell>
-                  <TableCell>Eldrive</TableCell>
-                  <TableCell align="right" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
+          <div className="p-table-wrap">
+            <table className="p-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Email Eldrive</th>
+                  <th>ID invitație</th>
+                  <th>Abonament</th>
+                  <th>Conectat din</th>
+                  <th>Eldrive</th>
+                  <th aria-label="Acțiuni" />
+                </tr>
+              </thead>
+              <tbody>
                 {invites.map((invite) => {
                   const active = invite.removedAtUtc === null
                   return (
-                    <TableRow key={invite.id} sx={{ opacity: active ? 1 : 0.55 }}>
-                      <TableCell>
-                        <Typography sx={{ fontWeight: 700, fontSize: '0.85rem' }}>{invite.clientName || '—'}</Typography>
-                        <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.75rem' }}>{invite.accountEmail}</Typography>
-                      </TableCell>
-                      <TableCell>{invite.eldriveEmail}</TableCell>
-                      <TableCell>{invite.eldriveInviteId}</TableCell>
-                      <TableCell>
-                        {invite.subscriptionActive
-                          ? <Tag label="Activ" color="var(--rl-green-text)" />
-                          : <Tag label={invite.subscriptionStatus === 'Cancelled' ? 'Anulat' : 'Inactiv'} color="var(--rl-red-text)" />}
-                      </TableCell>
-                      <TableCell>{formatDate(invite.createdAtUtc)}</TableCell>
-                      <TableCell>
-                        {active
-                          ? <Tag label="Activ" color="var(--rl-green-text)" />
-                          : <Tag label={`Șters ${formatDate(invite.removedAtUtc!)}`} color="var(--rl-text-muted)" />}
-                      </TableCell>
-                      <TableCell align="right">
+                    <tr key={invite.id} style={{ opacity: active ? 1 : 0.55 }}>
+                      <td>
+                        <strong>{invite.clientName || '—'}</strong>
+                        <div className="p-subtle p-xs">{invite.accountEmail}</div>
+                      </td>
+                      <td>{invite.eldriveEmail}</td>
+                      <td>{invite.eldriveInviteId}</td>
+                      <td>
+                        {invite.subscriptionActive ? (
+                          <Badge tone="pos">Activ</Badge>
+                        ) : (
+                          <Badge tone="neg">{invite.subscriptionStatus === 'Cancelled' ? 'Anulat' : 'Inactiv'}</Badge>
+                        )}
+                      </td>
+                      <td>{formatDate(invite.createdAtUtc)}</td>
+                      <td>{active ? <Badge tone="pos">Activ</Badge> : <Badge tone="neutral">{`Șters ${formatDate(invite.removedAtUtc!)}`}</Badge>}</td>
+                      <td style={{ textAlign: 'right' }}>
                         {active && (
-                          <Button size="small" color="error" onClick={() => setPending(invite)}>
+                          <Button size="sm" variant="ghost" className="p-neg" onClick={() => setPending(invite)}>
                             Șterge
                           </Button>
                         )}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )
                 })}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         )}
-      </Paper>
+      </Card>
 
-      <Dialog open={pending !== null} onClose={() => !removing && setPending(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Scoți clientul din Eldrive?</DialogTitle>
-        <DialogContent>
-          <Typography>{pending?.clientName} · {pending?.eldriveEmail}</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPending(null)} disabled={removing}>Renunță</Button>
-          <Button color="error" variant="contained" onClick={remove} disabled={removing}>
-            {removing ? <CircularProgress size={18} color="inherit" /> : 'Șterge'}
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={pending !== null}
+        onClose={() => !removing && setPending(null)}
+        width={420}
+        title="Scoți clientul din Eldrive?"
+        footer={
+          <>
+            <Button onClick={() => setPending(null)} disabled={removing}>
+              Renunță
+            </Button>
+            <Button variant="danger" onClick={remove} loading={removing} disabled={removing}>
+              Șterge
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {pending?.clientName} · {pending?.eldriveEmail}
+        </p>
       </Dialog>
-    </Stack>
+    </div>
   )
 }

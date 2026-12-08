@@ -1,7 +1,7 @@
-import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { useId } from 'react'
 
 import type { PersoanaFizica, TipActIdentitate } from '../../../services/companyFormation.service'
-import { TOKENS, inputSx } from '../onboardingTheme'
+import { Field, Input, Note, Select } from '../../dashboard/pfa-ui'
 import { AdresaForm } from './AdresaForm'
 import { PrefilledNotice } from './PrefilledNotice'
 import { cnpBirthDate, isValidCnp, normalizeCnp } from './cnp'
@@ -69,8 +69,10 @@ export function PersoanaFizicaForm({
 
   const requiresSerie = value.tipAct === 'CI' || value.tipAct === 'BI'
 
+  const uid = useId()
+
   return (
-    <Stack spacing={2}>
+    <div className="o-stack o-full" style={{ gap: 16 }}>
       <PrefilledNotice show={prefilled.size > 0} />
 
       {/*
@@ -80,168 +82,90 @@ export function PersoanaFizicaForm({
         avertismentul spunea exact pe dos: că de reparat e numărul pe care tocmai l-ai tastat corect.
       */}
       {birthMismatch && (
-        <Alert
-          severity="warning"
-          role="alert"
-          aria-live="polite"
-          sx={{ borderRadius: `${TOKENS.radius.md}px` }}
-        >
-          Data nașterii citită din buletin ({knownBirthDate?.slice(0, 10)}) nu se potrivește cu cea
-          din CNP ({derivedBirth}). Am reținut-o pe cea din CNP. Dacă poza buletinului era neclară,
-          o poți reîncărca.
-        </Alert>
+        <div role="alert" aria-live="polite">
+          <Note tone="warn">
+            Data nașterii citită din buletin ({knownBirthDate?.slice(0, 10)}) nu se potrivește cu cea din CNP ({derivedBirth}).
+            Am reținut-o pe cea din CNP. Dacă poza buletinului era neclară, o poți reîncărca.
+          </Note>
+        </div>
       )}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-        <TextField
-          label="Nume"
-          value={value.nume ?? ''}
-          onChange={(e) => text('nume', e.target.value)}
-          onBlur={onBlur}
-          disabled={disabled}
-          autoComplete="family-name"
-          sx={inputSx}
-          fullWidth
-        />
-        <TextField
-          label="Prenume"
-          value={value.prenume ?? ''}
-          onChange={(e) => text('prenume', e.target.value)}
-          onBlur={onBlur}
-          disabled={disabled}
-          autoComplete="given-name"
-          sx={inputSx}
-          fullWidth
-        />
-      </Box>
+      <div className="o-grid o-grid--2">
+        <Field label="Nume" htmlFor={`${uid}-nume`}>
+          <Input id={`${uid}-nume`} value={value.nume ?? ''} onChange={(e) => text('nume', e.target.value)} onBlur={onBlur} disabled={disabled} autoComplete="family-name" />
+        </Field>
+        <Field label="Prenume" htmlFor={`${uid}-prenume`}>
+          <Input id={`${uid}-prenume`} value={value.prenume ?? ''} onChange={(e) => text('prenume', e.target.value)} onBlur={onBlur} disabled={disabled} autoComplete="given-name" />
+        </Field>
+      </div>
 
-      <Box>
-        <TextField
-          label="CNP"
-          value={cnp}
-          onChange={(e) => text('cnp', normalizeCnp(e.target.value).slice(0, 13))}
-          onBlur={onBlur}
-          disabled={disabled}
-          error={cnpInvalid}
-          helperText={cnpInvalid ? 'CNP invalid — verifică cifrele.' : undefined}
-          sx={inputSx}
-          fullWidth
-          slotProps={{
-            htmlInput: { inputMode: 'numeric', maxLength: 13 },
-          }}
-        />
+      <div className="o-stack" style={{ gap: 8 }}>
+        <Field label="CNP" htmlFor={`${uid}-cnp`} error={cnpInvalid ? 'CNP invalid — verifică cifrele.' : undefined}>
+          <Input
+            id={`${uid}-cnp`}
+            value={cnp}
+            onChange={(e) => text('cnp', normalizeCnp(e.target.value).slice(0, 13))}
+            onBlur={onBlur}
+            disabled={disabled}
+            inputMode="numeric"
+            maxLength={13}
+            aria-invalid={cnpInvalid || undefined}
+          />
+        </Field>
 
         {/*
           Alertele stau imediat sub câmpul lor, nu în josul paginii: explicația trebuie citită
-          fără să pierzi din ochi ce anume trebuie corectat. `role="alert"` + `aria-live` ca
-          apariția lor să fie anunțată, nu doar desenată.
+          fără să pierzi din ochi ce anume trebuie corectat.
         */}
         {cnpInvalid && (
-          <Alert
-            severity="error"
-            role="alert"
-            aria-live="polite"
-            sx={{ mt: 1, borderRadius: `${TOKENS.radius.md}px` }}
-          >
-            Cifra de control a CNP-ului nu iese. Verifică toate cele 13 cifre, în special ziua și
-            luna nașterii — o singură cifră greșită invalidează numărul.
-          </Alert>
+          <Note tone="neg">
+            Cifra de control a CNP-ului nu iese. Verifică toate cele 13 cifre, în special ziua și luna nașterii — o singură
+            cifră greșită invalidează numărul.
+          </Note>
         )}
 
         {identityReadUnreliable && !cnpInvalid && (
-          <Alert
-            severity="warning"
-            role="alert"
-            aria-live="polite"
-            sx={{ mt: 1, borderRadius: `${TOKENS.radius.md}px` }}
-          >
-            Nu am putut citi clar CNP-ul din buletin. Verifică datele introduse manual — poți
-            continua oricum, un coleg le confirmă înainte de depunere.
-          </Alert>
+          <div role="alert" aria-live="polite">
+            <Note tone="warn">
+              Nu am putut citi clar CNP-ul din buletin. Verifică datele introduse manual — poți continua oricum, un coleg le
+              confirmă înainte de depunere.
+            </Note>
+          </div>
         )}
+      </div>
 
-      </Box>
+      <div className="o-grid o-grid--211">
+        <Field label="Tip act" htmlFor={`${uid}-tip`}>
+          <div onBlur={onBlur}>
+            <Select
+              id={`${uid}-tip`}
+              value={value.tipAct}
+              onValueChange={(next) => set('tipAct', next as TipActIdentitate)}
+              disabled={disabled}
+              options={(Object.keys(TIP_ACT_LABELS) as TipActIdentitate[]).map((t) => ({ value: t, label: TIP_ACT_LABELS[t] }))}
+            />
+          </div>
+        </Field>
+        <Field label={requiresSerie ? 'Serie' : 'Serie (opțional)'} htmlFor={`${uid}-serie`}>
+          <Input id={`${uid}-serie`} value={value.serieAct ?? ''} onChange={(e) => text('serieAct', e.target.value.toUpperCase().slice(0, 8))} onBlur={onBlur} disabled={disabled} />
+        </Field>
+        <Field label="Număr" htmlFor={`${uid}-numar`}>
+          <Input id={`${uid}-numar`} value={value.numarAct ?? ''} onChange={(e) => text('numarAct', e.target.value.slice(0, 16))} onBlur={onBlur} disabled={disabled} />
+        </Field>
+      </div>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr 1fr' }, gap: 1.5 }}>
-        <TextField
-          select
-          label="Tip act"
-          value={value.tipAct}
-          onChange={(e) => set('tipAct', e.target.value as TipActIdentitate)}
-          onBlur={onBlur}
-          disabled={disabled}
-          sx={inputSx}
-          fullWidth
-        >
-          {(Object.keys(TIP_ACT_LABELS) as TipActIdentitate[]).map((t) => (
-            <MenuItem key={t} value={t}>
-              {TIP_ACT_LABELS[t]}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          label={requiresSerie ? 'Serie' : 'Serie (opțional)'}
-          value={value.serieAct ?? ''}
-          onChange={(e) => text('serieAct', e.target.value.toUpperCase().slice(0, 8))}
-          onBlur={onBlur}
-          disabled={disabled}
-          sx={inputSx}
-          fullWidth
-          slotProps={{
-          }}
-        />
-        <TextField
-          label="Număr"
-          value={value.numarAct ?? ''}
-          onChange={(e) => text('numarAct', e.target.value.slice(0, 16))}
-          onBlur={onBlur}
-          disabled={disabled}
-          sx={inputSx}
-          fullWidth
-          slotProps={{
-          }}
-        />
-      </Box>
+      <Field label="Autoritate emitentă" htmlFor={`${uid}-autoritate`}>
+        <Input id={`${uid}-autoritate`} value={value.autoritateEmitenta ?? ''} onChange={(e) => text('autoritateEmitenta', e.target.value)} onBlur={onBlur} disabled={disabled} />
+      </Field>
 
-      <TextField
-        label="Autoritate emitentă"
-        value={value.autoritateEmitenta ?? ''}
-        onChange={(e) => text('autoritateEmitenta', e.target.value)}
-        onBlur={onBlur}
-        disabled={disabled}
-        sx={inputSx}
-        fullWidth
-      />
+      <div className="o-grid o-grid--2">
+        <DateField label="Data emiterii" value={value.dataEmiterii ?? ''} onChange={(next) => text('dataEmiterii', next)} onBlur={onBlur} disabled={disabled} fullWidth />
+        <DateField label="Data expirării" value={value.dataExpirarii ?? ''} onChange={(next) => text('dataExpirarii', next)} onBlur={onBlur} disabled={disabled} fullWidth />
+      </div>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-        <DateField
-          label="Data emiterii"
-          value={value.dataEmiterii ?? ''}
-          onChange={(next) => text('dataEmiterii', next)}
-          onBlur={onBlur}
-          disabled={disabled}
-          sx={inputSx}
-          fullWidth
-        />
-        <DateField
-          label="Data expirării"
-          value={value.dataExpirarii ?? ''}
-          onChange={(next) => text('dataExpirarii', next)}
-          onBlur={onBlur}
-          disabled={disabled}
-          sx={inputSx}
-          fullWidth
-        />
-      </Box>
-
-      <Box>
-        <Typography sx={{ fontWeight: 700, color: TOKENS.ink, mb: 1 }}>Domiciliu</Typography>
-        <AdresaForm
-          value={value.domiciliu}
-          onChange={(next) => set('domiciliu', next)}
-          onBlur={onBlur}
-          disabled={disabled}
-        />
-      </Box>
-    </Stack>
+      <div>
+        <p className="o-subhead">Domiciliu</p>
+        <AdresaForm value={value.domiciliu} onChange={(next) => set('domiciliu', next)} onBlur={onBlur} disabled={disabled} />
+      </div>
+    </div>
   )
 }

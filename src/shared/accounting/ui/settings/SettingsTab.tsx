@@ -1,23 +1,11 @@
 import { useState } from 'react'
-import {
-  Box,
-  Button,
-  Checkbox,
-  Divider,
-  FormControlLabel,
-  FormGroup,
-  MenuItem,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Button, Check } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import { PLATFORMS, type Platform, type SettingHistoryEntry, type SettingKey, type SettingsChange, type VehicleDeductibility } from '../../api/types'
 import { formatDate, formatDateTime, formatValidity } from '../../format'
 import { CASH_REGISTER_STATUS, PLATFORM_LABEL } from '../../statusLabels'
-import { AccountingBadge, ErrorBlock, Fact, LoadingBlock, ReasonDialog } from '../components'
+import { AccountingBadge, ErrorBlock, Fact, LoadingBlock, ReasonDialog, SelectField, TextInput } from '../components'
 import { useNotify } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { useApi } from '../useApi'
@@ -53,21 +41,19 @@ const todayIso = () => new Date().toISOString().slice(0, 10)
 /** Timeline-ul unei setări: fiecare valoare cu intervalul ei, cea curentă ultima. */
 function Timeline({ entries }: { entries: SettingHistoryEntry[] }) {
   return (
-    <Stack spacing={1} sx={{ borderLeft: 2, borderColor: 'divider', pl: 2 }}>
+    <div className="ac-timeline">
       {entries.map((entry) => (
-        <Box key={entry.id}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <div key={entry.id}>
+          <span className="ac-timeline__value">
             {formatValidity(entry.validFrom, entry.validTo)}: {settingValueLabel(entry)}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" component="div">
-            {entry.note}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" component="div">
+          </span>
+          <span className="ac-caption">{entry.note}</span>
+          <span className="ac-caption">
             {entry.changedBy.name} · {formatDateTime(entry.changedAt)}
-          </Typography>
-        </Box>
+          </span>
+        </div>
       ))}
-    </Stack>
+    </div>
   )
 }
 
@@ -128,32 +114,32 @@ export function SettingsTab({ summary, onSummaryChanged }: DossierTabProps) {
   }
 
   const section = (key: SettingKey, current: string, entries = historyOf(key)) => (
-    <Stack spacing={1.5}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+    <div className="ac-stack" style={{ gap: 12 }}>
+      <div className="ac-row ac-row--between ac-row--lg">
         <Fact label={SETTING_LABEL[key]}>{current}</Fact>
         {!readOnly && (
-          <Button size="small" variant="outlined" onClick={() => open(key)}>
+          <Button size="sm" onClick={() => open(key)}>
             Modifică
           </Button>
         )}
-      </Stack>
+      </div>
       <Timeline entries={entries} />
-    </Stack>
+    </div>
   )
 
   return (
-    <Stack spacing={3}>
-      <Paper sx={{ p: 2.5 }}>
-        <Stack spacing={2.5}>
-          <Typography variant="h2">Setări contabilitate</Typography>
-          <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
+    <div className="ac-stack ac-stack--lg">
+      <section className="ac-card">
+        <div className="ac-stack ac-stack--lg" style={{ gap: 20 }}>
+          <h2 className="ac-title">Setări contabilitate</h2>
+          <div className="ac-row" style={{ gap: 32 }}>
             <Fact label="Sistem real">{data.realSystem ? 'Da' : 'Nu'}</Fact>
             <Fact label="TVA normal">{data.vatPayer ? 'Da' : 'Nu'}</Fact>
             <Fact label="Cash">
               <AccountingBadge descriptor={CASH_REGISTER_STATUS[data.cash.status]} />
             </Fact>
-          </Stack>
-          <Divider />
+          </div>
+          <hr className="ac-divider" />
           <AddressSection
             pfaId={summary.id}
             address={data.address}
@@ -163,15 +149,15 @@ export function SettingsTab({ summary, onSummaryChanged }: DossierTabProps) {
               onSummaryChanged()
             }}
           />
-          <Divider />
+          <hr className="ac-divider" />
           {/* Codul decide și regimul art. 317; e separat de CUI (ex. CUI 51149610, TVA RO51321900). D390 îl folosește. */}
           {section('art317_vat_code', art317Text, art317History)}
-          <Divider />
+          <hr className="ac-divider" />
           {section('platforms', data.platforms.map((platform) => PLATFORM_LABEL[platform]).join(', ') || '—')}
-          <Divider />
+          <hr className="ac-divider" />
           {section('vehicle_deductibility', DEDUCTIBILITY_LABEL[data.vehicleDeductibility])}
-        </Stack>
-      </Paper>
+        </div>
+      </section>
 
       <CategoryDeductibilitySection
         pfaId={summary.id}
@@ -213,56 +199,49 @@ export function SettingsTab({ summary, onSummaryChanged }: DossierTabProps) {
         }}
       >
         {editing === 'art317' && (
-          <TextField select label="Cod TVA art. 317" value={art317 ? 'da' : 'nu'} onChange={(event) => setArt317(event.target.value === 'da')}>
-            <MenuItem value="da">Da</MenuItem>
-            <MenuItem value="nu">Nu</MenuItem>
-          </TextField>
-        )}
-        {editing === 'art317_vat_code' && (
-          <TextField
+          <SelectField
             label="Cod TVA art. 317"
-            placeholder="RO51321900"
-            value={vatCode}
-            onChange={(event) => setVatCode(event.target.value)}
-            helperText="Gol = PFA-ul nu are cod art. 317."
+            value={art317 ? 'da' : 'nu'}
+            onChange={(value) => setArt317(value === 'da')}
+            options={[
+              { value: 'da', label: 'Da' },
+              { value: 'nu', label: 'Nu' },
+            ]}
           />
         )}
+        {editing === 'art317_vat_code' && (
+          <TextInput label="Cod TVA art. 317" placeholder="RO51321900" value={vatCode} onChange={setVatCode} hint="Gol = PFA-ul nu are cod art. 317." />
+        )}
         {editing === 'platforms' && (
-          <FormGroup row>
+          <div className="ac-checks" role="group" aria-label="Platforme">
             {PLATFORMS.map((platform) => (
-              <FormControlLabel
+              <Check
                 key={platform}
-                label={PLATFORM_LABEL[platform]}
-                control={
-                  <Checkbox
-                    checked={platforms.includes(platform)}
-                    onChange={(event) =>
-                      setPlatforms((current) => (event.target.checked ? [...current, platform] : current.filter((item) => item !== platform)))
-                    }
-                  />
-                }
-              />
+                checked={platforms.includes(platform)}
+                onChange={(checked) => setPlatforms((current) => (checked ? [...current, platform] : current.filter((item) => item !== platform)))}
+              >
+                {PLATFORM_LABEL[platform]}
+              </Check>
             ))}
-          </FormGroup>
+          </div>
         )}
         {editing === 'vehicle_deductibility' && (
-          <TextField
-            select
+          <SelectField
             label="Deductibilitate cheltuieli auto"
             value={deductibility}
-            onChange={(event) => setDeductibility(event.target.value as VehicleDeductibility)}
-          >
-            <MenuItem value="50_PERCENT">50%</MenuItem>
-            <MenuItem value="100_PERCENT">100%</MenuItem>
-          </TextField>
+            onChange={(value: VehicleDeductibility) => setDeductibility(value)}
+            options={[
+              { value: '50_PERCENT', label: '50%' },
+              { value: '100_PERCENT', label: '100%' },
+            ]}
+          />
         )}
         <DateField
-         
           label="Valabil de la"
           value={validFrom}
           onChange={(value) => setValidFrom(value)}
         />
       </ReasonDialog>
-    </Stack>
+    </div>
   )
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useAppSelector } from '../../store/hooks'
 import { stripeService, type SubscriptionResponse } from '../../services/stripe.service'
 import { resolveClientPath } from '../../utils/clientOnboarding'
-import { Box, CircularProgress } from '@mui/material'
+import { PageSpinner } from './shell/authUi'
 
 /**
  * Reads the user's role from Redux and redirects to the correct dashboard.
@@ -29,11 +29,7 @@ export default function RoleRedirect() {
 
   if (role === 'Client') {
     if (sub === undefined) {
-      return (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-          <CircularProgress />
-        </Box>
-      )
+      return <PageSpinner />
     }
 
     return <Navigate to={resolveClientPath(sub)} replace />

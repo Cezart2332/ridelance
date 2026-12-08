@@ -1,30 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import {
-  Alert,
-  Autocomplete,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  InputAdornment,
-  LinearProgress,
-  MenuItem,
-  Stack,
-  Switch,
-  Tab,
-  Tabs,
-  TextField,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import CloudUploadRoundedIcon from '@mui/icons-material/CloudUploadRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded'
+import { LuMapPin, LuUpload, LuX } from 'react-icons/lu'
 
 import {
   carsService,
@@ -46,7 +21,7 @@ import { PinPicker } from '../../cars/map/LazyMaps'
 import { reverseGeocode } from '../../../lib/geocoding'
 import { HiddenPlateCheckoutDialog } from './HiddenPlateCheckoutDialog'
 import { HIDDEN_PLATE_LEI } from './paidExtras'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, ChipPicker, Combobox, Dialog, Field, Input, Note, Select, Switch, Tabs, Textarea } from '../pfa-ui'
 import { TalonScan } from './TalonScan'
 
 /**
@@ -288,588 +263,368 @@ function CarEditForm({ car, mode, onClose, onSaved }: Omit<CarEditDialogProps, '
 
   const title = `${draft.brand} ${draft.model}`.trim() || 'Editează mașina'
 
+  const opts = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
+  const brandOptions = CAR_BRANDS.filter((b) => b.toLowerCase().includes((draft.brand ?? '').toLowerCase())).slice(0, 30)
+  const modelOptions = models.filter((m) => m.toLowerCase().includes((draft.model ?? '').toLowerCase()))
+
   return (
     <Dialog
       open
-      onClose={saving ? undefined : onClose}
-      maxWidth="md"
-      fullWidth
-      slotProps={{ paper: { sx: { borderRadius: `${DASHBOARD_TOKENS.radius.xl}px` } } }}
+      onClose={saving ? () => undefined : onClose}
+      title={title}
+      width={860}
+      onSubmit={() => void save()}
+      footer={
+        <div className="p-careditfoot">
+          {/* Ce lipsește se scrie lângă butonul de salvare, nu doar după ce s-a apăsat degeaba. */}
+          <span className="p-xs p-muted">{problem ? problem.message : ''}</span>
+          <div className="p-row" style={{ gap: 8 }}>
+            <Button variant="ghost" onClick={onClose} disabled={saving}>
+              Renunță
+            </Button>
+            <Button variant="primary" type="submit" disabled={saving} loading={saving}>
+              {saving ? 'Se salvează…' : 'Salvează'}
+            </Button>
+          </div>
+        </div>
+      }
     >
-      <DialogTitle sx={{ p: 0 }}>
-        <Stack
-          direction="row"
-          spacing={2}
-          sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, pt: 2.6, pb: 2 }}
-        >
-          <Stack direction="row" spacing={1.6} sx={{ alignItems: 'center', minWidth: 0 }}>
-            <Box
-              sx={{
-                width: 40,
-                height: 40,
-                flexShrink: 0,
-                borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                display: 'grid',
-                placeItems: 'center',
-                bgcolor: alpha(DASHBOARD_TOKENS.accent, 0.1),
-                color: DASHBOARD_TOKENS.accent,
-              }}
-            >
-              <DirectionsCarFilledRoundedIcon sx={{ fontSize: 20 }} />
-            </Box>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ fontWeight: 900, fontSize: '1.05rem', color: DASHBOARD_TOKENS.ink }}>
-                {title}
-              </Typography>
-              <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-                Modificările se văd în anunț imediat ce salvezi.
-              </Typography>
-            </Box>
-          </Stack>
-          <IconButton onClick={onClose} disabled={saving} size="small" aria-label="Închide">
-            <CloseRoundedIcon />
-          </IconButton>
-        </Stack>
-
-        <Tabs
+      <div className="p-cptabs">
+        <Tabs<TabId>
           value={tab}
-          onChange={(_, next: TabId) => setTab(next)}
-          variant="scrollable"
-          scrollButtons="auto"
-          sx={{
-            px: 2,
-            borderBottom: `1px solid ${DASHBOARD_TOKENS.border}`,
-            '& .MuiTab-root': {
-              textTransform: 'none',
-              fontWeight: 700,
-              fontSize: '0.88rem',
-              minHeight: 44,
-              color: DASHBOARD_TOKENS.textMuted,
-              '&.Mui-selected': { color: DASHBOARD_TOKENS.accent },
-            },
-          }}
-        >
-          {TABS.map((entry) => (
-            <Tab
-              key={entry.id}
-              value={entry.id}
-              label={entry.id === 'foto' && images.length > 0 ? `${entry.label} (${images.length})` : entry.label}
-            />
-          ))}
-        </Tabs>
-      </DialogTitle>
+          onChange={setTab}
+          label="Secțiunile mașinii"
+          items={TABS.map((entry) => ({
+            value: entry.id,
+            label: entry.label,
+            count: entry.id === 'foto' && images.length > 0 ? images.length : undefined,
+          }))}
+        />
+      </div>
 
-      {saving && <LinearProgress />}
+      {error && (
+        <div style={{ marginBottom: 18 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
+      )}
 
-      <DialogContent sx={{ px: 3, py: 2.6 }}>
-        {error && (
-          <Alert severity="error" sx={{ mb: 2.2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-            {error}
-          </Alert>
-        )}
-
-        {tab === 'masina' && (
-          <Stack spacing={2.6}>
-            <Field label="Ce mașină e" hint="Marca și modelul apar în anunț și în contracte.">
-              <Grid2>
-                <Autocomplete
-                  freeSolo
-                  options={CAR_BRANDS}
+      {tab === 'masina' && (
+        <div className="p-stack" style={{ gap: 22 }}>
+          <Group label="Ce mașină e">
+            <div className="p-fields">
+              <Field label="Marcă">
+                <Combobox
                   value={draft.brand ?? ''}
-                  onChange={(_, value) => patch({ brand: value ?? '', model: '' })}
-                  onInputChange={(_, value) => patch({ brand: value, model: '' })}
-                  renderInput={(params) => (
-                    <TextField {...params} label="Marcă" size="small" fullWidth sx={dashboardInputSx} />
-                  )}
-                />
-                <Autocomplete
-                  freeSolo
-                  options={models}
-                  value={draft.model ?? ''}
-                  onChange={(_, value) => patch({ model: value ?? '' })}
-                  onInputChange={(_, value) => patch({ model: value })}
-                  renderInput={(params) => (
-                    <TextField {...params} label="Model" size="small" fullWidth sx={dashboardInputSx} />
-                  )}
-                />
-                <TextField
-                  label="An de fabricație"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={draft.year ?? ''}
-                  onChange={(e) => patch({ year: parseInt(e.target.value, 10) })}
-                />
-                <TextField
-                  select
-                  label="Motorizare"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={draft.engine ?? 'GPL'}
-                  onChange={(e) => patch({ engine: e.target.value })}
-                >
-                  {ENGINES.map((option) => (
-                    <MenuItem key={option} value={option}>
-                      {option}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  label="Cutie de viteze"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={draft.transmission ?? 'Manuală'}
-                  onChange={(e) => patch({ transmission: e.target.value })}
-                >
-                  {TRANSMISSIONS.map((option) => (
-                    <MenuItem key={option} value={option}>
-                      {option}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  label="Culoare"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={details.color ?? ''}
-                  onChange={(e) => patchDetails({ color: e.target.value || null })}
-                />
-              </Grid2>
-            </Field>
-
-            {/* Numărul și VIN-ul nu sunt pentru anunț: fără ele nu se poate genera contractul. */}
-            <Field label="Identificare" hint="Contractul și procesele-verbale le cer pe toate trei.">
-              <Stack spacing={2}>
-                <TalonScan
-                  onRead={(scan) =>
-                    // Forma funcțională, nu `details`: ce s-a citit se așază peste starea curentă,
-                    // nu peste cea din randarea în care s-a apăsat butonul.
-                    setDraft((prev) => ({
-                      ...prev,
-                      details: {
-                        ...BLANK_DETAILS,
-                        ...prev.details,
-                        plateNumber: scan.plateNumber?.value ?? prev.details?.plateNumber ?? null,
-                        vin: scan.vin?.value ?? prev.details?.vin ?? null,
-                      },
-                    }))
-                  }
-                />
-                <Grid2>
-                <TextField
-                  label="Număr de înmatriculare"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={details.plateNumber ?? ''}
-                  onChange={(e) => patchDetails({ plateNumber: e.target.value.toUpperCase() || null })}
-                />
-                <TextField
-                  label="Serie de șasiu (VIN)"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={details.vin ?? ''}
-                  onChange={(e) => patchDetails({ vin: e.target.value.toUpperCase() || null })}
-                />
-                <TextField
-                  label="Kilometraj"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={details.mileage ?? ''}
-                  onChange={(e) => patchDetails({ mileage: e.target.value ? Number(e.target.value) : null })}
-                />
-                <TextField
-                  label="Număr de locuri"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={details.seats ?? ''}
-                  onChange={(e) => patchDetails({ seats: e.target.value ? Number(e.target.value) : null })}
-                />
-                </Grid2>
-              </Stack>
-            </Field>
-          </Stack>
-        )}
-
-        {tab === 'anunt' && (
-          <Stack spacing={2.6}>
-            <Field label="Cum se oferă" hint="Ce vede cineva care caută o mașină.">
-              <Grid2>
-                <TextField
-                  select
-                  label="Tip de ofertă"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={draft.offerType ?? OFFER_TYPES[0]}
-                  onChange={(e) => patch({ offerType: e.target.value })}
-                >
-                  {OFFER_TYPES.map((option) => (
-                    <MenuItem key={option} value={option}>
-                      {option}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  label="Disponibilitate"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  value={draft.status ?? AVAILABILITY[0]}
-                  onChange={(e) => patch({ status: e.target.value })}
-                >
-                  {AVAILABILITY.map((option) => (
-                    <MenuItem key={option} value={option}>
-                      {option}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid2>
-            </Field>
-
-            <Field label="Pe ce platforme intră" hint="Categoriile pe care le poate acoperi mașina.">
-              <Grid2>
-                <Autocomplete
-                  multiple
-                  options={UBER_CATEGORIES}
-                  value={draft.uberCategories ?? []}
-                  onChange={(_, value) => patch({ uberCategories: value })}
-                  renderInput={(params) => (
-                    <TextField {...params} label="Categorii Uber" size="small" sx={dashboardInputSx} />
-                  )}
-                />
-                <Autocomplete
-                  multiple
-                  options={BOLT_CATEGORIES}
-                  value={draft.boltCategories ?? []}
-                  onChange={(_, value) => patch({ boltCategories: value })}
-                  renderInput={(params) => (
-                    <TextField {...params} label="Categorii Bolt" size="small" sx={dashboardInputSx} />
-                  )}
-                />
-              </Grid2>
-            </Field>
-
-            <Field label="Descriere" hint="Dotări, istoric, condiții — ce n-a încăput în câmpuri.">
-              <Stack spacing={2}>
-                <Autocomplete
-                  multiple
-                  options={BADGES}
-                  value={draft.badges ?? []}
-                  onChange={(_, value) => patch({ badges: value })}
-                  renderInput={(params) => (
-                    <TextField {...params} label="Etichete" size="small" sx={dashboardInputSx} />
-                  )}
-                />
-                <TextField
-                  multiline
-                  minRows={4}
-                  fullWidth
-                  size="small"
-                  sx={dashboardInputSx}
-                  placeholder="Mașină nefumători, cauciucuri noi, revizie făcută la 90.000 km…"
-                  value={draft.description ?? ''}
-                  onChange={(e) => patch({ description: e.target.value })}
-                />
-              </Stack>
-            </Field>
-          </Stack>
-        )}
-
-        {tab === 'pret' && (
-          <Stack spacing={2.6}>
-            <Field label="Cât costă" hint="Prețul afișat în anunț. Chiria unei închirieri se poate abate de la el.">
-              <Grid2>
-                <TextField
-                  label="Preț pe săptămână"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  slotProps={{ input: { endAdornment: <InputAdornment position="end">lei</InputAdornment> } }}
-                  value={draft.pricePerWeek ?? ''}
-                  onChange={(e) => patch({ pricePerWeek: parseFloat(e.target.value) })}
-                />
-                <TextField
-                  label="Garanție"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  sx={dashboardInputSx}
-                  slotProps={{ input: { endAdornment: <InputAdornment position="end">lei</InputAdornment> } }}
-                  value={draft.garantie ?? ''}
-                  onChange={(e) => {
-                    const value = parseFloat(e.target.value)
-                    patch({ garantie: Number.isNaN(value) ? undefined : value })
-                  }}
-                />
-              </Grid2>
-            </Field>
-
-            <Field label="Reducere" hint="Prețul vechi se taie în anunț. Are sens doar dacă e mai mare.">
-              <Stack spacing={1.6}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={draft.discountActive ?? false}
-                      onChange={(e) => patch({ discountActive: e.target.checked })}
-                    />
-                  }
-                  label={<Typography sx={{ fontWeight: 700, fontSize: '0.88rem' }}>Arată o reducere</Typography>}
-                />
-                {draft.discountActive && (
-                  <TextField
-                    label="Preț înainte de reducere"
-                    type="number"
-                    size="small"
-                    sx={{ ...dashboardInputSx, maxWidth: 280 }}
-                    slotProps={{ input: { endAdornment: <InputAdornment position="end">lei</InputAdornment> } }}
-                    value={draft.oldPrice ?? ''}
-                    onChange={(e) => patch({ oldPrice: parseFloat(e.target.value) || undefined })}
-                  />
-                )}
-              </Stack>
-            </Field>
-
-            {/* Adminul poate publica direct. Proprietarul nu: anunțul lui trece prin plată și
-                validare, iar un comutator aici ar fi promis o vizibilitate pe care n-o dă. */}
-            {!isOwner && (
-              <Field label="Vizibilitate" hint="Anunțurile adăugate de admin se publică fără validare.">
-                <FormControlLabel
-                  control={
-                    <Switch checked={draft.active ?? true} onChange={(e) => patch({ active: e.target.checked })} />
-                  }
-                  label={<Typography sx={{ fontWeight: 700, fontSize: '0.88rem' }}>Vizibil în marketplace</Typography>}
+                  onInputChange={(value) => patch({ brand: value, model: '' })}
+                  options={brandOptions}
+                  getLabel={(option) => option}
+                  onPick={(value) => patch({ brand: value, model: '' })}
+                  aria-label="Marcă"
                 />
               </Field>
-            )}
-
-          </Stack>
-        )}
-
-        {tab === 'locatie' && (
-          <Stack spacing={2.2}>
-            <Field label="Unde se predă mașina" hint="Caută adresa sau pune pinul direct pe hartă.">
-              <Stack spacing={1.8}>
-                <AddressSearch
-                  value={details.latitude != null ? (draft.location ?? '') : ''}
-                  onPick={(place) => {
-                    setDraft((prev) => ({
-                      ...prev,
-                      location: place.city ?? prev.location,
-                      details: {
-                        ...BLANK_DETAILS,
-                        ...prev.details,
-                        latitude: place.latitude,
-                        longitude: place.longitude,
-                        zone: place.zone ?? prev.details?.zone ?? null,
-                      },
-                    }))
-                  }}
+              <Field label="Model">
+                <Combobox
+                  value={draft.model ?? ''}
+                  onInputChange={(value) => patch({ model: value })}
+                  options={modelOptions}
+                  getLabel={(option) => option}
+                  onPick={(value) => patch({ model: value })}
+                  aria-label="Model"
                 />
-                <PinPicker latitude={details.latitude} longitude={details.longitude} onChange={placePin} />
-                <Grid2>
-                  <TextField
-                    label="Oraș"
-                    size="small"
-                    fullWidth
-                    sx={dashboardInputSx}
-                    value={draft.location ?? ''}
-                    onChange={(e) => patch({ location: e.target.value })}
-                  />
-                  <TextField
-                    label="Zonă sau cartier"
-                    size="small"
-                    fullWidth
-                    sx={dashboardInputSx}
-                    value={details.zone ?? ''}
-                    onChange={(e) => patchDetails({ zone: e.target.value || null })}
-                  />
-                </Grid2>
-                {details.latitude != null && (
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <PlaceRoundedIcon sx={{ fontSize: 16, color: DASHBOARD_TOKENS.accent }} />
-                    <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-                      Pin pus pe hartă.
-                    </Typography>
-                    <Button
-                      size="small"
-                      onClick={() => patchDetails({ latitude: null, longitude: null })}
-                      sx={{ textTransform: 'none', fontWeight: 700 }}
-                    >
-                      Șterge pinul
-                    </Button>
-                  </Stack>
-                )}
-              </Stack>
-            </Field>
-          </Stack>
-        )}
+              </Field>
+              <Field label="An de fabricație">
+                <Input type="number" value={draft.year ?? ''} onChange={(e) => patch({ year: parseInt(e.target.value, 10) })} />
+              </Field>
+              <Field label="Motorizare">
+                <Select value={draft.engine ?? 'GPL'} onValueChange={(engine) => patch({ engine })} aria-label="Motorizare" options={opts(ENGINES)} />
+              </Field>
+              <Field label="Cutie de viteze">
+                <Select
+                  value={draft.transmission ?? 'Manuală'}
+                  onValueChange={(transmission) => patch({ transmission })}
+                  aria-label="Cutie de viteze"
+                  options={opts(TRANSMISSIONS)}
+                />
+              </Field>
+              <Field label="Culoare">
+                <Input value={details.color ?? ''} onChange={(e) => patchDetails({ color: e.target.value || null })} />
+              </Field>
+            </div>
+          </Group>
 
-        {tab === 'foto' && (
-          <Stack spacing={2}>
-            {isOwner && (
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-                <Typography sx={{ fontWeight: 700, fontSize: '0.92rem', color: DASHBOARD_TOKENS.ink }}>
-                  {car.plateHidden ? 'Numărul de înmatriculare e ascuns în poze.' : `Ascunde numărul de înmatriculare în poze — ${HIDDEN_PLATE_LEI} lei`}
-                </Typography>
-                {!car.plateHidden && (
-                  <Button variant="outlined" size="small" onClick={() => setPayingPlate(true)} sx={{ textTransform: 'none', fontWeight: 700 }}>
-                    Plătește și ascunde
-                  </Button>
-                )}
-              </Stack>
-            )}
-            <Box
-              onDragOver={(e) => {
-                e.preventDefault()
-                setDragOver(true)
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={(e) => {
-                e.preventDefault()
-                setDragOver(false)
-                if (e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files)
-              }}
-              onClick={() => fileInputRef.current?.click()}
-              sx={{
-                py: 4,
-                px: 2,
-                borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-                border: `1.5px dashed ${dragOver ? DASHBOARD_TOKENS.accent : DASHBOARD_TOKENS.borderHover}`,
-                bgcolor: dragOver ? alpha(DASHBOARD_TOKENS.accent, 0.04) : DASHBOARD_TOKENS.surface,
-                display: 'grid',
-                placeItems: 'center',
-                cursor: 'pointer',
-                transition: 'border-color 150ms ease, background-color 150ms ease',
-                '&:hover': { borderColor: DASHBOARD_TOKENS.accent },
-              }}
-            >
-              <CloudUploadRoundedIcon sx={{ fontSize: 30, color: DASHBOARD_TOKENS.textSubtle, mb: 0.8 }} />
-              <Typography sx={{ fontWeight: 800, fontSize: '0.9rem', color: DASHBOARD_TOKENS.ink }}>
-                Trage pozele aici sau apasă ca să le alegi
-              </Typography>
-              <Typography sx={{ fontSize: '0.78rem', color: DASHBOARD_TOKENS.textMuted }}>
-                JPG, PNG sau WEBP, până în 10 MB fiecare
-              </Typography>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*"
-                onChange={(e) => e.target.files && addFiles(e.target.files)}
-                style={{ display: 'none' }}
+          {/* Numărul și VIN-ul nu sunt pentru anunț: fără ele nu se poate genera contractul. */}
+          <Group label="Identificare">
+            <div className="p-stack" style={{ gap: 16 }}>
+              <TalonScan
+                onRead={(scan) =>
+                  // Forma funcțională, nu `details`: ce s-a citit se așază peste starea curentă,
+                  // nu peste cea din randarea în care s-a apăsat butonul.
+                  setDraft((prev) => ({
+                    ...prev,
+                    details: {
+                      ...BLANK_DETAILS,
+                      ...prev.details,
+                      plateNumber: scan.plateNumber?.value ?? prev.details?.plateNumber ?? null,
+                      vin: scan.vin?.value ?? prev.details?.vin ?? null,
+                    },
+                  }))
+                }
               />
-            </Box>
+              <div className="p-fields">
+                <Field label="Număr de înmatriculare">
+                  <Input
+                    value={details.plateNumber ?? ''}
+                    onChange={(e) => patchDetails({ plateNumber: e.target.value.toUpperCase() || null })}
+                  />
+                </Field>
+                <Field label="Serie de șasiu (VIN)">
+                  <Input value={details.vin ?? ''} onChange={(e) => patchDetails({ vin: e.target.value.toUpperCase() || null })} />
+                </Field>
+                <Field label="Kilometraj">
+                  <Input
+                    type="number"
+                    value={details.mileage ?? ''}
+                    onChange={(e) => patchDetails({ mileage: e.target.value ? Number(e.target.value) : null })}
+                  />
+                </Field>
+                <Field label="Număr de locuri">
+                  <Input
+                    type="number"
+                    value={details.seats ?? ''}
+                    onChange={(e) => patchDetails({ seats: e.target.value ? Number(e.target.value) : null })}
+                  />
+                </Field>
+              </div>
+            </div>
+          </Group>
+        </div>
+      )}
 
-            {images.length === 0 ? (
-              <Typography sx={{ fontSize: '0.85rem', color: DASHBOARD_TOKENS.textMuted }}>
-                Anunțurile cu poze primesc de câteva ori mai multe cereri. Prima poză e cea din listă.
-              </Typography>
-            ) : (
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 1.4 }}>
-                {images.map((image, index) => (
-                  <Box
-                    key={image.id}
-                    sx={{
-                      position: 'relative',
-                      aspectRatio: '4 / 3',
-                      borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                      overflow: 'hidden',
-                      border: `1px solid ${DASHBOARD_TOKENS.border}`,
+      {tab === 'anunt' && (
+        <div className="p-stack" style={{ gap: 22 }}>
+          <Group label="Cum se oferă">
+            <div className="p-fields">
+              <Field label="Tip de ofertă">
+                <Select
+                  value={draft.offerType ?? OFFER_TYPES[0]}
+                  onValueChange={(offerType) => patch({ offerType })}
+                  aria-label="Tip de ofertă"
+                  options={opts(OFFER_TYPES)}
+                />
+              </Field>
+              <Field label="Disponibilitate">
+                <Select
+                  value={draft.status ?? AVAILABILITY[0]}
+                  onValueChange={(status) => patch({ status })}
+                  aria-label="Disponibilitate"
+                  options={opts(AVAILABILITY)}
+                />
+              </Field>
+            </div>
+          </Group>
+
+          <Group label="Categorii Uber">
+            <ChipPicker
+              label="Categorii Uber"
+              options={UBER_CATEGORIES}
+              value={draft.uberCategories ?? []}
+              onChange={(uberCategories) => patch({ uberCategories })}
+            />
+          </Group>
+
+          <Group label="Categorii Bolt">
+            <ChipPicker
+              label="Categorii Bolt"
+              options={BOLT_CATEGORIES}
+              value={draft.boltCategories ?? []}
+              onChange={(boltCategories) => patch({ boltCategories })}
+            />
+          </Group>
+
+          <Group label="Etichete">
+            <ChipPicker label="Etichete" options={BADGES} value={draft.badges ?? []} onChange={(badges) => patch({ badges })} />
+          </Group>
+
+          <Field label="Descriere">
+            <Textarea
+              rows={4}
+              placeholder="Mașină nefumători, cauciucuri noi, revizie făcută la 90.000 km…"
+              value={draft.description ?? ''}
+              onChange={(e) => patch({ description: e.target.value })}
+            />
+          </Field>
+        </div>
+      )}
+
+      {tab === 'pret' && (
+        <div className="p-stack" style={{ gap: 22 }}>
+          <Group label="Cât costă">
+            <div className="p-fields">
+              <Field label="Preț pe săptămână">
+                <div className="p-unitinput">
+                  <Input type="number" value={draft.pricePerWeek ?? ''} onChange={(e) => patch({ pricePerWeek: parseFloat(e.target.value) })} />
+                  <span>lei</span>
+                </div>
+              </Field>
+              <Field label="Garanție">
+                <div className="p-unitinput">
+                  <Input
+                    type="number"
+                    value={draft.garantie ?? ''}
+                    onChange={(e) => {
+                      const value = parseFloat(e.target.value)
+                      patch({ garantie: Number.isNaN(value) ? undefined : value })
                     }}
-                  >
-                    <Box
-                      component="img"
-                      src={image.previewUrl}
-                      alt=""
-                      sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                    {index === 0 && (
-                      <Box
-                        sx={{
-                          position: 'absolute',
-                          bottom: 6,
-                          left: 6,
-                          px: 0.9,
-                          py: 0.2,
-                          borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                          // Etichetă închisă peste poză, în orice temă.
-                          bgcolor: alpha('#1a1a2e', 0.72),
-                          color: '#fff',
-                          fontSize: '0.66rem',
-                          fontWeight: 800,
-                        }}
-                      >
-                        Prima poză
-                      </Box>
-                    )}
-                    <IconButton
-                      size="small"
-                      aria-label="Șterge poza"
-                      onClick={() => void removeImage(image.id)}
-                      sx={{
-                        position: 'absolute',
-                        top: 4,
-                        right: 4,
-                        bgcolor: alpha('#fff', 0.9),
-                        color: DASHBOARD_TOKENS.stateError,
-                        p: 0.4,
-                        '&:hover': { bgcolor: '#fff' },
-                      }}
-                    >
-                      <CloseRoundedIcon sx={{ fontSize: 15 }} />
-                    </IconButton>
-                  </Box>
-                ))}
-              </Box>
-            )}
-          </Stack>
-        )}
-      </DialogContent>
+                  />
+                  <span>lei</span>
+                </div>
+              </Field>
+            </div>
+          </Group>
 
-      <DialogActions
-        sx={{
-          px: 3,
-          py: 2.2,
-          borderTop: `1px solid ${DASHBOARD_TOKENS.border}`,
-          justifyContent: 'space-between',
-        }}
-      >
-        {/* Ce lipsește se scrie lângă butonul de salvare, nu doar după ce s-a apăsat degeaba. */}
-        <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted, minWidth: 0 }}>
-          {problem ? problem.message : ''}
-        </Typography>
-        <Stack direction="row" spacing={1}>
-          <Button
-            onClick={onClose}
-            disabled={saving}
-            sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}
+          <Group label="Reducere">
+            <div className="p-stack" style={{ gap: 12 }}>
+              <div className="p-switchrow">
+                <Switch
+                  checked={draft.discountActive ?? false}
+                  onChange={(discountActive) => patch({ discountActive })}
+                  label="Arată o reducere"
+                />
+                <span>Arată o reducere</span>
+              </div>
+              {draft.discountActive && (
+                <div style={{ maxWidth: 280 }}>
+                  <Field label="Preț înainte de reducere">
+                    <div className="p-unitinput">
+                      <Input
+                        type="number"
+                        value={draft.oldPrice ?? ''}
+                        onChange={(e) => patch({ oldPrice: parseFloat(e.target.value) || undefined })}
+                      />
+                      <span>lei</span>
+                    </div>
+                  </Field>
+                </div>
+              )}
+            </div>
+          </Group>
+
+          {/* Adminul poate publica direct. Proprietarul nu: anunțul lui trece prin plată și
+              validare, iar un comutator aici ar fi promis o vizibilitate pe care n-o dă. */}
+          {!isOwner && (
+            <Group label="Vizibilitate">
+              <div className="p-switchrow">
+                <Switch checked={draft.active ?? true} onChange={(active) => patch({ active })} label="Vizibil în marketplace" />
+                <span>Vizibil în marketplace</span>
+              </div>
+            </Group>
+          )}
+        </div>
+      )}
+
+      {tab === 'locatie' && (
+        <Group label="Unde se predă mașina">
+          <div className="p-stack" style={{ gap: 14 }}>
+            <AddressSearch
+              value={details.latitude != null ? (draft.location ?? '') : ''}
+              onPick={(place) => {
+                setDraft((prev) => ({
+                  ...prev,
+                  location: place.city ?? prev.location,
+                  details: {
+                    ...BLANK_DETAILS,
+                    ...prev.details,
+                    latitude: place.latitude,
+                    longitude: place.longitude,
+                    zone: place.zone ?? prev.details?.zone ?? null,
+                  },
+                }))
+              }}
+            />
+            <PinPicker latitude={details.latitude} longitude={details.longitude} onChange={placePin} />
+            <div className="p-fields">
+              <Field label="Oraș">
+                <Input value={draft.location ?? ''} onChange={(e) => patch({ location: e.target.value })} />
+              </Field>
+              <Field label="Zonă sau cartier">
+                <Input value={details.zone ?? ''} onChange={(e) => patchDetails({ zone: e.target.value || null })} />
+              </Field>
+            </div>
+            {details.latitude != null && (
+              <div className="p-row" style={{ gap: 8 }}>
+                <LuMapPin aria-hidden className="p-accent" />
+                <span className="p-xs p-muted">Pin pus pe hartă.</span>
+                <Button size="sm" variant="ghost" onClick={() => patchDetails({ latitude: null, longitude: null })}>
+                  Șterge pinul
+                </Button>
+              </div>
+            )}
+          </div>
+        </Group>
+      )}
+
+      {tab === 'foto' && (
+        <div className="p-stack" style={{ gap: 16 }}>
+          {isOwner && (
+            <div className="p-row p-row--between p-row--wrap" style={{ gap: 12 }}>
+              <span style={{ fontWeight: 650, fontSize: 14 }}>
+                {car.plateHidden ? 'Numărul de înmatriculare e ascuns în poze.' : `Ascunde numărul de înmatriculare în poze — ${HIDDEN_PLATE_LEI} lei`}
+              </span>
+              {!car.plateHidden && (
+                <Button size="sm" onClick={() => setPayingPlate(true)}>
+                  Plătește și ascunde
+                </Button>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            className={`p-dropzone${dragOver ? ' is-over' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOver(true)
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setDragOver(false)
+              if (e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files)
+            }}
+            onClick={() => fileInputRef.current?.click()}
           >
-            Renunță
-          </Button>
-          <Button
-            variant="contained"
-            disableElevation
-            onClick={() => void save()}
-            disabled={saving}
-            sx={{ textTransform: 'none', fontWeight: 800, px: 3, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-          >
-            {saving ? 'Se salvează…' : 'Salvează'}
-          </Button>
-        </Stack>
-      </DialogActions>
+            <LuUpload aria-hidden />
+            <strong>Trage pozele aici sau apasă ca să le alegi</strong>
+            <span>JPG, PNG sau WEBP, până în 10 MB</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={(e) => e.target.files && addFiles(e.target.files)}
+            hidden
+          />
+
+          {images.length > 0 && (
+            <div className="p-photogrid">
+              {images.map((image, index) => (
+                <div key={image.id} className="p-photogrid__item">
+                  <img src={image.previewUrl} alt="" />
+                  {index === 0 && <span className="p-photogrid__first">Prima poză</span>}
+                  <button
+                    type="button"
+                    className="p-photogrid__remove"
+                    aria-label="Șterge poza"
+                    onClick={() => void removeImage(image.id)}
+                  >
+                    <LuX aria-hidden />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <HiddenPlateCheckoutDialog
         carId={payingPlate ? car.id : null}
@@ -883,26 +638,13 @@ function CarEditForm({ car, mode, onClose, onSaved }: Omit<CarEditDialogProps, '
   )
 }
 
-/** Un grup de câmpuri: titlu, o linie de context, conținut. */
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+/** Un grup de câmpuri: titlu, apoi conținut. */
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box>
-      <Typography sx={{ fontWeight: 800, fontSize: '0.92rem', color: DASHBOARD_TOKENS.ink }}>{label}</Typography>
-      {hint && (
-        <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted, mt: 0.2, mb: 1.4 }}>
-          {hint}
-        </Typography>
-      )}
-      {!hint && <Box sx={{ height: 12 }} />}
+    <section>
+      <h3 className="p-cpsub">{label}</h3>
       {children}
-    </Box>
-  )
-}
-
-/** Două coloane pe desktop, una pe telefon. */
-function Grid2({ children }: { children: React.ReactNode }) {
-  return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>{children}</Box>
+    </section>
   )
 }
 

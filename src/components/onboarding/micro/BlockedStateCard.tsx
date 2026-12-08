@@ -1,7 +1,7 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
+import { LuExternalLink } from 'react-icons/lu'
 
 import type { EligibilityProfile } from '../../../services/onboarding.service'
-import { TOKENS } from '../onboardingTheme'
+import { Button } from '../../dashboard/pfa-ui'
 import { OnboardingCard } from './OnboardingCard'
 
 interface BlockedStateCardProps {
@@ -22,12 +22,7 @@ const ATTESTATION_HINT = 'atestat'
  *
  * Motivele vin de la server (`EligibilityRules.cs`), nu din frontend. Aici nu se decide nimic.
  */
-export function BlockedStateCard({
-  eyebrow,
-  eligibility,
-  onContactSupport,
-  onBack,
-}: BlockedStateCardProps) {
+export function BlockedStateCard({ eyebrow, eligibility, onContactSupport, onBack }: BlockedStateCardProps) {
   const missingAttestation = eligibility.reasons.some((r) => r.toLowerCase().includes(ATTESTATION_HINT))
 
   return (
@@ -37,69 +32,32 @@ export function BlockedStateCard({
       tone="danger"
       title="Momentan nu îndeplinești condițiile de eligibilitate"
       footer={
-        <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'flex-end' }}>
-          <Button onClick={onBack} sx={{ color: TOKENS.textMuted }}>
+        <div className="o-foot">
+          <Button variant="ghost" onClick={onBack}>
             Înapoi la pasul anterior
           </Button>
-          <Button variant="contained" onClick={onContactSupport}>
+          <Button variant="primary" onClick={onContactSupport}>
             Suport
           </Button>
-        </Stack>
+        </div>
       }
     >
-      <Stack spacing={2}>
-        <Box
-          component="ul"
-          aria-label="Condiții neîndeplinite"
-          sx={{
-            m: 0,
-            p: 0,
-            listStyle: 'none',
-            display: 'grid',
-            gap: 1.25,
-          }}
-        >
+      <div className="o-stack" style={{ gap: 16 }}>
+        <ul className="o-reasons" aria-label="Condiții neîndeplinite">
           {eligibility.reasons.map((reason) => (
-            <Box
-              key={reason}
-              component="li"
-              sx={{
-                borderLeft: `3px solid ${TOKENS.dangerBase}`,
-                pl: 2,
-                py: 0.5,
-              }}
-            >
-              <Typography variant="body2" sx={{ color: TOKENS.ink, fontWeight: 500 }}>
-                {reason}
-              </Typography>
-            </Box>
+            <li key={reason}>{reason}</li>
           ))}
-        </Box>
+        </ul>
 
         {missingAttestation && (
-          <Box
-            sx={{
-              p: 2,
-              borderRadius: `${TOKENS.radius.lg}px`,
-              backgroundColor: TOKENS.surface,
-              border: `1px solid ${TOKENS.border}`,
-            }}
-          >
-            <Typography variant="body2" sx={{ color: TOKENS.ink, fontWeight: 600, mb: 1 }}>
-              Atestatul se eliberează de Autoritatea Rutieră Română.
-            </Typography>
-            <Button
-              size="small"
-              href="https://www.arr.ro"
-              target="_blank"
-              rel="noopener"
-              sx={{ px: 0, fontWeight: 700 }}
-            >
+          <div className="o-inset">
+            <p className="o-inset__title">Atestatul se eliberează de Autoritatea Rutieră Română.</p>
+            <Button variant="link" size="sm" href="https://www.arr.ro" iconRight={LuExternalLink}>
               Deschide site-ul ARR
             </Button>
-          </Box>
+          </div>
         )}
-      </Stack>
+      </div>
     </OnboardingCard>
   )
 }

@@ -1,20 +1,4 @@
 import { useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
-
 import type { Car } from '../../../services/cars.service'
 import {
   RENTAL_ACCESSORIES,
@@ -23,7 +7,7 @@ import {
   type Tenant,
   type TenantType,
 } from '../../../services/rentals.service'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, Check, Dialog, Field, Input, Note, Select, Textarea } from '../pfa-ui'
 import { DateField } from '../../common/DateField'
 
 /**
@@ -198,301 +182,163 @@ export function NewRentalDialog({ open, cars, fixedCarId, onClose, onSaved }: Ne
   }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 800 }}>
-        Închiriere nouă
-        {selectedCar && fixedCarId && (
-          <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: DASHBOARD_TOKENS.textMuted, mt: 0.2 }}>
-            {selectedCar.brand} {selectedCar.model}, {selectedCar.year}
-          </Typography>
-        )}
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {error && (
-            <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-              {error}
-            </Alert>
-          )}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Închiriere nouă"
+      subtitle={selectedCar && fixedCarId ? `${selectedCar.brand} ${selectedCar.model}, ${selectedCar.year}` : undefined}
+      width={600}
+      onSubmit={() => void save()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Renunță
+          </Button>
+          <Button variant="primary" type="submit" disabled={saving} loading={saving}>
+            {saving ? 'Se salvează…' : 'Salvează'}
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack" style={{ gap: 16 }}>
+        {error && <Note tone="neg">{error}</Note>}
 
-          {/* Mașina fixată nu se mai alege: dialogul s-a deschis de pe ea. */}
-          {!fixedCarId && (
-            <TextField
-              select
-              label="Mașină"
+        {/* Mașina fixată nu se mai alege: dialogul s-a deschis de pe ea. */}
+        {!fixedCarId && (
+          <Field label="Mașină">
+            <Select
               value={carId}
-              onChange={(e) => setPickedCarId(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            >
-              {cars.map((car) => (
-                <MenuItem key={car.id} value={car.id}>
-                  {car.brand} {car.model}, {car.year}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
+              onValueChange={setPickedCarId}
+              aria-label="Mașină"
+              options={cars.map((car) => ({ value: car.id, label: `${car.brand} ${car.model}, ${car.year}` }))}
+            />
+          </Field>
+        )}
 
-          {tenants.length > 0 && (
-            <TextField
-              select
-              label="Chiriaș"
+        {tenants.length > 0 && (
+          <Field label="Chiriaș">
+            <Select
               value={tenantId}
-              onChange={(e) => setTenantId(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              helperText={tenantId ? 'Datele lui sunt deja la noi.' : 'Completează mai jos datele unui chiriaș nou.'}
-            >
-              <MenuItem value="">Chiriaș nou</MenuItem>
-              {tenants.map((t) => (
-                <MenuItem key={t.id} value={t.id}>
-                  {t.name}
-                  {t.phone ? ` · ${t.phone}` : ''}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
+              onValueChange={setTenantId}
+              aria-label="Chiriaș"
+              options={[
+                { value: '', label: 'Chiriaș nou' },
+                ...tenants.map((t) => ({ value: t.id, label: `${t.name}${t.phone ? ` · ${t.phone}` : ''}` })),
+              ]}
+            />
+          </Field>
+        )}
 
-          {/* Datele se cer o singură dată. Pentru un chiriaș ales, blocul dispare. */}
-          <Box
-            sx={{
-              display: tenantId ? 'none' : 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              gap: 2,
+        {/* Datele se cer o singură dată. Pentru un chiriaș ales, blocul dispare. */}
+        {!tenantId && (
+          <div className="p-fields">
+            <Field label="Tip chiriaș">
+              <Select
+                value={tenantType}
+                onValueChange={(value) => setTenantType(value as TenantType)}
+                aria-label="Tip chiriaș"
+                options={TENANT_TYPES}
+              />
+            </Field>
+            <Field label="Nume complet">
+              <Input value={tenantName} onChange={(e) => setTenantName(e.target.value)} />
+            </Field>
+            <Field label={tenantType === 'Individual' ? 'CNP' : 'CUI'}>
+              <Input value={fiscalCode} onChange={(e) => setFiscalCode(e.target.value)} />
+            </Field>
+            <Field label="Telefon">
+              <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </Field>
+            <div className="p-span2">
+              <Field label="Email">
+                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </Field>
+            </div>
+          </div>
+        )}
+
+        {/* Termenii închirierii. Grilă separată de datele chiriașului: pe aceea o ascundem când
+            s-a ales un chiriaș existent, iar perioada și prețul trebuie completate oricum. */}
+        <div className="p-fields">
+          <DateField label="Preluare" value={start} onChange={setStart} />
+          <DateField label="Predare estimată" value={end} onChange={setEnd} />
+          <Field label="Chirie / săptămână (lei)">
+            <Input type="number" value={rentValue} onChange={(e) => setRent(e.target.value)} />
+          </Field>
+          <Field label="Garanție (lei)">
+            <Input type="number" value={depositValue} onChange={(e) => setDeposit(e.target.value)} />
+          </Field>
+          <Field label="Alte costuri (lei)">
+            <Input type="number" value={otherCosts} onChange={(e) => setOtherCosts(e.target.value)} />
+          </Field>
+          <Field label="Nivel combustibil la preluare">
+            <Input value={fuelLevel} onChange={(e) => setFuelLevel(e.target.value)} placeholder="plin, 3/4, 80%" />
+          </Field>
+          <div className="p-span2">
+            <Field label="Regulă de retur">
+              <Input value={fuelRuleValue} onChange={(e) => setFuelRule(e.target.value)} placeholder="plin → plin" />
+            </Field>
+          </div>
+          <div className="p-span2">
+            <Field label="Kilometraj la preluare">
+              <Input type="number" value={mileage} onChange={(e) => setMileage(e.target.value)} />
+            </Field>
+          </div>
+        </div>
+
+        {/* Limita de km și numărul ei stau împreună: „cu limită" fără cifră nu înseamnă nimic. */}
+        <div>
+          <Check
+            checked={kmLimitChecked}
+            onChange={(checked) => {
+              setHasKmLimit(checked)
+              if (!checked) setMileageLimit('')
             }}
           >
-            <TextField
-              select
-              label="Tip chiriaș"
-              value={tenantType}
-              onChange={(e) => setTenantType(e.target.value as TenantType)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            >
-              {TENANT_TYPES.map((t) => (
-                <MenuItem key={t.value} value={t.value}>
-                  {t.label}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              label="Nume complet"
-              value={tenantName}
-              onChange={(e) => setTenantName(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label={tenantType === 'Individual' ? 'CNP' : 'CUI'}
-              value={fiscalCode}
-              onChange={(e) => setFiscalCode(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Telefon"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              fullWidth
-              size="small"
-              sx={{ ...dashboardInputSx, gridColumn: { xs: 'auto', sm: '1 / -1' } }}
-            />
-          </Box>
+            Limită de kilometri
+          </Check>
+          {kmLimitChecked && (
+            <div className="p-fields" style={{ marginTop: 10 }}>
+              <Field label="Km incluși">
+                <Input type="number" value={mileageLimitValue} onChange={(e) => setMileageLimit(e.target.value)} />
+              </Field>
+              <Field label="Cost / km suplimentar (lei)">
+                <Input type="number" value={extraKmValue} onChange={(e) => setExtraKmCost(e.target.value)} />
+              </Field>
+            </div>
+          )}
+        </div>
 
-          {/* Termenii închirierii. Grilă separată de datele chiriașului: pe aceea o ascundem când
-              s-a ales un chiriaș existent, iar perioada și prețul trebuie completate oricum. */}
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-            <DateField
-              label="Preluare"
-              value={start}
-              onChange={setStart}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <DateField
-              label="Predare estimată"
-              value={end}
-              onChange={setEnd}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Chirie / săptămână (lei)"
-              type="number"
-              value={rentValue}
-              onChange={(e) => setRent(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              helperText={defaults?.weeklyRentBani != null ? 'Din valorile firmei.' : 'Din prețul anunțului.'}
-            />
-            <TextField
-              label="Garanție (lei)"
-              type="number"
-              value={depositValue}
-              onChange={(e) => setDeposit(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Alte costuri (lei)"
-              type="number"
-              value={otherCosts}
-              onChange={(e) => setOtherCosts(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-            />
-            <TextField
-              label="Nivel combustibil la preluare"
-              value={fuelLevel}
-              onChange={(e) => setFuelLevel(e.target.value)}
-              fullWidth
-              size="small"
-              sx={dashboardInputSx}
-              placeholder="plin, 3/4, 80%"
-            />
-            <TextField
-              label="Regulă de retur"
-              value={fuelRuleValue}
-              onChange={(e) => setFuelRule(e.target.value)}
-              fullWidth
-              size="small"
-              sx={{ ...dashboardInputSx, gridColumn: { xs: 'auto', sm: '1 / -1' } }}
-              placeholder="plin → plin"
-            />
-            <TextField
-              label="Kilometraj la preluare"
-              type="number"
-              value={mileage}
-              onChange={(e) => setMileage(e.target.value)}
-              fullWidth
-              size="small"
-              sx={{ ...dashboardInputSx, gridColumn: { xs: 'auto', sm: '1 / -1' } }}
-            />
-          </Box>
+        <div>
+          <div className="p-section-label">Accesorii predate</div>
+          <div className="p-row p-row--wrap" style={{ gap: '6px 16px', marginBottom: 10 }}>
+            {RENTAL_ACCESSORIES.map((item) => (
+              <Check
+                key={item}
+                checked={accessories.includes(item)}
+                onChange={(checked) =>
+                  setAccessories(
+                    checked
+                      // Ordinea din catalog, nu ordinea bifării: două procese-verbale cu
+                      // aceleași accesorii trebuie să le enumere la fel.
+                      ? RENTAL_ACCESSORIES.filter((a) => a === item || accessories.includes(a))
+                      : accessories.filter((a) => a !== item),
+                  )
+                }
+              >
+                {item}
+              </Check>
+            ))}
+          </div>
+          <Field label="Altele">
+            <Input value={accessoriesOther} onChange={(e) => setAccessoriesOther(e.target.value)} />
+          </Field>
+        </div>
 
-          {/* Limita de km și numărul ei stau împreună: „cu limită" fără cifră nu înseamnă nimic. */}
-          <Box>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={kmLimitChecked}
-                  onChange={(e) => {
-                    setHasKmLimit(e.target.checked)
-                    if (!e.target.checked) setMileageLimit('')
-                  }}
-                />
-              }
-              label="Limită de kilometri"
-              slotProps={{ typography: { sx: { fontSize: '0.88rem', fontWeight: 700 } } }}
-            />
-            {kmLimitChecked && (
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 1 }}>
-                <TextField
-                  label="Km incluși"
-                  type="number"
-                  value={mileageLimitValue}
-                  onChange={(e) => setMileageLimit(e.target.value)}
-                  fullWidth
-                  size="small"
-                  sx={dashboardInputSx}
-                />
-                <TextField
-                  label="Cost / km suplimentar (lei)"
-                  type="number"
-                  value={extraKmValue}
-                  onChange={(e) => setExtraKmCost(e.target.value)}
-                  fullWidth
-                  size="small"
-                  sx={dashboardInputSx}
-                />
-              </Box>
-            )}
-          </Box>
-
-          <Box>
-            <Typography sx={{ fontSize: '0.82rem', fontWeight: 800, color: DASHBOARD_TOKENS.ink, mb: 0.5 }}>
-              Accesorii predate
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5 }}>
-              {RENTAL_ACCESSORIES.map((item) => (
-                <FormControlLabel
-                  key={item}
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={accessories.includes(item)}
-                      onChange={(e) =>
-                        setAccessories(
-                          e.target.checked
-                            // Ordinea din catalog, nu ordinea bifării: două procese-verbale cu
-                            // aceleași accesorii trebuie să le enumere la fel.
-                            ? RENTAL_ACCESSORIES.filter((a) => a === item || accessories.includes(a))
-                            : accessories.filter((a) => a !== item),
-                        )
-                      }
-                    />
-                  }
-                  label={item}
-                  slotProps={{ typography: { sx: { fontSize: '0.84rem' } } }}
-                />
-              ))}
-            </Box>
-            <TextField
-              label="Altele"
-              value={accessoriesOther}
-              onChange={(e) => setAccessoriesOther(e.target.value)}
-              fullWidth
-              size="small"
-              sx={{ ...dashboardInputSx, mt: 1 }}
-            />
-          </Box>
-
-          <TextField
-            label="Observații"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            fullWidth
-            multiline
-            minRows={2}
-            size="small"
-            sx={dashboardInputSx}
-          />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
-          Renunță
-        </Button>
-        <Button
-          variant="contained"
-          disableElevation
-          disabled={saving}
-          onClick={() => void save()}
-          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-        >
-          {saving ? 'Se salvează…' : 'Salvează'}
-        </Button>
-      </DialogActions>
+        <Field label="Observații">
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        </Field>
+      </div>
     </Dialog>
   )
 }

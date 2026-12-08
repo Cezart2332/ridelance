@@ -1,19 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material'
-import CloudUploadRoundedIcon from '@mui/icons-material/CloudUploadRounded'
-import LocalTaxiRoundedIcon from '@mui/icons-material/LocalTaxiRounded'
+import { LuCarTaxiFront, LuUpload } from 'react-icons/lu'
 
-import { PANEL_COMPAT_DASHBOARD_TOKENS as DASHBOARD_TOKENS } from '../../../panel/tokens'
-import { fade } from '../../../panel/tokens'
+import { Badge, Button, Card, Loading, Note } from '../../pfa-ui'
 import { uberService, type UberDashboardDto } from '../../../../services/uber.service'
 
 interface UberImportAdminPanelProps {
@@ -89,46 +77,12 @@ export function UberImportAdminPanel({ pfaRegistrationId, clientName }: UberImpo
   const stats = dashboard?.stats
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 3,
-        borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-        border: `1px solid ${fade(DASHBOARD_TOKENS.ink, 0.08)}`,
-        boxShadow: DASHBOARD_TOKENS.shadow.sm,
-      }}
-    >
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
-        sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'flex-start' }, mb: 2 }}
-      >
-        <Stack direction="row" spacing={1.4} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <Box
-            sx={{
-              width: 38,
-              height: 38,
-              flexShrink: 0,
-              borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-              display: 'grid',
-              placeItems: 'center',
-              color: DASHBOARD_TOKENS.accent,
-              bgcolor: fade(DASHBOARD_TOKENS.accent, 0.1),
-            }}
-          >
-            <LocalTaxiRoundedIcon />
-          </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 650, color: DASHBOARD_TOKENS.ink }}>
-              Import raport Uber
-            </Typography>
-            <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-              CSV-uri Uber pentru {clientName}: câștiguri, plăți pe comandă, activitate, curse, vehicule. Maximum {MAX_FILES} fișiere odată.
-            </Typography>
-          </Box>
-        </Stack>
-
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ flexShrink: 0 }}>
+    <Card
+      icon={LuCarTaxiFront}
+      title="Import raport Uber"
+      meta={`${clientName} · maximum ${MAX_FILES} fișiere odată`}
+      aside={
+        <div className="p-row p-row--wrap" style={{ gap: 8 }}>
           <input
             ref={inputRef}
             hidden
@@ -137,129 +91,95 @@ export function UberImportAdminPanel({ pfaRegistrationId, clientName }: UberImpo
             type="file"
             onChange={(event) => setSelectedFiles(Array.from(event.target.files ?? []).slice(0, MAX_FILES))}
           />
-          <Button
-            variant="outlined"
-            startIcon={<CloudUploadRoundedIcon />}
-            onClick={() => inputRef.current?.click()}
-            sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 650, textTransform: 'none' }}
-          >
+          <Button variant="secondary" icon={LuUpload} onClick={() => inputRef.current?.click()}>
             Alege CSV
           </Button>
-          <Button
-            variant="contained"
-            disabled={selectedFiles.length === 0 || uploading}
-            onClick={handleUpload}
-            sx={{
-              borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-              fontWeight: 650,
-              textTransform: 'none',
-              bgcolor: DASHBOARD_TOKENS.primary,
-              boxShadow: 'none',
-              '&:hover': { bgcolor: DASHBOARD_TOKENS.primaryStrong },
-            }}
-          >
-            {uploading ? 'Se importă…' : `Importă${selectedFiles.length ? ` (${selectedFiles.length})` : ''}`}
+          <Button variant="primary" disabled={selectedFiles.length === 0 || uploading} loading={uploading} onClick={handleUpload}>
+            {`Importă${selectedFiles.length ? ` (${selectedFiles.length})` : ''}`}
           </Button>
-        </Stack>
-      </Stack>
-
+        </div>
+      }
+    >
       {selectedFiles.length > 0 && (
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, mb: 2 }}>
+        <div className="p-row p-row--wrap" style={{ gap: 8, marginBottom: 16 }}>
           {selectedFiles.map((file) => (
-            <Chip key={file.name} label={file.name} size="small" sx={{ fontWeight: 700 }} />
+            <Badge key={file.name}>{file.name}</Badge>
           ))}
-        </Stack>
+        </div>
       )}
 
-      {uploadError && <Alert severity="error" sx={{ mb: 2 }}>{uploadError}</Alert>}
-      {uploadedCount > 0 && !uploadError && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setUploadedCount(0)}>
-          {uploadedCount === 1 ? 'Raportul a fost importat' : `${uploadedCount} rapoarte au fost importate`} și
-          venitul lunar al clientului a fost recalculat.
-        </Alert>
+      {uploadError && (
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg">{uploadError}</Note>
+        </div>
       )}
-      {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
+      {uploadedCount > 0 && !uploadError && (
+        <div style={{ marginBottom: 16 }}>
+          <Note
+            tone="pos"
+            actions={
+              <Button size="sm" variant="ghost" onClick={() => setUploadedCount(0)}>
+                Închide
+              </Button>
+            }
+          >
+            {uploadedCount === 1 ? 'Raportul a fost importat' : `${uploadedCount} rapoarte au fost importate`} și venitul lunar al clientului a fost
+            recalculat.
+          </Note>
+        </div>
+      )}
+      {loadError && (
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg">{loadError}</Note>
+        </div>
+      )}
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-          <CircularProgress size={22} sx={{ color: DASHBOARD_TOKENS.primary }} />
-        </Box>
+        <Loading />
       ) : (
         <>
           {stats && imports.length > 0 && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-                gap: 1.5,
-                mb: 2,
-              }}
-            >
+            <div className="p-uber-stats">
               {[
                 { label: 'Net total', value: formatLei(stats.netEarnings) },
                 { label: 'Comision', value: formatLei(stats.commission) },
                 { label: 'Curse', value: stats.trips.toLocaleString('ro-RO') },
                 { label: 'Ore online', value: `${stats.onlineHours.toLocaleString('ro-RO')} h` },
               ].map((item) => (
-                <Box
-                  key={item.label}
-                  sx={{
-                    p: 1.5,
-                    borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                    bgcolor: DASHBOARD_TOKENS.surface,
-                    border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                  }}
-                >
-                  <Typography sx={{ color: 'text.secondary', fontSize: '0.72rem', fontWeight: 650, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                    {item.label}
-                  </Typography>
-                  <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 650, fontVariantNumeric: 'tabular-nums', mt: 0.3 }}>
-                    {item.value}
-                  </Typography>
-                </Box>
+                <div key={item.label} className="p-uber-stat">
+                  <div className="p-section-label">{item.label}</div>
+                  <div className="p-uber-stat__value">{item.value}</div>
+                </div>
               ))}
-            </Box>
+            </div>
           )}
 
           {imports.length > 0 ? (
-            <Stack spacing={1}>
+            <div className="p-stack" style={{ gap: 8 }}>
               {imports.map((item) => (
-                <Box
-                  key={item.id}
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr auto', md: 'minmax(180px, 1fr) 90px 110px 120px' },
-                    gap: 1.5,
-                    alignItems: 'center',
-                    p: 1.2,
-                    borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                    border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                  }}
-                >
-                  <Typography
-                    sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                  >
+                <div key={item.id} className="p-uber-import">
+                  <span className="p-ellipsis" style={{ fontWeight: 650 }}>
                     {item.fileName}
-                  </Typography>
-                  <Chip label={item.fileType} size="small" sx={{ fontWeight: 650, justifySelf: 'start' }} />
-                  <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontWeight: 700, display: { xs: 'none', md: 'block' } }}>
+                  </span>
+                  <span style={{ justifySelf: 'start' }}>
+                    <Badge>{item.fileType}</Badge>
+                  </span>
+                  <span className="p-uber-import__wide p-muted" style={{ fontWeight: 700 }}>
                     {item.month}/{item.year}
-                  </Typography>
-                  <Typography
-                    sx={{ color: DASHBOARD_TOKENS.textMuted, fontWeight: 700, textAlign: 'right', display: { xs: 'none', md: 'block' } }}
-                  >
+                  </span>
+                  <span className="p-uber-import__wide p-muted" style={{ fontWeight: 700, textAlign: 'right' }}>
                     {new Date(item.importedAtUtc).toLocaleDateString('ro-RO')}
-                  </Typography>
-                </Box>
+                  </span>
+                </div>
               ))}
-            </Stack>
+            </div>
           ) : (
-            <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>
+            <p className="p-small p-muted" style={{ margin: 0 }}>
               Niciun raport Uber importat pentru acest client.
-            </Typography>
+            </p>
           )}
         </>
       )}
-    </Paper>
+    </Card>
   )
 }

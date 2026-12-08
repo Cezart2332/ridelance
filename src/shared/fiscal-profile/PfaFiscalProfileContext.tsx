@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, Snackbar } from '@mui/material'
+
+import { useToast } from '../../components/dashboard/pfa-ui'
 
 import { currentTaxYear, fiscalProfileService, type FiscalProfile } from '../../services/fiscalProfile.service'
 import { FiscalProfileForm } from './FiscalProfileForm'
@@ -15,7 +16,7 @@ export function PfaFiscalProfileProvider({ children }: { children: ReactNode }) 
   const [profile, setProfile] = useState<FiscalProfile | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [toast, setToast] = useState(false)
+  const toast = useToast()
   const [reloadToken, setReloadToken] = useState(0)
 
   // Modalul automat: „Acasă” îl cere, iar el se deschide când profilul e cunoscut. Refurile țin
@@ -89,20 +90,10 @@ export function PfaFiscalProfileProvider({ children }: { children: ReactNode }) 
         onSaved={(saved, event) => {
           latest.current = saved
           setProfile(saved)
-          if (event === 'completed') setToast(true)
+          if (event === 'completed') toast('Profil fiscal completat. Estimările de taxe sunt acum disponibile.', 'success')
         }}
       />
       <FiscalProfileHistoryDialog open={historyOpen} mode="pfa" taxYear={taxYear} onClose={() => setHistoryOpen(false)} />
-      <Snackbar
-        open={toast}
-        autoHideDuration={6000}
-        onClose={() => setToast(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="success" onClose={() => setToast(false)} sx={{ fontWeight: 600 }}>
-          Profil fiscal completat. Estimările de taxe sunt acum disponibile.
-        </Alert>
-      </Snackbar>
     </PfaFiscalProfileContext.Provider>
   )
 }

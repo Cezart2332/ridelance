@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { usePageSeo } from '../seo/pageSeo'
 import { companyDescription } from '../seo/companySeo'
 import { useParams } from 'react-router-dom'
-import { Box, CircularProgress } from '@mui/material'
+
+import { Spinner } from '../components/dashboard/pfa-ui'
 
 import { CompanySite } from '../components/company/CompanySite'
 import { ErrorPage } from '../components/common/ErrorPage'
@@ -65,9 +66,9 @@ export function CompanyPublicPage() {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 12 }}>
-        <CircularProgress />
-      </Box>
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '96px 0' }}>
+        <Spinner size="lg" />
+      </div>
     )
   }
 

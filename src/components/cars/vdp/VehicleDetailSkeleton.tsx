@@ -1,61 +1,28 @@
-import { Box, Skeleton, Stack } from '@mui/material'
-
-import { VDP } from './vdpLayout'
+import { Skeleton } from '../../dashboard/pfa-ui'
 
 /**
- * Scheletul paginii.
- *
- * Are exact dimensiunile variantei finale — galeria cu raportul 16/10, titlul pe două rânduri,
- * cardul lateral la 293px. Altfel conținutul sare la sosire, adică fix ce încearcă raportul fix din
- * galerie să prevină.
+ * Scheletul paginii, cu exact dimensiunile variantei finale — galeria cu raportul 16/10, titlul,
+ * cardul lateral — ca să nu sară conținutul la sosire.
  */
 export function VehicleDetailSkeleton() {
   return (
-    <Stack spacing={4} sx={{ pt: 3 }}>
-      <Skeleton
-        variant="rectangular"
-        sx={{
-          width: '100%',
-          aspectRatio: { xs: '4 / 3', md: '16 / 10' },
-          borderRadius: `${VDP.radius.image}px`,
-        }}
-      />
-
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: `minmax(0, 1fr) ${VDP.rightColumn}px` },
-          columnGap: `${VDP.columnGap}px`,
-          rowGap: 4,
-        }}
-      >
-        <Stack spacing={2}>
-          <Skeleton variant="text" sx={{ fontSize: 38, width: '55%' }} />
-          <Skeleton variant="text" sx={{ width: '35%' }} />
-          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+    <div className="s-vdp-skel">
+      <div className="s-vdp-skel__gallery p-skel" />
+      <div className="s-vdp__grid">
+        <div className="s-vdp-skel__main">
+          <Skeleton h={38} w="55%" />
+          <Skeleton h={18} w="35%" />
+          <div className="s-vdp-skel__pills">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton
-                key={i}
-                variant="rectangular"
-                width={110}
-                height={40}
-                sx={{ borderRadius: 999 }}
-              />
+              <Skeleton key={i} w={110} h={40} r={999} />
             ))}
-          </Stack>
-          <Skeleton
-            variant="rectangular"
-            height={160}
-            sx={{ borderRadius: `${VDP.radius.card}px`, mt: 3 }}
-          />
-        </Stack>
-
-        <Skeleton
-          variant="rectangular"
-          height={420}
-          sx={{ borderRadius: `${VDP.radius.card}px`, display: { xs: 'none', lg: 'block' } }}
-        />
-      </Box>
-    </Stack>
+          </div>
+          <Skeleton h={160} r={12} style={{ marginTop: 24 }} />
+        </div>
+        <div className="s-vdp-skel__side">
+          <Skeleton h={420} r={12} />
+        </div>
+      </div>
+    </div>
   )
 }

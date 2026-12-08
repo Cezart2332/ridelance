@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, IconButton, List, Skeleton, Stack, Tooltip, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import DoneRoundedIcon from '@mui/icons-material/DoneRounded'
+import { LuCheck, LuTrash2, LuX } from 'react-icons/lu'
 import { useNavigate } from 'react-router-dom'
 import { useAppSelector } from '../../store/hooks'
-import { DASHBOARD_TOKENS } from '../dashboard/dashboardTheme'
-import { PANEL_COMPAT_DASHBOARD_TOKENS as T } from '../panel/tokens'
+import { Button, IconButton, Note, Skeleton, cx } from '../dashboard/pfa-ui'
 import { NOTIFICATIONS_CHANGED, useNotifications } from './useNotifications'
 import { notificationDestination, notificationTitle } from './notificationDestination'
 import { notificationService } from '../../services/notification.service'
@@ -64,57 +60,104 @@ export function NotificationsPanel({ state, compact = false, onNavigate }: { sta
     }
   }
   return (
-    <Box sx={{ color: T.ink }}>
-      <Stack spacing={1} sx={{ px: 2, py: 1.5, borderBottom: `1px solid ${T.border}` }}>
-        <Typography sx={{ fontWeight: 700, fontSize: '1rem' }}>Notificări</Typography>
-        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
-          <Button size="small" onClick={() => setUnreadOnly(false)} aria-pressed={!unreadOnly} sx={{ textTransform: 'none', color: T.ink, bgcolor: !unreadOnly ? T.accentWash : undefined }}>Toate</Button>
-          <Button size="small" onClick={() => setUnreadOnly(true)} aria-pressed={unreadOnly} sx={{ textTransform: 'none', color: T.ink, bgcolor: unreadOnly ? T.accentWash : undefined }}>Necitite ({unreadCount})</Button>
-          <Button size="small" disabled={busy || !unreadCount} onClick={() => void state.readAll()} sx={{ textTransform: 'none', ml: 'auto', fontSize: '0.75rem', color: T.accent }}>Marchează toate ca citite</Button>
-        </Stack>
-      </Stack>
-      {confirmError && <Alert severity="error" onClose={() => setConfirmError('')} sx={{ m: 1 }}>{confirmError}</Alert>}
-      {error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void state.reload()}>Reîncearcă</Button>} sx={{ m: 1 }}>{error}</Alert>}
-      {loading && <Stack spacing={1} sx={{ p: 2 }}><Skeleton height={48} /><Skeleton height={48} /></Stack>}
-      {!loading && !error && !items.length && <Typography sx={{ p: 3, fontSize: '0.85rem', color: T.textMuted }}>{unreadOnly ? 'Toate notificările sunt citite.' : 'Nu ai notificări momentan.'}</Typography>}
-      <List disablePadding sx={{ maxHeight: compact ? 'min(420px, 65dvh)' : undefined, overflowY: compact ? 'auto' : undefined }}>
+    <div className="p-notifs">
+      <div className="p-notifs__head">
+        <strong>Notificări</strong>
+        <div className="p-notifs__filters">
+          <button type="button" onClick={() => setUnreadOnly(false)} aria-pressed={!unreadOnly}>
+            Toate
+          </button>
+          <button type="button" onClick={() => setUnreadOnly(true)} aria-pressed={unreadOnly}>
+            Necitite ({unreadCount})
+          </button>
+          <button type="button" className="p-notifs__all" disabled={busy || !unreadCount} onClick={() => void state.readAll()}>
+            Marchează toate ca citite
+          </button>
+        </div>
+      </div>
+      {confirmError && (
+        <div className="p-notifs__note">
+          <Note tone="neg" actions={<IconButton icon={LuX} label="Închide" size="sm" onClick={() => setConfirmError('')} />}>
+            {confirmError}
+          </Note>
+        </div>
+      )}
+      {error && (
+        <div className="p-notifs__note">
+          <Note tone="neg" actions={<Button size="sm" onClick={() => void state.reload()}>Reîncearcă</Button>}>
+            {error}
+          </Note>
+        </div>
+      )}
+      {loading && (
+        <div className="p-notifs__loading">
+          <Skeleton h={48} />
+          <Skeleton h={48} />
+        </div>
+      )}
+      {!loading && !error && !items.length && (
+        <p className="p-notifs__empty">{unreadOnly ? 'Toate notificările sunt citite.' : 'Nu ai notificări momentan.'}</p>
+      )}
+      <ul className={cx('p-notifs__list', compact && 'p-notifs__list--compact')}>
         {items.map((n) => {
           const destination = notificationDestination(n, role)
           return (
-            <Box component="li" key={n.id} sx={{ p: 2, borderBottom: `1px solid ${T.border}`, bgcolor: n.isRead ? 'transparent' : `var(--rl-hover, ${alpha(DASHBOARD_TOKENS.primary, 0.045)})` }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-                {!n.isRead && <Box aria-label="Necitită" sx={{ width: 6, height: 6, flexShrink: 0, borderRadius: '50%', bgcolor: T.accent }} />}
-                <Typography sx={{ flex: 1, fontSize: '0.8rem', fontWeight: 600 }}>{notificationTitle(n)}</Typography>
-                {!n.isRead && <Tooltip title="Marchează ca citită"><IconButton size="small" disabled={busy} aria-label="Marchează ca citită" onClick={() => void state.read(n.id)}><DoneRoundedIcon sx={{ fontSize: 18 }} /></IconButton></Tooltip>}
-                <Tooltip title="Șterge notificarea"><IconButton size="small" disabled={busy} aria-label="Șterge notificarea" onClick={() => void state.dismiss(n.id)}><DeleteOutlineRoundedIcon sx={{ fontSize: 18 }} /></IconButton></Tooltip>
-              </Stack>
-              <Typography sx={{ fontSize: '0.85rem', fontWeight: 400, lineHeight: 1.55, overflowWrap: 'anywhere', whiteSpace: 'pre-line', color: T.textMuted }}>{n.text}</Typography>
+            <li key={n.id} className={cx('p-notifs__item', !n.isRead && 'is-unread')}>
+              <div className="p-notifs__top">
+                {!n.isRead && <span className="p-notifs__dot" aria-label="Necitită" />}
+                <strong>{notificationTitle(n)}</strong>
+                {!n.isRead && (
+                  <IconButton icon={LuCheck} label="Marchează ca citită" title="Marchează ca citită" size="sm" disabled={busy} onClick={() => void state.read(n.id)} />
+                )}
+                <IconButton icon={LuTrash2} label="Șterge notificarea" title="Șterge notificarea" size="sm" disabled={busy} onClick={() => void state.dismiss(n.id)} />
+              </div>
+              <p className="p-notifs__text">{n.text}</p>
               {monthlyDocs(n) && (
-                <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
-                  <Button size="small" variant="contained" disableElevation disabled={busy} sx={{ textTransform: 'none', fontSize: '0.75rem' }} onClick={async () => {
-                    if (!n.isRead && !await state.read(n.id)) return
-                    onNavigate?.()
-                    navigate(PFA_PATHS.docsRecurring)
-                  }}>Încarcă bonuri</Button>
+                <div className="p-notifs__actions">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!n.isRead && !(await state.read(n.id))) return
+                      onNavigate?.()
+                      navigate(PFA_PATHS.docsRecurring)
+                    }}
+                  >
+                    Încarcă bonuri
+                  </Button>
                   {confirmedMonths.includes(n.sectionKey!) ? (
-                    <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: T.accent, alignSelf: 'center' }}>Luna e completă</Typography>
+                    <span className="p-notifs__done">Luna e completă</span>
                   ) : (
-                    <Button size="small" variant="outlined" disabled={busy || confirming === n.sectionKey} sx={{ textTransform: 'none', fontSize: '0.75rem' }} onClick={() => void confirmMonth(n.sectionKey!)}>Nu am bonuri de încărcat</Button>
+                    <Button size="sm" disabled={busy || confirming === n.sectionKey} onClick={() => void confirmMonth(n.sectionKey!)}>
+                      Nu am bonuri de încărcat
+                    </Button>
                   )}
-                </Stack>
+                </div>
               )}
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 0.8 }}>
-                <Typography component="time" dateTime={n.createdAtUtc} sx={{ fontSize: '0.72rem', color: T.textSubtle }}>{new Date(n.createdAtUtc).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</Typography>
-                {destination && !monthlyDocs(n) && <Button size="small" disabled={busy} sx={{ textTransform: 'none', fontSize: '0.75rem', color: T.accent }} onClick={async () => {
-                  if (!n.isRead && !await state.read(n.id)) return
-                  onNavigate?.()
-                  navigate(destination)
-                }}>Deschide</Button>}
-              </Stack>
-            </Box>
+              <div className="p-notifs__foot">
+                <time dateTime={n.createdAtUtc}>
+                  {new Date(n.createdAtUtc).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                </time>
+                {destination && !monthlyDocs(n) && (
+                  <button
+                    type="button"
+                    className="p-notifs__open"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!n.isRead && !(await state.read(n.id))) return
+                      onNavigate?.()
+                      navigate(destination)
+                    }}
+                  >
+                    Deschide
+                  </button>
+                )}
+              </div>
+            </li>
           )
         })}
-      </List>
-    </Box>
+      </ul>
+    </div>
   )
 }

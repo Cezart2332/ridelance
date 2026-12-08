@@ -1,6 +1,5 @@
-import { Alert, Paper, Stack, Tab, Tabs } from '@mui/material'
-
 import { PageHeader } from '../../../../components/admin'
+import { Note, Tabs } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { PfaAccountingSummary } from '../../api/types'
 import { formatDate, formatPeriod } from '../../format'
@@ -63,7 +62,7 @@ export function PfaDossierView({ pfaId }: { pfaId: string }) {
   const art317 = pfa.art317 ? `Cod TVA art. 317 din ${formatDate(pfa.art317ActivationDate)}` : 'Fără cod TVA art. 317'
 
   return (
-    <Stack spacing={3}>
+    <div className="ac-stack ac-stack--lg">
       <PageHeader
         backLabel="PFA"
         onBack={() => nav.openPfaList(pfa.readOnly ? 'inactive' : 'active')}
@@ -71,36 +70,30 @@ export function PfaDossierView({ pfaId }: { pfaId: string }) {
         title={pfa.name}
         subtitle={`CUI ${pfa.cui} · ${art317} · Sistem real${pfa.vatPayer ? '' : ', neplătitor de TVA'}`}
         status={
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+          <div className="ac-row">
             <AccountingBadge descriptor={ENGAGEMENT_STATUS[pfa.engagement.status]} />
             {!pfa.readOnly && <AccountingBadge descriptor={PFA_MONTH_STATUS[pfa.currentMonthStatus]} suffix={`· ${formatPeriod(pfa.currentPeriod)}`} />}
-          </Stack>
+          </div>
         }
         menuItems={menu.items}
       />
 
       {pfa.readOnly && (
-        <Alert severity="info">
+        <Note tone="accent">
           Dosar inactiv din {formatDate(pfa.engagement.endDate)}: datele pot fi doar consultate.
           {pfa.retentionUntil && ` Păstrare obligatorie până la ${formatDate(pfa.retentionUntil)}.`}
-        </Alert>
+        </Note>
       )}
 
-      <Paper sx={{ px: 1 }}>
-        <Tabs
-          value={nav.section}
-          onChange={(_, section: DossierSection) => nav.openPfa(pfa.id, section)}
-          variant="scrollable"
-          allowScrollButtonsMobile
-        >
-          {DOSSIER_SECTIONS.map((section) => (
-            <Tab key={section} value={section} label={DOSSIER_SECTION_LABEL[section]} />
-          ))}
-        </Tabs>
-      </Paper>
+      <Tabs
+        label="Secțiuni dosar"
+        value={nav.section}
+        onChange={(section: DossierSection) => nav.openPfa(pfa.id, section)}
+        items={DOSSIER_SECTIONS.map((section) => ({ value: section, label: DOSSIER_SECTION_LABEL[section] }))}
+      />
 
       <SectionContent section={nav.section} props={{ summary: pfa, onSummaryChanged: summary.reload }} />
       {menu.dialogs}
-    </Stack>
+    </div>
   )
 }

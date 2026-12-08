@@ -1,9 +1,9 @@
 import { useDeferredValue, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import { Box, Button, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { LuArrowUp, LuFileUp } from 'react-icons/lu'
 
-import { panelTableSx, usePaged } from '../../../../components/panel/panelUtils'
+import { Button, Segmented } from '../../../../components/dashboard/pfa-ui'
+import { usePaged } from '../../../../components/panel/panelUtils'
 import {
   Badge,
   DataPanel,
@@ -61,15 +61,11 @@ function CellBadge({ cell }: { cell: Cell | null }) {
 }
 
 function Dash() {
-  return (
-    <Box component="span" sx={{ color: 'var(--rl-text-subtle)' }}>
-      —
-    </Box>
-  )
+  return <span className="ac-dash">—</span>
 }
 
 function Money({ value }: { value: number | null | undefined }) {
-  return value === null || value === undefined ? <Dash /> : <Box component="span" sx={{ fontWeight: 500, color: 'var(--rl-fg-soft)', whiteSpace: 'nowrap' }}>{formatLei(value)}</Box>
+  return value === null || value === undefined ? <Dash /> : <span className="ac-money">{formatLei(value)}</span>
 }
 
 function FiscalCells({ row, thresholds }: { row: FiscalOverviewRow | undefined; thresholds: FiscalThresholds | null }) {
@@ -78,39 +74,43 @@ function FiscalCells({ row, thresholds }: { row: FiscalOverviewRow | undefined; 
   const vat = row ? vatRisk(row, thresholds) : null
   return (
     <>
-      <TableCell>
+      <td>
         <Badge toneName={profile.tone}>{profile.label}</Badge>
-      </TableCell>
-      <TableCell align="right">
+      </td>
+      <td className="p-r">
         <Money value={row?.grossIncome} />
-      </TableCell>
-      <TableCell align="right">
+      </td>
+      <td className="p-r">
         <Money value={row?.netIncome} />
-      </TableCell>
-      <TableCell align="right">
-        <Stack sx={{ alignItems: 'flex-end' }}>
+      </td>
+      <td className="p-r">
+        <div className="ac-endcol">
           <Money value={row?.cas} />
-          {cas?.near && <Typography sx={{ fontSize: 11, color: 'var(--rl-yellow-text)' }}>aproape de {cas.label}</Typography>}
-        </Stack>
-      </TableCell>
-      <TableCell align="right">
+          {cas?.near && (
+            <span className="ac-tiny" style={{ color: 'var(--rl-yellow-text)' }}>
+              aproape de {cas.label}
+            </span>
+          )}
+        </div>
+      </td>
+      <td className="p-r">
         <Money value={row?.cass} />
-      </TableCell>
-      <TableCell align="right">
+      </td>
+      <td className="p-r">
         <Money value={row?.incomeTax} />
-      </TableCell>
-      <TableCell align="right">
+      </td>
+      <td className="p-r">
         {vat ? (
-          <Stack sx={{ alignItems: 'flex-end' }}>
+          <div className="ac-endcol">
             <Money value={row?.grossIncome} />
-            <Typography sx={{ fontSize: 11, color: vat.tone ? `var(--rl-${vat.tone}-text)` : 'var(--rl-text-subtle)', whiteSpace: 'nowrap' }}>
+            <span className="ac-tiny" style={{ color: vat.tone ? `var(--rl-${vat.tone}-text)` : 'var(--ink-3)' }}>
               {Math.round(vat.ratio * 100)}% din plafon
-            </Typography>
-          </Stack>
+            </span>
+          </div>
         ) : (
           <Dash />
         )}
-      </TableCell>
+      </td>
     </>
   )
 }
@@ -118,38 +118,39 @@ function FiscalCells({ row, thresholds }: { row: FiscalOverviewRow | undefined; 
 function MonthCells({ row }: { row: ClientWorkspaceRow }) {
   return (
     <>
-      <TableCell>{row.stage === 'INACTIVE' ? <Badge>Inactiv</Badge> : <CellBadge cell={documentsCell(row)} />}</TableCell>
-      <TableCell>
+      <td>{row.stage === 'INACTIVE' ? <Badge>Inactiv</Badge> : <CellBadge cell={documentsCell(row)} />}</td>
+      <td>
         <CellBadge cell={bankCell(row.bankStatus)} />
-      </TableCell>
+      </td>
       {DECLARATION_TYPES.map((type) => {
         const cell = row.declarations[type]
         const word = declarationCell(cell)
         return (
-          <TableCell key={type} sx={{ whiteSpace: 'nowrap' }}>
+          <td key={type} className="ac-nowrap">
             {word ? (
-              <Stack sx={{ gap: 0.25 }}>
+              <div className="ac-stack" style={{ gap: 2 }}>
                 {type !== 'D390' && cell?.amount !== null && cell?.amount !== undefined && <Money value={cell.amount} />}
-                <Box component="span" sx={{ color: `var(--rl-${word.tone}-text)`, fontWeight: 600, fontSize: 12 }}>
-                  {word.label}
-                </Box>
-              </Stack>
+                <span style={{ color: `var(--rl-${word.tone}-text)`, fontWeight: 600, fontSize: 12 }}>{word.label}</span>
+              </div>
             ) : (
               <Dash />
             )}
-          </TableCell>
+          </td>
         )
       })}
-      <TableCell align="right">
-        {row.unreadMessages > 0 ? (
-          <Box component="span" sx={{ px: 1, py: '2px', borderRadius: 999, bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', fontWeight: 700, fontSize: 11 }}>
-            {row.unreadMessages}
-          </Box>
-        ) : (
-          <Dash />
-        )}
-      </TableCell>
+      <td className="p-r">{row.unreadMessages > 0 ? <span className="ac-unread">{row.unreadMessages}</span> : <Dash />}</td>
     </>
+  )
+}
+
+function SortHeader({ label, active, direction, onClick, right }: { label: string; active: boolean; direction: 'asc' | 'desc'; onClick: () => void; right?: boolean }) {
+  return (
+    <th className={right ? 'p-r' : undefined} aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <button type="button" className="ac-sortbtn" data-active={active} data-dir={active ? direction : 'asc'} onClick={onClick}>
+        {label}
+        <LuArrowUp aria-hidden />
+      </button>
+    </th>
   )
 }
 
@@ -247,14 +248,14 @@ export function ClientsTableView() {
   }
 
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <div style={{ minWidth: 0 }}>
       <PageHeading
         title="Clienți PFA"
         status={thresholds && <Badge toneName="green">Parametri fiscali {year}</Badge>}
         actions={
           <>
             <MonthSelect value={period} current={current} onChange={(value) => nav.setParam('luna', value)} />
-            <Button variant="contained" startIcon={<UploadFileRoundedIcon />} onClick={() => setUploading(true)} sx={{ whiteSpace: 'nowrap' }}>
+            <Button variant="ink" icon={LuFileUp} onClick={() => setUploading(true)}>
               Încarcă documente
             </Button>
           </>
@@ -284,91 +285,77 @@ export function ClientsTableView() {
 
       <UnassignedDocuments items={inbox.data ?? []} clients={rows} onChanged={reloadAll} />
 
-      {fiscal.error && <Box sx={{ mb: 2 }}><ErrorBlock message={`Datele fiscale pentru ${year} nu au putut fi actualizate. ${fiscal.error}`} onRetry={fiscal.reload} /></Box>}
+      {fiscal.error && (
+        <div style={{ marginBottom: 16 }}>
+          <ErrorBlock message={`Datele fiscale pentru ${year} nu au putut fi actualizate. ${fiscal.error}`} onRetry={fiscal.reload} />
+        </div>
+      )}
 
       <DataPanel
         toolbar={
           <>
-            <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 1, flex: 1, width: { xs: '100%', md: 'auto' }, minWidth: 0, flexWrap: { xs: 'nowrap', md: 'wrap' }, alignItems: { md: 'center' } }}>
+            <div className="ac-clients-tools">
               <SearchField value={search} onChange={setSearch} placeholder="Caută după nume, CUI sau email" label="Caută client" />
               <FilterTabs items={tabs} value={filter} onChange={setFilter} />
-            </Stack>
-            <ToggleButtonGroup
-              exclusive
-              size="small"
+            </div>
+            <Segmented
+              label="Coloane"
               value={columns}
-              onChange={(_, value: Columns | null) => value && setColumns(value)}
-              aria-label="Coloane"
-              sx={{
-                alignSelf: { xs: 'flex-start', md: 'center' },
-                '& .MuiToggleButton-root': { height: 32, px: 1.25, fontSize: 12, fontWeight: 600, textTransform: 'none', color: 'var(--rl-text-muted)', borderColor: 'var(--rl-border-strong)', bgcolor: 'var(--rl-input)' },
-                '& .MuiToggleButton-root.Mui-selected': { color: 'var(--rl-fg)', bgcolor: 'var(--rl-muted)' },
-              }}
-            >
-              <ToggleButton value="fiscal">Fiscal {year}</ToggleButton>
-              <ToggleButton value="luna">Luna</ToggleButton>
-            </ToggleButtonGroup>
+              onChange={(value: Columns) => setColumns(value)}
+              options={[
+                { value: 'fiscal' as Columns, label: `Fiscal ${year}` },
+                { value: 'luna' as Columns, label: 'Luna' },
+              ]}
+            />
           </>
         }
         footer={visible.length > 0 ? <TablePager pager={pager} label="clienți" /> : undefined}
       >
         {clients.error && (
-          <Box sx={{ p: 2 }}>
+          <div style={{ padding: 16 }}>
             <ErrorBlock message={clients.error} onRetry={clients.reload} />
-          </Box>
+          </div>
         )}
         {!clients.data && !clients.error && <LoadingBlock />}
         {clients.data && visible.length === 0 && (
-          <Box sx={{ px: 2.5, py: 3 }}>
+          <div style={{ padding: '12px 20px' }}>
             <EmptyText>{query ? 'Niciun client nu corespunde căutării.' : 'Niciun client în această categorie.'}</EmptyText>
-          </Box>
+          </div>
         )}
         {page.length > 0 && (
-          <TableContainer sx={{ overflowX: 'auto', opacity: clients.loading ? 0.6 : 1 }}>
-            <Table sx={{ ...panelTableSx, minWidth: columns === 'fiscal' ? 880 : 760 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ pl: 2 }} sortDirection={sort.key === 'name' ? sort.direction : false}>
-                    <TableSortLabel active={sort.key === 'name'} direction={sort.direction} onClick={() => changeSort('name')}>PFA</TableSortLabel>
-                  </TableCell>
+          <div className={`p-table-wrap${clients.loading ? ' ac-dim' : ''}`}>
+            <table className="p-table ac-clients" style={{ minWidth: columns === 'fiscal' ? 880 : 760 }}>
+              <thead>
+                <tr>
+                  <SortHeader label="PFA" active={sort.key === 'name'} direction={sort.direction} onClick={() => changeSort('name')} />
                   {columns === 'fiscal' ? (
                     <>
-                      <TableCell>Profil fiscal</TableCell>
-                      <TableCell align="right" sortDirection={sort.key === 'grossIncome' ? sort.direction : false}>
-                        <TableSortLabel active={sort.key === 'grossIncome'} direction={sort.key === 'grossIncome' ? sort.direction : 'asc'} onClick={() => changeSort('grossIncome')}>Venit brut</TableSortLabel>
-                      </TableCell>
-                      <TableCell align="right" sortDirection={sort.key === 'netIncome' ? sort.direction : false}>
-                        <TableSortLabel active={sort.key === 'netIncome'} direction={sort.key === 'netIncome' ? sort.direction : 'asc'} onClick={() => changeSort('netIncome')}>Venit net</TableSortLabel>
-                      </TableCell>
-                      <TableCell align="right">CAS</TableCell>
-                      <TableCell align="right">
-                        CASS
-                      </TableCell>
-                      <TableCell align="right">
-                        Impozit
-                      </TableCell>
-                      <TableCell align="right">TVA art. 310</TableCell>
+                      <th>Profil fiscal</th>
+                      <SortHeader label="Venit brut" right active={sort.key === 'grossIncome'} direction={sort.direction} onClick={() => changeSort('grossIncome')} />
+                      <SortHeader label="Venit net" right active={sort.key === 'netIncome'} direction={sort.direction} onClick={() => changeSort('netIncome')} />
+                      <th className="p-r">CAS</th>
+                      <th className="p-r">CASS</th>
+                      <th className="p-r">Impozit</th>
+                      <th className="p-r">TVA art. 310</th>
                     </>
                   ) : (
                     <>
-                      <TableCell>Documente</TableCell>
-                      <TableCell>Bancă</TableCell>
+                      <th>Documente</th>
+                      <th>Bancă</th>
                       {DECLARATION_TYPES.map((type) => (
-                        <TableCell key={type}>
-                          {type}
-                        </TableCell>
+                        <th key={type}>{type}</th>
                       ))}
-                      <TableCell align="right">Mesaje</TableCell>
+                      <th className="p-r">Mesaje</th>
                     </>
                   )}
-                  <TableCell sx={{ width: 48 }} aria-label="Acțiuni" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
+                  <th style={{ width: 48 }} aria-label="Acțiuni" />
+                </tr>
+              </thead>
+              <tbody>
                 {page.map((row) => (
-                  <TableRow
+                  <tr
                     key={row.pfaId}
-                    hover
+                    className="ac-tr-link"
                     tabIndex={0}
                     role="link"
                     aria-label={`Deschide dosarul ${row.name}`}
@@ -376,13 +363,12 @@ export function ClientsTableView() {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') open(row)
                     }}
-                    sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ pl: 2 }}>
+                    <td>
                       <PersonCell name={row.name} meta={[row.cui, row.email].filter(Boolean).join(' · ')} />
-                    </TableCell>
+                    </td>
                     {columns === 'fiscal' ? <FiscalCells row={fiscalOf.get(row.pfaId)} thresholds={thresholds} /> : <MonthCells row={row} />}
-                    <TableCell align="right" sx={{ pr: 1 }}>
+                    <td className="p-r" style={{ paddingRight: 8 }}>
                       <RowActions
                         label={`Acțiuni pentru ${row.name}`}
                         actions={[
@@ -393,12 +379,12 @@ export function ClientsTableView() {
                           { label: 'Situația fiscală', onClick: () => setSituationFor(row) },
                         ]}
                       />
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         )}
       </DataPanel>
 
@@ -410,6 +396,6 @@ export function ClientsTableView() {
         onClose={() => setSituationFor(null)}
         onSaved={() => fiscal.reload()}
       />
-    </Box>
+    </div>
   )
 }

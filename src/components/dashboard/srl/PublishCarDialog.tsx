@@ -1,24 +1,11 @@
 import { STRIPE_PUBLIC_KEY } from '../../../lib/runtimeConfig'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { loadStripe } from '@stripe/stripe-js'
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js'
 import { useState } from 'react'
 
 import { carsService, type Car, type ListingQuota } from '../../../services/cars.service'
 import { getErrorMessage } from '../../../utils/errorHandler'
-import { DASHBOARD_TOKENS } from '../dashboardTheme'
+import { Button, Dialog, Note } from '../pfa-ui'
 import { DiscountCodeField } from './DiscountCodeField'
 import { EXTRA_LISTING_LEI } from './paidExtras'
 
@@ -103,95 +90,64 @@ export function PublishCarDialog({
   }
 
   return (
-    <Dialog open onClose={close} fullWidth maxWidth={step.kind === 'pay' ? 'md' : 'sm'}>
-      <DialogTitle sx={{ fontWeight: 800 }}>
-        {step.kind === 'pay' ? `Anunț extra — ${EXTRA_LISTING_LEI} lei / lună` : `Publică ${car.brand} ${car.model}`}
-      </DialogTitle>
-
-      <DialogContent>
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
-
-        {step.kind === 'choose' && (
-          <Stack spacing={2}>
-            {needsExtra ? (
-              <Box
-                sx={{
-                  p: 2,
-                  borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                  border: `1px solid ${alpha(DASHBOARD_TOKENS.primary, 0.35)}`,
-                  backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.06),
-                }}
-              >
-                <Typography sx={{ fontWeight: 800, color: DASHBOARD_TOKENS.ink }}>
-                  Ai folosit toate cele {quota?.included} anunțuri incluse în abonament.
-                </Typography>
-                <Typography sx={{ mt: 0.5, fontSize: '0.9rem', color: DASHBOARD_TOKENS.textMuted }}>
-                  Poți publica mașina asta ca anunț extra, cu {EXTRA_LISTING_LEI} lei pe lună. Se plătește cât timp
-                  anunțul extra e activ și îl poți opri oricând din meniul mașinii.
-                </Typography>
-              </Box>
-            ) : (
-              <Typography sx={{ fontSize: '0.92rem', color: DASHBOARD_TOKENS.textMuted }}>
-                {extraPaid
-                  ? 'Mașina are un anunț extra plătit: se publică pe locul ei.'
-                  : `Anunțul intră într-unul dintre locurile incluse în abonament${quota ? ` (mai ai ${quota.remaining} din ${quota.included})` : ''}.`}
-              </Typography>
-            )}
-          </Stack>
-        )}
-
-        {step.kind === 'pay' && (
-          <Box sx={{ minHeight: 420 }}>
-            <DiscountCodeField busy={busy} applied={step.code} onApply={(code) => void applyCode(code)} />
-            <EmbeddedCheckoutProvider
-              key={step.secret}
-              stripe={stripePromise}
-              options={{
-                clientSecret: step.secret,
-                onComplete: () => finish('Plata e confirmată. Anunțul extra intră în piață în câteva secunde.'),
-              }}
-            >
-              <EmbeddedCheckout />
-            </EmbeddedCheckoutProvider>
-          </Box>
-        )}
-
-        {step.kind === 'done' && <Alert severity="success">{step.message}</Alert>}
-      </DialogContent>
-
-      <DialogActions sx={{ px: 3, pb: 3 }}>
-        {step.kind === 'choose' && (
+    <Dialog
+      open
+      onClose={close}
+      width={step.kind === 'pay' ? 900 : 600}
+      title={step.kind === 'pay' ? `Anunț extra — ${EXTRA_LISTING_LEI} lei / lună` : `Publică ${car.brand} ${car.model}`}
+      footer={
+        step.kind === 'choose' ? (
           <>
-            <Button onClick={close} disabled={busy} sx={{ textTransform: 'none', fontWeight: 700 }}>
+            <Button variant="ghost" onClick={close} disabled={busy}>
               Anulează
             </Button>
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={() => void start()}
-              disabled={busy}
-              sx={{ textTransform: 'none', fontWeight: 800 }}
-            >
-              {busy ? (
-                <CircularProgress size={18} color="inherit" />
-              ) : needsExtra ? (
-                `Plătește anunțul extra (${EXTRA_LISTING_LEI} lei / lună)`
-              ) : (
-                'Publică anunțul'
-              )}
+            <Button variant="primary" onClick={() => void start()} loading={busy} disabled={busy}>
+              {needsExtra ? `Plătește anunțul extra (${EXTRA_LISTING_LEI} lei / lună)` : 'Publică anunțul'}
             </Button>
           </>
-        )}
-        {step.kind !== 'choose' && (
-          <Button onClick={close} sx={{ textTransform: 'none', fontWeight: 700 }}>
+        ) : (
+          <Button variant="secondary" onClick={close}>
             {step.kind === 'done' ? 'Închide' : 'Renunță'}
           </Button>
-        )}
-      </DialogActions>
+        )
+      }
+    >
+      {error && (
+        <div style={{ marginBottom: 16 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
+      )}
+
+      {step.kind === 'choose' &&
+        (needsExtra ? (
+          <Note title={`Ai folosit toate cele ${quota?.included} anunțuri incluse în abonament.`}>
+            Poți publica mașina asta ca anunț extra, cu {EXTRA_LISTING_LEI} lei pe lună. Îl poți opri oricând din meniul mașinii.
+          </Note>
+        ) : (
+          <p className="p-muted" style={{ margin: 0 }}>
+            {extraPaid
+              ? 'Mașina are un anunț extra plătit: se publică pe locul ei.'
+              : `Anunțul intră într-unul dintre locurile incluse în abonament${quota ? ` (mai ai ${quota.remaining} din ${quota.included})` : ''}.`}
+          </p>
+        ))}
+
+      {step.kind === 'pay' && (
+        <div style={{ minHeight: 420 }}>
+          <DiscountCodeField busy={busy} applied={step.code} onApply={(code) => void applyCode(code)} />
+          <EmbeddedCheckoutProvider
+            key={step.secret}
+            stripe={stripePromise}
+            options={{
+              clientSecret: step.secret,
+              onComplete: () => finish('Plata e confirmată. Anunțul extra intră în piață în câteva secunde.'),
+            }}
+          >
+            <EmbeddedCheckout />
+          </EmbeddedCheckoutProvider>
+        </div>
+      )}
+
+      {step.kind === 'done' && <Note tone="pos">{step.message}</Note>}
     </Dialog>
   )
 }

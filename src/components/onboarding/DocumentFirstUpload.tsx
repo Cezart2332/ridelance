@@ -1,16 +1,12 @@
 import { isDocumentRejected } from './documentVerdict'
-import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import { Alert, Box, Button, Chip, LinearProgress, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+import { LuCircleAlert, LuCircleCheck, LuRefreshCw } from 'react-icons/lu'
 import { useMemo, useState } from 'react'
 
 import { documentService, isAiPending, type DocumentSummary } from '../../services/document.service'
 import { getErrorMessage } from '../../utils/errorHandler'
 import { buildUploadFile } from '../../utils/imagesToPdf'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '../../utils/uploadValidation'
-import { stateColors, TOKENS } from './onboardingTheme'
+import { Badge, Button, Note } from '../dashboard/pfa-ui'
 import { TwoSidedUpload } from './TwoSidedUpload'
 import { UploadField } from './UploadField'
 
@@ -130,123 +126,67 @@ export function DocumentFirstUpload({
   }
 
   const showUpload = !current || replacing || rejected
-  const tone = rejected ? stateColors('danger') : verifying ? stateColors('pending') : null
-
   const statusChip = () => {
     if (!current) return null
     if (rejected) {
       return (
-        <Chip
-          size="small"
-          icon={<ErrorOutlineRoundedIcon />}
-          label="Respins — reîncarcă"
-          color="error"
-          sx={{ fontWeight: 700, fontSize: '0.68rem' }}
-        />
+        <Badge tone="neg" icon={LuCircleAlert}>
+          Respins — reîncarcă
+        </Badge>
       )
     }
     if (verifying) {
       return (
-        <Chip
-          size="small"
-          icon={<AutorenewRoundedIcon />}
-          label="Se citește"
-          sx={{ fontWeight: 700, fontSize: '0.68rem' }}
-        />
+        <Badge tone="neutral" icon={LuRefreshCw}>
+          Se citește
+        </Badge>
       )
     }
     return (
-      <Chip
-        size="small"
-        icon={<CheckCircleRoundedIcon />}
-        label="Încărcat"
-        color="success"
-        sx={{ fontWeight: 700, fontSize: '0.68rem' }}
-      />
+      <Badge tone="pos" icon={LuCircleCheck}>
+        Încărcat
+      </Badge>
     )
   }
 
   return (
-    <Box
-      sx={{
-        // Documentul respins își poartă singur semnalul, ca între trei documente să fie evident care.
-        ...(tone
-          ? {
-              borderLeft: `3px solid ${tone.border}`,
-              pl: 1.75,
-              backgroundColor: alpha(tone.fg, 0.02),
-              borderRadius: `${TOKENS.radius.sm}px`,
-              py: 1,
-            }
-          : {}),
-      }}
-    >
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.8, flexWrap: 'wrap' }}>
-        {!hideLabel && (
-          <Typography sx={{ fontWeight: 700, color: TOKENS.ink, fontSize: '0.95rem' }}>{label}</Typography>
-        )}
+    // Documentul respins își poartă singur semnalul, ca între trei documente să fie evident care.
+    <div className={`o-doc${rejected ? ' is-flagged' : verifying ? ' is-reading' : ''}`}>
+      <div className="o-doc__head">
+        {!hideLabel && <p className="o-doc__label">{label}</p>}
         {statusChip()}
-      </Stack>
+      </div>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 1, borderRadius: `${TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
-      )}
+      {error && <Note tone="neg">{error}</Note>}
 
-      {rejected && (
-        <Alert severity="error" sx={{ mb: 1, borderRadius: `${TOKENS.radius.md}px` }}>
-          {current?.reviewNote ?? 'Document respins. Încarcă altul.'}
-        </Alert>
-      )}
+      {rejected && <Note tone="neg">{current?.reviewNote ?? 'Document respins. Încarcă altul.'}</Note>}
 
       {/* Citirea automată e o stare separată de upload: fișierul a ajuns, acum se citește.
           Chip-ul „Se citește" o numește deja — aici rămâne doar bara. */}
-      {verifying && (
-        <LinearProgress
-          sx={{
-            mb: 1.2,
-            height: 3,
-            borderRadius: `${TOKENS.radius.full}px`,
-            backgroundColor: alpha(TOKENS.pendingBase, 0.15),
-            '& .MuiLinearProgress-bar': { backgroundColor: TOKENS.pending },
-          }}
-        />
-      )}
+      {verifying && <div className="o-progress" aria-hidden />}
 
-      {needsHumanCheck && (
-        <Alert severity="warning" sx={{ mb: 1, borderRadius: `${TOKENS.radius.md}px` }}>
-          {current?.aiSuspicionReasons?.[0] ?? 'Îl verificăm manual. Nu trebuie să faci nimic.'}
-        </Alert>
-      )}
+      {needsHumanCheck && <Note tone="warn">{current?.aiSuspicionReasons?.[0] ?? 'Îl verificăm manual. Nu trebuie să faci nimic.'}</Note>}
 
       {current && !replacing && !rejected && (
-        <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-          <Typography sx={{ flex: 1, color: TOKENS.textMuted, fontSize: '0.85rem' }} noWrap>
-            {reused ? `${current.originalFileName} · de la „${fromStepLabel}”` : current.originalFileName}
-          </Typography>
+        <div className="o-doc__file">
+          <span className="o-doc__name">{reused ? `${current.originalFileName} · de la „${fromStepLabel}”` : current.originalFileName}</span>
           <Button
-            size="small"
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setReplacing(true)
               onReplaceStarted?.()
             }}
-            sx={{ color: TOKENS.textMuted }}
           >
             Înlocuiește fișierul
           </Button>
-        </Stack>
+        </div>
       )}
 
       {showUpload && (
-        <Stack spacing={1.2}>
+        <div className="o-stack" style={{ gap: 10 }}>
           {requireBothSides ? (
-            <TwoSidedUpload
-              label={label}
-              hint={hint}
-              disabled={uploading}
-              onComplete={(picked) => void upload(picked)}
-            />
+            <TwoSidedUpload label={label} hint={hint} disabled={uploading} onComplete={(picked) => void upload(picked)} />
           ) : (
             <UploadField
               label={current ? `Încarcă o versiune nouă: ${label}` : `Încarcă: ${label}`}
@@ -259,23 +199,20 @@ export function DocumentFirstUpload({
           )}
 
           {uploading && (
-            <LinearProgress
-              variant="determinate"
-              value={progress ?? 0}
-              sx={{ height: 5, borderRadius: `${TOKENS.radius.full}px` }}
-            />
+            <div className="o-upbar" role="progressbar" aria-valuenow={progress ?? 0} aria-valuemin={0} aria-valuemax={100}>
+              <div className="o-upbar__fill" style={{ width: `${progress ?? 0}%` }} />
+            </div>
           )}
 
           {replacing && !uploading && (
-            <Button
-              onClick={() => setReplacing(false)}
-              sx={{ alignSelf: 'flex-start', color: TOKENS.textMuted }}
-            >
-              Renunță
-            </Button>
+            <div>
+              <Button variant="ghost" onClick={() => setReplacing(false)}>
+                Renunță
+              </Button>
+            </div>
           )}
-        </Stack>
+        </div>
       )}
-    </Box>
+    </div>
   )
 }

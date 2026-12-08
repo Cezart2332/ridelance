@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
+import { LuLock } from 'react-icons/lu'
 
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
 import { api } from '../../../../lib/axios'
 import { getErrorMessage } from '../../../../utils/errorHandler'
+import { Button, Card, Field, Input, Note } from '../../pfa-ui'
 
 const MIN_LENGTH = 8
 
@@ -23,7 +22,6 @@ export function SecurityPanel() {
   const submit = async () => {
     setError(null)
     setDone(false)
-
     if (next.length < MIN_LENGTH) {
       setError(`Parola nouă trebuie să aibă cel puțin ${MIN_LENGTH} caractere.`)
       return
@@ -32,7 +30,6 @@ export function SecurityPanel() {
       setError('Confirmarea nu coincide cu parola nouă.')
       return
     }
-
     setSaving(true)
     try {
       await api.post('/users/change-password', { currentPassword: current, newPassword: next })
@@ -48,79 +45,34 @@ export function SecurityPanel() {
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2.5, md: 3 },
-        borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-        boxShadow: DASHBOARD_TOKENS.shadow.sm,
-      }}
-    >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-        <LockRoundedIcon sx={{ fontSize: 20, color: DASHBOARD_TOKENS.primaryStrong }} />
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800 }}>Securitate</Typography>
-      </Stack>
-
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, maxWidth: 640 }}>
-        <TextField
-          type="password"
-          label="Parola curentă"
-          size="small"
-          autoComplete="current-password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          sx={{ ...dashboardInputSx, gridColumn: { md: 'span 2' } }}
-        />
-        <TextField
-          type="password"
-          label="Parola nouă"
-          size="small"
-          autoComplete="new-password"
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-          sx={dashboardInputSx}
-        />
-        <TextField
-          type="password"
-          label="Confirmă parola nouă"
-          size="small"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          sx={dashboardInputSx}
-        />
-      </Box>
-
-      {error && (
-        <Alert severity="error" sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
-      )}
-      {done && (
-        <Alert severity="success" sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-          Parola a fost schimbată.
-        </Alert>
-      )}
-
-      <Button
-        variant="contained"
-        onClick={() => void submit()}
-        disabled={saving || !current || !next || !confirm}
-        sx={{
-          mt: 2,
-          textTransform: 'none',
-          fontWeight: 750,
-          borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-          px: 3,
-          bgcolor: DASHBOARD_TOKENS.primary,
-          color: DASHBOARD_TOKENS.ink,
-          boxShadow: 'none',
-          '&:hover': { bgcolor: DASHBOARD_TOKENS.primaryStrong, boxShadow: 'none' },
+    <Card title="Securitate" icon={LuLock}>
+      <form
+        className="p-stack"
+        style={{ gap: 14, maxWidth: 640 }}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit()
         }}
       >
-        {saving ? <CircularProgress size={20} color="inherit" /> : 'Schimbă parola'}
-      </Button>
-    </Paper>
+        <Field label="Parola curentă">
+          <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </Field>
+        <div className="p-fields">
+          <Field label="Parola nouă">
+            <Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          </Field>
+          <Field label="Confirmă parola nouă">
+            <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          </Field>
+        </div>
+        {error && <Note tone="neg">{error}</Note>}
+        {done && <Note tone="pos">Parola a fost schimbată.</Note>}
+        <div>
+          <Button type="submit" variant="primary" loading={saving} disabled={saving || !current || !next || !confirm}>
+            Schimbă parola
+          </Button>
+        </div>
+      </form>
+    </Card>
   )
 }

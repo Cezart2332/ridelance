@@ -1,6 +1,7 @@
-import { Avatar, Box, Button, Link, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import { LuArrowLeft } from 'react-icons/lu'
 
+import { Button } from '../dashboard/pfa-ui'
 import { ActionMenu, type ActionMenuItem } from './ActionMenu'
 
 /**
@@ -33,48 +34,33 @@ export function PageHeader({
   extraActions?: ReactNode
 }) {
   return (
-    <Stack spacing={1.5}>
-      <Link
-        component="button"
-        type="button"
-        underline="hover"
-        variant="body2"
-        color="text.secondary"
-        onClick={onBack}
-        sx={{ alignSelf: 'flex-start' }}
-      >
-        ← {backLabel}
-      </Link>
+    <div className="p-dhead">
+      <button type="button" className="p-dhead__back" onClick={onBack}>
+        <LuArrowLeft aria-hidden />
+        {backLabel}
+      </button>
 
-      <Stack direction="row" sx={{ gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Avatar variant="rounded" sx={{ width: 48, height: 48, bgcolor: 'primary.light', color: 'text.primary' }}>
-          {avatarText}
-        </Avatar>
+      <div className="p-dhead__row">
+        <span className="p-dhead__avatar">{avatarText}</span>
 
-        <Box sx={{ flex: 1, minWidth: 180, overflowWrap: 'anywhere' }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="h1">{title}</Typography>
+        <div className="p-dhead__title">
+          <div>
+            <h1>{title}</h1>
             {status}
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            {subtitle}
-          </Typography>
-        </Box>
+          </div>
+          <p>{subtitle}</p>
+        </div>
 
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+        <div className="p-dhead__actions">
           {extraActions}
           {primaryAction && (
-            <Button
-              variant="contained"
-              onClick={primaryAction.onClick}
-              disabled={primaryAction.disabled}
-            >
+            <Button variant="primary" onClick={primaryAction.onClick} disabled={primaryAction.disabled}>
               {primaryAction.label}
             </Button>
           )}
           <ActionMenu items={menuItems} />
-        </Stack>
-      </Stack>
-    </Stack>
+        </div>
+      </div>
+    </div>
   )
 }

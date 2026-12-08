@@ -1,26 +1,11 @@
 import { useState } from 'react'
-import {
-  Button,
-  Checkbox,
-  FormControlLabel,
-  MenuItem,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Button, Check } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { Asset, AssetKind, FixedAssetCandidate, FixedAssetDecision } from '../../api/types'
 import { EMPTY, formatAmount, formatDate, parseAmount } from '../../format'
 import { ASSET_KIND_LABEL, ASSET_STATUS } from '../../statusLabels'
-import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, ReasonDialog, DateField } from '../components'
+import { AccountingBadge, DateField, EmptyText, ErrorBlock, LoadingBlock, ReasonDialog, SelectField, TextInput } from '../components'
 import { useAction } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { downloadBlob, useApi } from '../useApi'
@@ -84,105 +69,99 @@ export function AssetsCard({ summary, onChanged }: DossierTabProps & { onChanged
   const manualValid = Boolean(manual?.name.trim() && manual.documentRef.trim() && manual.entryDate && parseAmount(manual.entryValue))
 
   return (
-    <Paper id="registers-assets">
-      <Stack spacing={2} sx={{ p: 2.5 }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Typography variant="h2">Active și fișe MF</Typography>
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+    <section id="registers-assets" className="ac-surface">
+      <div className="ac-stack" style={{ padding: 20 }}>
+        <div className="ac-row ac-row--between ac-row--lg">
+          <h2 className="ac-title">Active și fișe MF</h2>
+          <div className="ac-row">
             {!readOnly && (
-              <Button size="small" variant="outlined" onClick={() => setManual({ name: '', kind: 'FIXED_ASSET', entryDate: today(), entryValue: '', documentRef: '' })}>
+              <Button size="sm" onClick={() => setManual({ name: '', kind: 'FIXED_ASSET', entryDate: today(), entryValue: '', documentRef: '' })}>
                 Activ adus ca aport
               </Button>
             )}
             <Button
-              size="small"
-              variant="outlined"
+              size="sm"
               disabled={busy !== null}
-              onClick={() =>
-                run('list', async () => downloadBlob(await accountingApi.assets.exportList(summary.id, today(), 'pdf'), `Lista_active_${summary.cui}.pdf`))
-              }
+              onClick={() => run('list', async () => downloadBlob(await accountingApi.assets.exportList(summary.id, today(), 'pdf'), `Lista_active_${summary.cui}.pdf`))}
             >
               Lista activelor
             </Button>
-          </Stack>
-        </Stack>
+          </div>
+        </div>
 
         {(candidates.data?.length ?? 0) > 0 && (
-          <Stack spacing={1} id="registers-asset-candidates">
-            <Typography variant="subtitle2">Posibile mijloace fixe</Typography>
-            <TableContainer sx={{ overflowX: 'auto' }}>
-              <Table size="small">
-                <TableBody>
+          <div className="ac-stack ac-stack--sm" id="registers-asset-candidates">
+            <h3 className="ac-subtitle">Posibile mijloace fixe</h3>
+            <div className="ac-tablewrap">
+              <table className="p-table ac-table--dense">
+                <tbody>
                   {candidates.data!.map((candidate, index) => (
-                    <TableRow key={candidate.ledgerEntryId} hover id={index === 0 ? 'registers-asset-candidate' : undefined}>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(candidate.date)}</TableCell>
-                      <TableCell>{candidate.counterparty ? `${candidate.description} – ${candidate.counterparty}` : candidate.description}</TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{formatAmount(Math.abs(candidate.amount))}</TableCell>
-                      <TableCell align="right">
+                    <tr key={candidate.ledgerEntryId} id={index === 0 ? 'registers-asset-candidate' : undefined}>
+                      <td className="ac-nowrap">{formatDate(candidate.date)}</td>
+                      <td>{candidate.counterparty ? `${candidate.description} – ${candidate.counterparty}` : candidate.description}</td>
+                      <td className="p-r ac-num ac-nowrap">{formatAmount(Math.abs(candidate.amount))}</td>
+                      <td className="p-r">
                         {!readOnly && (
-                          <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end' }}>
-                            <Button size="small" variant="contained" onClick={() => setDeciding({ candidate, decision: 'FIXED_ASSET', name: candidate.description })}>
+                          <div className="ac-row ac-row--end">
+                            <Button size="sm" variant="primary" onClick={() => setDeciding({ candidate, decision: 'FIXED_ASSET', name: candidate.description })}>
                               Mijloc fix
                             </Button>
-                            <Button size="small" variant="outlined" onClick={() => setDeciding({ candidate, decision: 'EXPENSE', name: candidate.description })}>
+                            <Button size="sm" onClick={() => setDeciding({ candidate, decision: 'EXPENSE', name: candidate.description })}>
                               Cheltuială curentă
                             </Button>
-                          </Stack>
+                          </div>
                         )}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Stack>
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
-      </Stack>
+      </div>
 
       {assets.error && <ErrorBlock message={assets.error} onRetry={assets.reload} />}
       {!assets.data && !assets.error && <LoadingBlock />}
       {assets.data && assets.data.length === 0 && (
-        <Stack sx={{ px: 2.5, pb: 2.5 }}>
+        <div style={{ padding: '0 20px 20px' }}>
           <EmptyText>Niciun activ.</EmptyText>
-        </Stack>
+        </div>
       )}
       {assets.data && assets.data.length > 0 && (
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 820 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nr.</TableCell>
-                <TableCell>Denumire</TableCell>
-                <TableCell>Fel</TableCell>
-                <TableCell>Intrare</TableCell>
-                <TableCell align="right">Valoare</TableCell>
-                <TableCell align="right">Amortizat</TableCell>
-                <TableCell align="right">Rămas</TableCell>
-                <TableCell>Stare</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
+        <div className="ac-tablewrap ac-tablewrap--flat">
+          <table className="p-table ac-table--dense" style={{ minWidth: 820 }}>
+            <thead>
+              <tr>
+                <th>Nr.</th>
+                <th>Denumire</th>
+                <th>Fel</th>
+                <th>Intrare</th>
+                <th className="p-r">Valoare</th>
+                <th className="p-r">Amortizat</th>
+                <th className="p-r">Rămas</th>
+                <th>Stare</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
               {assets.data.map((asset) => (
-                <TableRow
-                  key={asset.id}
-                  hover
-                  id={asset.id === assets.data!.find((item) => item.status === 'PENDING_CLASSIFICATION')?.id ? 'registers-asset-pending' : undefined}
-                >
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{asset.inventoryNumber}</TableCell>
-                  <TableCell>{asset.name}</TableCell>
-                  <TableCell>{ASSET_KIND_LABEL[asset.kind]}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(asset.entryDate)}</TableCell>
-                  <TableCell align="right">{formatAmount(asset.entryValue)}</TableCell>
-                  <TableCell align="right">{asset.kind === 'FIXED_ASSET' ? formatAmount(asset.accumulated) : EMPTY}</TableCell>
-                  <TableCell align="right">{formatAmount(asset.remaining)}</TableCell>
-                  <TableCell>
+                <tr key={asset.id} id={asset.id === assets.data!.find((item) => item.status === 'PENDING_CLASSIFICATION')?.id ? 'registers-asset-pending' : undefined}>
+                  <td className="ac-nowrap">{asset.inventoryNumber}</td>
+                  <td>{asset.name}</td>
+                  <td>{ASSET_KIND_LABEL[asset.kind]}</td>
+                  <td className="ac-nowrap">{formatDate(asset.entryDate)}</td>
+                  <td className="p-r ac-num">{formatAmount(asset.entryValue)}</td>
+                  <td className="p-r ac-num">{asset.kind === 'FIXED_ASSET' ? formatAmount(asset.accumulated) : EMPTY}</td>
+                  <td className="p-r ac-num">{formatAmount(asset.remaining)}</td>
+                  <td>
                     <AccountingBadge descriptor={ASSET_STATUS[asset.status]} />
-                  </TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                  </td>
+                  <td className="p-r ac-nowrap">
                     {!readOnly && asset.status !== 'DISPOSED' && (
                       <Button
-                        size="small"
+                        size="sm"
+                        variant="ghost"
                         onClick={() =>
                           setClassifying({
                             asset,
@@ -204,7 +183,8 @@ export function AssetsCard({ summary, onChanged }: DossierTabProps & { onChanged
                     )}
                     {asset.kind === 'FIXED_ASSET' && (
                       <Button
-                        size="small"
+                        size="sm"
+                        variant="ghost"
                         disabled={busy !== null}
                         onClick={() =>
                           run(`sheet-${asset.id}`, async () =>
@@ -216,16 +196,16 @@ export function AssetsCard({ summary, onChanged }: DossierTabProps & { onChanged
                       </Button>
                     )}
                     {!readOnly && asset.status !== 'DISPOSED' && (
-                      <Button size="small" color="inherit" onClick={() => setDisposing({ asset, date: today() })}>
+                      <Button size="sm" variant="ghost" onClick={() => setDisposing({ asset, date: today() })}>
                         Ieșire
                       </Button>
                     )}
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+            </tbody>
+          </table>
+        </div>
       )}
 
       <ReasonDialog
@@ -242,16 +222,8 @@ export function AssetsCard({ summary, onChanged }: DossierTabProps & { onChanged
       >
         {deciding && (
           <>
-            <TextField select label="Tratament" value={deciding.decision} onChange={(event) => setDeciding({ ...deciding, decision: event.target.value as FixedAssetDecision })}>
-              {DECISIONS.map((option) => (
-                <MenuItem key={option.value} value={option.value}>
-                  {option.label}
-                </MenuItem>
-              ))}
-            </TextField>
-            {deciding.decision !== 'EXPENSE' && (
-              <TextField label="Denumire" value={deciding.name} onChange={(event) => setDeciding({ ...deciding, name: event.target.value })} />
-            )}
+            <SelectField label="Tratament" value={deciding.decision} onChange={(decision: FixedAssetDecision) => setDeciding({ ...deciding, decision })} options={DECISIONS} />
+            {deciding.decision !== 'EXPENSE' && <TextInput label="Denumire" value={deciding.name} onChange={(name) => setDeciding({ ...deciding, name })} />}
           </>
         )}
       </ReasonDialog>
@@ -281,50 +253,45 @@ export function AssetsCard({ summary, onChanged }: DossierTabProps & { onChanged
       >
         {classifyForm && classifying && (
           <>
-            <TextField label="Denumire" value={classifyForm.name} onChange={(event) => setClassify({ name: event.target.value })} />
-            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
-              <TextField label="Document de achiziție" value={classifyForm.documentRef} onChange={(event) => setClassify({ documentRef: event.target.value })} fullWidth />
-              <TextField label="Furnizor" value={classifyForm.supplierName} onChange={(event) => setClassify({ supplierName: event.target.value })} fullWidth />
-            </Stack>
+            <TextInput label="Denumire" value={classifyForm.name} onChange={(name) => setClassify({ name })} />
+            <div className="ac-fields ac-fields--2">
+              <TextInput label="Document de achiziție" value={classifyForm.documentRef} onChange={(documentRef) => setClassify({ documentRef })} />
+              <TextInput label="Furnizor" value={classifyForm.supplierName} onChange={(supplierName) => setClassify({ supplierName })} />
+            </div>
             <DateField label="Punere în funcțiune" value={classifyForm.inServiceDate} onChange={(iso) => setClassify({ inServiceDate: iso })} />
             {classifying.asset.kind === 'FIXED_ASSET' && (
-              <FormControlLabel
-                label="Autoturism"
-                control={
-                  <Checkbox
-                    checked={classifyForm.isPassengerCar}
-                    onChange={(event) =>
-                      setClassify({
-                        isPassengerCar: event.target.checked,
-                        // Autoturismele au un singur cod în catalog.
-                        depreciationClassCode:
-                          event.target.checked && !classifyForm.depreciationClassCode.trim() ? CAR_CLASS_CODE : classifyForm.depreciationClassCode,
-                      })
-                    }
-                  />
+              <Check
+                checked={classifyForm.isPassengerCar}
+                onChange={(checked) =>
+                  setClassify({
+                    isPassengerCar: checked,
+                    // Autoturismele au un singur cod în catalog.
+                    depreciationClassCode: checked && !classifyForm.depreciationClassCode.trim() ? CAR_CLASS_CODE : classifyForm.depreciationClassCode,
+                  })
                 }
-              />
+              >
+                Autoturism
+              </Check>
             )}
             {classifying.asset.kind === 'FIXED_ASSET' && (
-              <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
-                <TextField label="Clasa (HG 2139/2004)" value={classifyForm.depreciationClassCode} onChange={(event) => setClassify({ depreciationClassCode: event.target.value })} fullWidth />
-                <TextField
+              <div className="ac-fields ac-fields--2">
+                <TextInput label="Clasa (HG 2139/2004)" value={classifyForm.depreciationClassCode} onChange={(depreciationClassCode) => setClassify({ depreciationClassCode })} />
+                <TextInput
                   label="Durata normală (luni)"
                   type="number"
                   value={classifyForm.normalLifeMonths}
-                  onChange={(event) => setClassify({ normalLifeMonths: event.target.value })}
-                  error={!lifeValid}
-                  helperText={classifyForm.isPassengerCar ? `${CAR_LIFE.min}–${CAR_LIFE.max}` : undefined}
-                  fullWidth
+                  onChange={(normalLifeMonths) => setClassify({ normalLifeMonths })}
+                  error={lifeValid ? undefined : classifyForm.isPassengerCar ? `${CAR_LIFE.min}–${CAR_LIFE.max}` : `${lifeRange.min}–${lifeRange.max}`}
+                  hint={lifeValid && classifyForm.isPassengerCar ? `${CAR_LIFE.min}–${CAR_LIFE.max}` : undefined}
                 />
-              </Stack>
+              </div>
             )}
             {classifying.asset.kind === 'FIXED_ASSET' && (
-              <TextField
+              <TextInput
                 label="Plafon deductibil lunar (lei)"
                 value={classifyForm.monthlyDeductionCap}
-                onChange={(event) => setClassify({ monthlyDeductionCap: event.target.value })}
-                error={!capValid}
+                onChange={(monthlyDeductionCap) => setClassify({ monthlyDeductionCap })}
+                error={capValid ? undefined : 'Sumă invalidă'}
               />
             )}
           </>
@@ -370,19 +337,24 @@ export function AssetsCard({ summary, onChanged }: DossierTabProps & { onChanged
       >
         {manual && (
           <>
-            <TextField label="Denumire" value={manual.name} onChange={(event) => setManual({ ...manual, name: event.target.value })} />
-            <TextField select label="Fel" value={manual.kind} onChange={(event) => setManual({ ...manual, kind: event.target.value as AssetKind })}>
-              <MenuItem value="FIXED_ASSET">{ASSET_KIND_LABEL.FIXED_ASSET}</MenuItem>
-              <MenuItem value="INVENTORY_OBJECT">{ASSET_KIND_LABEL.INVENTORY_OBJECT}</MenuItem>
-            </TextField>
-            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
+            <TextInput label="Denumire" value={manual.name} onChange={(name) => setManual({ ...manual, name })} />
+            <SelectField
+              label="Fel"
+              value={manual.kind}
+              onChange={(kind: AssetKind) => setManual({ ...manual, kind })}
+              options={[
+                { value: 'FIXED_ASSET', label: ASSET_KIND_LABEL.FIXED_ASSET },
+                { value: 'INVENTORY_OBJECT', label: ASSET_KIND_LABEL.INVENTORY_OBJECT },
+              ]}
+            />
+            <div className="ac-fields ac-fields--2">
               <DateField label="Data intrării" value={manual.entryDate} onChange={(iso) => setManual({ ...manual, entryDate: iso })} fullWidth />
-              <TextField label="Valoare de intrare (lei)" value={manual.entryValue} onChange={(event) => setManual({ ...manual, entryValue: event.target.value })} fullWidth />
-            </Stack>
-            <TextField label="Document (proces-verbal de aport)" value={manual.documentRef} onChange={(event) => setManual({ ...manual, documentRef: event.target.value })} />
+              <TextInput label="Valoare de intrare (lei)" value={manual.entryValue} onChange={(entryValue) => setManual({ ...manual, entryValue })} />
+            </div>
+            <TextInput label="Document (proces-verbal de aport)" value={manual.documentRef} onChange={(documentRef) => setManual({ ...manual, documentRef })} />
           </>
         )}
       </ReasonDialog>
-    </Paper>
+    </section>
   )
 }

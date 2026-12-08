@@ -1,26 +1,8 @@
-import CalculateRoundedIcon from '@mui/icons-material/CalculateRounded'
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  InputAdornment,
-  MenuItem,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
-import { fade } from '../../../panel/tokens'
+import { LuCalculator, LuRotateCcw } from 'react-icons/lu'
+
+import { Badge, Button, Card, Dialog, Field as FormField, Input, Note, Select } from '../../pfa-ui'
 import {
   adminTaxParametersService,
   type TaxParametersResponse,
@@ -46,21 +28,20 @@ interface FieldDef {
   /** Câte salarii minime face pragul — pentru explicația de sub câmp și pentru „Recalculează". */
   wages?: number
   percent?: boolean
-  helper: string
 }
 
 const AMOUNT_FIELDS: FieldDef[] = [
-  { key: 'cassMinThreshold', label: 'CASS — plafon minim', wages: 6, helper: 'Sub el, CASS se plătește la plafonul minim.' },
-  { key: 'casThreshold12', label: 'CAS — primul prag', wages: 12, helper: 'Peste el, CAS se datorează la 12 salarii.' },
-  { key: 'casThreshold24', label: 'CAS — al doilea prag', wages: 24, helper: 'Peste el, CAS se datorează la 24 de salarii.' },
-  { key: 'cassMaxBase', label: 'CASS — plafon maxim', wages: 72, helper: 'Peste el, CASS nu mai crește.' },
+  { key: 'cassMinThreshold', label: 'CASS — plafon minim', wages: 6 },
+  { key: 'casThreshold12', label: 'CAS — primul prag', wages: 12 },
+  { key: 'casThreshold24', label: 'CAS — al doilea prag', wages: 24 },
+  { key: 'cassMaxBase', label: 'CASS — plafon maxim', wages: 72 },
 ]
 
 const RATE_FIELDS: FieldDef[] = [
-  { key: 'casRate', label: 'Cota CAS', percent: true, helper: 'Contribuția la pensie.' },
-  { key: 'cassRate', label: 'Cota CASS', percent: true, helper: 'Contribuția la sănătate.' },
-  { key: 'incomeTaxRate', label: 'Impozit pe venit', percent: true, helper: 'Pe venitul net, după CAS și CASS.' },
-  { key: 'carriedLossOffsetLimit', label: 'Pierderi reportate', percent: true, helper: 'Cât din venitul anului pot acoperi.' },
+  { key: 'casRate', label: 'Cota CAS', percent: true },
+  { key: 'cassRate', label: 'Cota CASS', percent: true },
+  { key: 'incomeTaxRate', label: 'Impozit pe venit', percent: true },
+  { key: 'carriedLossOffsetLimit', label: 'Pierderi reportate', percent: true },
 ]
 
 type Draft = Record<Field, string>
@@ -217,14 +198,14 @@ export function TaxParametersPanel() {
 
   if (loading && !data) {
     return (
-      <Paper sx={{ p: 2 }}>
+      <Card>
         <SectionSkeleton rows={6} />
-      </Paper>
+      </Card>
     )
   }
 
   if (!data || !draft) {
-    return <Alert severity="error">{error ?? 'Nu am putut încărca plafoanele fiscale.'}</Alert>
+    return <Note tone="neg">{error ?? 'Nu am putut încărca plafoanele fiscale.'}</Note>
   }
 
   const wage = parse(draft.minWageReference)
@@ -238,201 +219,131 @@ export function TaxParametersPanel() {
     const multiple = f.wages && Number.isFinite(wage) && wage > 0 ? current / wage : null
 
     const hints = [
-      f.helper.replace(/\.$/, ''),
       multiple !== null && Number.isFinite(multiple) ? `= ${Math.round(multiple * 100) / 100} salarii minime` : null,
       changed && defDisplay ? `Implicit: ${defDisplay}` : null,
     ].filter(Boolean)
 
     return (
-      <TextField
-        key={f.key}
-        label={f.label}
-        value={draft[f.key]}
-        onChange={(e) => set(f.key, e.target.value)}
-        inputMode="decimal"
-        size="small"
-        fullWidth
-        disabled={saving}
-        helperText={hints.join(' · ')}
-        sx={{
-          '& .MuiOutlinedInput-root': {
-            borderRadius: `${TOKENS.radius.md}px`,
-            backgroundColor: changed ? fade(TOKENS.primary, 0.05) : TOKENS.paper,
-          },
-        }}
-        slotProps={{
-          input: { endAdornment: <InputAdornment position="end">{f.percent ? '%' : 'lei'}</InputAdornment> },
-        }}
-      />
+      <FormField key={f.key} label={f.label} hint={hints.length > 0 ? hints.join(' · ') : undefined}>
+        <div className="p-unitinput">
+          <Input
+            value={draft[f.key]}
+            onChange={(e) => set(f.key, e.target.value)}
+            inputMode="decimal"
+            disabled={saving}
+            className={changed ? 'is-changed' : undefined}
+          />
+          <span>{f.percent ? '%' : 'lei'}</span>
+        </div>
+      </FormField>
     )
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2, md: 3 },
-        borderRadius: `${TOKENS.radius.lg}px`,
-        border: `1px solid ${fade(TOKENS.ink, 0.08)}`,
-        bgcolor: TOKENS.paper,
-      }}
-    >
-      <Stack spacing={2.5}>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.5}
-          sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}
-        >
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 650, color: TOKENS.ink, lineHeight: 1.2 }}>
-              Plafoane fiscale
-            </Typography>
-            <Typography variant="body2" sx={{ color: TOKENS.textMuted, mt: 0.4, maxWidth: 640 }}>
-              Salariul minim, pragurile CAS și CASS și cotele folosite la taxele estimate, în rezumatul din dashboard și
-              în notificările de prag.
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Chip
-              size="small"
-              label={data.isOverridden ? `Modificat din admin${data.updatedAtUtc ? ` · ${new Date(data.updatedAtUtc).toLocaleDateString('ro-RO')}` : ''}` : data.current ? 'Valori implicite (ANAF)' : 'Fără plafoane'}
-              sx={{
-                fontWeight: 700,
-                color: data.isOverridden ? TOKENS.primaryStrong : TOKENS.textMuted,
-                bgcolor: data.isOverridden ? fade(TOKENS.primary, 0.1) : fade(TOKENS.ink, 0.05),
-              }}
-            />
-            <TextField
-              select
-              size="small"
-              label="An fiscal"
-              value={year ?? ''}
-              onChange={(e) => void load(Number(e.target.value))}
+    <Card
+      title="Plafoane fiscale"
+      aside={
+        <div className="p-row" style={{ gap: 8 }}>
+          <Badge tone={data.isOverridden ? 'accent' : 'neutral'}>
+            {data.isOverridden
+              ? `Modificat din admin${data.updatedAtUtc ? ` · ${new Date(data.updatedAtUtc).toLocaleDateString('ro-RO')}` : ''}`
+              : data.current
+                ? 'Valori implicite (ANAF)'
+                : 'Fără plafoane'}
+          </Badge>
+          <div style={{ minWidth: 110 }}>
+            <Select
+              value={year == null ? '' : String(year)}
+              onValueChange={(value) => void load(Number(value))}
               disabled={saving}
-              sx={{ minWidth: 120 }}
-            >
-              {data.availableYears.map((y) => (
-                <MenuItem key={y} value={y}>
-                  {y}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Stack>
-        </Stack>
-
+              options={data.availableYears.map((y) => ({ value: String(y), label: String(y) }))}
+              aria-label="An fiscal"
+            />
+          </div>
+        </div>
+      }
+    >
+      <div className="p-stack" style={{ gap: 20 }}>
         {!data.current && (
-          <Alert
-            severity="info"
-            action={
-              <Button onClick={() => void copyPreviousYear()} sx={{ textTransform: 'none', fontWeight: 700 }}>
+          <Note
+            actions={
+              <Button size="sm" variant="secondary" onClick={() => void copyPreviousYear()}>
                 Pornește de la {data.taxYear - 1}
               </Button>
             }
           >
             {data.taxYear} nu are încă plafoane. Până le salvezi, estimările pe {data.taxYear} rămân indisponibile.
-          </Alert>
+          </Note>
         )}
 
-        <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: TOKENS.ink, mb: 1.2 }}>
+        <div>
+          <div className="p-section-label" style={{ marginBottom: 10 }}>
             Salariul minim de referință
-          </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'flex-start' } }}>
-            <Box sx={{ flex: 1, maxWidth: { sm: 320 } }}>
-              {renderField({ key: 'minWageReference', label: 'Salariul minim brut', helper: 'Pe lună, cel folosit pentru plafoane.' })}
-            </Box>
-            <Button
-              variant="outlined"
-              startIcon={<CalculateRoundedIcon />}
-              onClick={recalcFromMinWage}
-              disabled={saving || !(wage > 0)}
-              sx={{ textTransform: 'none', fontWeight: 700, mt: { sm: 0.25 } }}
-            >
+          </div>
+          <div className="p-row p-row--wrap" style={{ gap: 12, alignItems: 'flex-start' }}>
+            <div style={{ flex: 1, maxWidth: 320, minWidth: 220 }}>{renderField({ key: 'minWageReference', label: 'Salariul minim brut' })}</div>
+            <Button variant="secondary" icon={LuCalculator} onClick={recalcFromMinWage} disabled={saving || !(wage > 0)} style={{ marginTop: 24 }}>
               Recalculează plafoanele din salariu
             </Button>
-          </Stack>
-        </Box>
+          </div>
+        </div>
 
-        <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: TOKENS.ink, mb: 1.2 }}>
+        <div>
+          <div className="p-section-label" style={{ marginBottom: 10 }}>
             Plafoane
-          </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-            {AMOUNT_FIELDS.map(renderField)}
-          </Box>
-        </Box>
+          </div>
+          <div className="p-fields">{AMOUNT_FIELDS.map(renderField)}</div>
+        </div>
 
-        <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: TOKENS.ink, mb: 1.2 }}>
+        <div>
+          <div className="p-section-label" style={{ marginBottom: 10 }}>
             Cote
-          </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: 2 }}>
-            {RATE_FIELDS.map(renderField)}
-          </Box>
-        </Box>
+          </div>
+          <div className="p-taxrates">{RATE_FIELDS.map(renderField)}</div>
+        </div>
 
-        {error && <Alert severity="error">{error}</Alert>}
-        {saved && <Alert severity="success">{saved}</Alert>}
+        {error && <Note tone="neg">{error}</Note>}
+        {saved && <Note tone="pos">{saved}</Note>}
 
-        <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between' }}>
+        <div className="p-row p-row--between p-row--wrap" style={{ gap: 12 }}>
           {data.isOverridden && data.defaults ? (
-            <Button
-              startIcon={<RestartAltRoundedIcon />}
-              onClick={() => setConfirm('reset')}
-              disabled={saving}
-              sx={{ textTransform: 'none', fontWeight: 700, color: TOKENS.textMuted }}
-            >
+            <Button variant="ghost" icon={LuRotateCcw} onClick={() => setConfirm('reset')} disabled={saving}>
               Revino la valorile implicite
             </Button>
           ) : (
             <span />
           )}
-          <Stack direction="row" spacing={1.5}>
+          <div className="p-row" style={{ gap: 12 }}>
             {dirty && (
-              <Button
-                onClick={() => setDraft(toDraft(data.current ?? EMPTY))}
-                disabled={saving}
-                sx={{ textTransform: 'none', fontWeight: 700 }}
-              >
+              <Button variant="ghost" onClick={() => setDraft(toDraft(data.current ?? EMPTY))} disabled={saving}>
                 Anulează
               </Button>
             )}
-            <Button
-              variant="contained"
-              onClick={() => setConfirm('save')}
-              disabled={saving || !dirty || !values}
-              startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
-              sx={{ textTransform: 'none', fontWeight: 700, boxShadow: 'none' }}
-            >
+            <Button variant="primary" onClick={() => setConfirm('save')} loading={saving} disabled={saving || !dirty || !values}>
               Salvează plafoanele
             </Button>
-          </Stack>
-        </Stack>
-      </Stack>
+          </div>
+        </div>
+      </div>
 
-      <Dialog open={confirm !== null} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>
-          {confirm === 'reset' ? `Revii la plafoanele implicite pe ${year}?` : `Salvezi plafoanele pe ${year}?`}
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>
-            Taxele estimate ale tuturor PFA-urilor se recalculează cu noile valori, iar clienții le văd în „Cât să pui
-            deoparte" în câteva minute.
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setConfirm(null)} sx={{ textTransform: 'none' }}>
-            Renunță
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => void (confirm === 'reset' ? reset() : save())}
-            sx={{ textTransform: 'none', fontWeight: 700, boxShadow: 'none' }}
-          >
-            {confirm === 'reset' ? 'Revino la implicite' : 'Salvează'}
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        width={440}
+        title={confirm === 'reset' ? `Revii la plafoanele implicite pe ${year}?` : `Salvezi plafoanele pe ${year}?`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirm(null)}>
+              Renunță
+            </Button>
+            <Button variant="primary" onClick={() => void (confirm === 'reset' ? reset() : save())}>{confirm === 'reset' ? 'Revino la implicite' : 'Salvează'}</Button>
+          </>
+        }
+      >
+        <p className="p-small p-muted" style={{ margin: 0 }}>
+          Taxele estimate ale tuturor PFA-urilor se recalculează cu noile valori.
+        </p>
       </Dialog>
-    </Paper>
+    </Card>
   )
 }

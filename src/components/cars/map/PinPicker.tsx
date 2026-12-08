@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box } from '@mui/material'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAPBOX_AVAILABLE, MAPBOX_STYLE, MAPBOX_TOKEN } from '../../../lib/mapbox'
 import { TOKENS } from '../../../constants/tokens'
 import { MapUnavailable } from './MapUnavailable'
-import { applyBrandTint, attachMapDiagnostics, createMap, mapContainerSx } from './mapRuntime'
+import { applyBrandTint, attachMapDiagnostics, createMap, MAP_CANVAS_CLASS } from './mapRuntime'
 
 /**
  * Alegerea locului de preluare prin click pe hartă.
@@ -110,16 +109,8 @@ export function PinPicker({ latitude, longitude, onChange, height = 300 }: PinPi
   }
 
   return (
-    <Box
-      sx={{
-        position: 'relative',
-        height,
-        borderRadius: `${TOKENS.radius.lg}px`,
-        overflow: 'hidden',
-        border: `1px solid ${TOKENS.border}`,
-      }}
-    >
-      <Box ref={containerRef} sx={mapContainerSx} />
-    </Box>
+    <div style={{ position: 'relative', height, borderRadius: 14, overflow: 'hidden', border: '1px solid var(--line)' }}>
+      <div ref={containerRef} className={MAP_CANVAS_CLASS} />
+    </div>
   )
 }

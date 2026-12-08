@@ -1,8 +1,6 @@
-import { Box, Stack, Typography } from '@mui/material'
 import { motion } from 'motion/react'
 
 import { useMotionTokens } from '../motion'
-import { SHELL } from '../shellTokens'
 
 /**
  * Cardul de progres din capul rail-ului: unde ești, cât ai făcut, cât mai durează pasul curent.
@@ -35,83 +33,36 @@ export function RailProgress({
   const percent = Math.round(ratio * 100)
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        borderRadius: `${SHELL.radius.card}px`,
-        backgroundColor: SHELL.text.primary,
-        color: '#FFFFFF',
-      }}
-    >
-      <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            sx={{
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              color: 'rgba(255, 255, 255, 0.55)',
-            }}
-          >
-            Înscriere
-          </Typography>
-          <Typography sx={{ ...SHELL.tabular, fontSize: 17, fontWeight: 600, mt: 0.25 }}>
+    <div className="o-railprog">
+      <div className="o-railprog__top">
+        <div style={{ minWidth: 0 }}>
+          <span className="o-railprog__eyebrow">Înscriere</span>
+          <span className="o-railprog__pos">
             Pasul {position} din {total}
-          </Typography>
-        </Box>
-
+          </span>
+        </div>
         <ProgressRing percent={percent} />
-      </Stack>
+      </div>
 
       {(stepLabel || estimate) && (
-        <Stack
-          direction="row"
-          sx={{ alignItems: 'baseline', justifyContent: 'space-between', gap: 1, mt: 1.5 }}
-        >
-          <Typography noWrap sx={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.75)', minWidth: 0 }}>
-            {stepLabel}
-          </Typography>
-          {estimate && (
-            <Typography
-              sx={{ ...SHELL.tabular, fontSize: 12, color: 'rgba(255, 255, 255, 0.55)', flexShrink: 0 }}
-            >
-              {estimate}
-            </Typography>
-          )}
-        </Stack>
+        <div className="o-railprog__meta">
+          <span className="o-railprog__label">{stepLabel}</span>
+          {estimate && <span className="o-railprog__est">{estimate}</span>}
+        </div>
       )}
 
-      <Box
+      <div
         role="progressbar"
         aria-valuenow={done}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-label={`${done} din ${total} pași finalizați`}
-        sx={{
-          mt: 1,
-          height: 3,
-          borderRadius: `${SHELL.radius.pill}px`,
-          backgroundColor: 'rgba(255, 255, 255, 0.14)',
-          overflow: 'hidden',
-        }}
+        className="o-railprog__track"
       >
         {/* scaleX, nu width — animăm doar transform. */}
-        <Box
-          component={motion.div}
-          initial={false}
-          animate={{ scaleX: ratio }}
-          transition={step}
-          sx={{
-            height: '100%',
-            width: '100%',
-            transformOrigin: 'left center',
-            borderRadius: `${SHELL.radius.pill}px`,
-            backgroundColor: SHELL.brand,
-          }}
-        />
-      </Box>
-    </Box>
+        <motion.div initial={false} animate={{ scaleX: ratio }} transition={step} className="o-railprog__fill" />
+      </div>
+    </div>
   )
 }
 
@@ -124,8 +75,8 @@ function ProgressRing({ percent }: { percent: number }) {
   const { step } = useMotionTokens()
 
   return (
-    <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <Box component="svg" viewBox={`0 0 ${size} ${size}`} sx={{ width: size, height: size }} aria-hidden>
+    <div className="o-railprog__ring" style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -139,7 +90,7 @@ function ProgressRing({ percent }: { percent: number }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={SHELL.brand}
+          stroke="var(--brand)"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -148,10 +99,8 @@ function ProgressRing({ percent }: { percent: number }) {
           transition={step}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-      </Box>
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        <Typography sx={{ ...SHELL.tabular, fontSize: 12, fontWeight: 600 }}>{percent}%</Typography>
-      </Box>
-    </Box>
+      </svg>
+      <span className="o-railprog__pct">{percent}%</span>
+    </div>
   )
 }

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -18,7 +19,10 @@ import { IconButton, type Icon } from './primitives'
 /** Portalul trebuie să stea în rădăcina `.p-root`, altfel pierde variabilele de temă. */
 function usePortalRoot(): HTMLElement | null {
   if (typeof document === 'undefined') return null
-  return (document.querySelector('.p-root') as HTMLElement | null) ?? document.body
+  // Cea mai adâncă rădăcină: site-ul e o `.p-root` deschisă, iar dashboardul își pune tema lui
+  // într-o `.p-root` din interior. Dialogul trebuie să ia tema celei interioare.
+  const roots = document.querySelectorAll<HTMLElement>('.p-root')
+  return roots.length > 0 ? roots[roots.length - 1] : document.body
 }
 
 function useEscape(active: boolean, onClose: () => void) {
@@ -44,9 +48,11 @@ interface DialogProps {
   width?: number
   /** Formular: Enter trimite. */
   onSubmit?: () => void
+  /** Numele butonului de închidere, când „Închide" singur e ambiguu pe pagină. */
+  closeLabel?: string
 }
 
-export function Dialog({ open, onClose, title, subtitle, children, footer, width, onSubmit }: DialogProps) {
+export function Dialog({ open, onClose, title, subtitle, children, footer, width, onSubmit, closeLabel = 'Închide' }: DialogProps) {
   const root = usePortalRoot()
   const titleId = useId()
   const panel = useRef<HTMLDivElement | null>(null)
@@ -55,7 +61,7 @@ export function Dialog({ open, onClose, title, subtitle, children, footer, width
   useEffect(() => {
     if (!open) return undefined
     const previous = document.activeElement as HTMLElement | null
-    const first = panel.current?.querySelector<HTMLElement>('input, select, textarea, button:not([aria-label="Închide"])')
+    const first = panel.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])')
     first?.focus({ preventScroll: true })
     return () => previous?.focus?.({ preventScroll: true })
   }, [open])
@@ -71,7 +77,7 @@ export function Dialog({ open, onClose, title, subtitle, children, footer, width
           </h2>
           {subtitle && <p className="p-dialog__sub">{subtitle}</p>}
         </div>
-        <IconButton icon={LuX} label="Închide" size="sm" onClick={onClose} />
+        <IconButton icon={LuX} label={closeLabel} size="sm" onClick={onClose} data-close="" />
       </div>
       {children && <div className="p-dialog__body">{children}</div>}
       {footer && <div className="p-dialog__foot">{footer}</div>}
@@ -101,6 +107,164 @@ export function Dialog({ open, onClose, title, subtitle, children, footer, width
         ) : (
           content
         )}
+      </div>
+    </div>,
+    root,
+  )
+}
+
+/* ── Fereastră goală ─────────────────────────────────────────────────────── */
+
+/**
+ * Fereastra modală fără antet impus: pentru dialogurile mari care își desenează singure antetul
+ * și subsolul (asistenți pe pași, formulare lungi). Pe telefon ocupă tot ecranul.
+ */
+export function Modal({
+  open,
+  onClose,
+  label,
+  children,
+  width = 900,
+  className,
+  dismissible = true,
+}: {
+  open: boolean
+  onClose: () => void
+  label: string
+  children: ReactNode
+  width?: number
+  className?: string
+  /** Fals cât timp o operație nu trebuie întreruptă (plată în curs). */
+  dismissible?: boolean
+}) {
+  const root = usePortalRoot()
+  const panel = useRef<HTMLDivElement | null>(null)
+  const close = useCallback(() => {
+    if (dismissible) onClose()
+  }, [dismissible, onClose])
+  useEscape(open, close)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const previous = document.activeElement as HTMLElement | null
+    panel.current?.focus({ preventScroll: true })
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflow
+      previous?.focus?.({ preventScroll: true })
+    }
+  }, [open])
+
+  if (!open || !root) return null
+  return createPortal(
+    <div className="p-overlay p-modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+      <div ref={panel} tabIndex={-1} className={cx('p-modal', className)} role="dialog" aria-modal="true" aria-label={label} style={{ '--w': `${width}px` } as CSSProperties}>
+        {children}
+      </div>
+    </div>,
+    root,
+  )
+}
+
+/* ── Ecran întreg (galerii) ──────────────────────────────────────────────── */
+
+export function FullScreen({
+  open,
+  onClose,
+  label,
+  children,
+  onKeyDown,
+  className,
+}: {
+  open: boolean
+  onClose: () => void
+  label: string
+  children: ReactNode
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void
+  className?: string
+}) {
+  const root = usePortalRoot()
+  const panel = useRef<HTMLDivElement | null>(null)
+  useEscape(open, onClose)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const previous = document.activeElement as HTMLElement | null
+    panel.current?.focus({ preventScroll: true })
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflow
+      previous?.focus?.({ preventScroll: true })
+    }
+  }, [open])
+
+  if (!open || !root) return null
+  return createPortal(
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className={['p-fullscreen', className].filter(Boolean).join(' ')} onKeyDown={onKeyDown}>
+      {children}
+    </div>,
+    root,
+  )
+}
+
+/* ── Panou lateral ───────────────────────────────────────────────────────── */
+
+interface SheetProps {
+  open: boolean
+  onClose: () => void
+  /** Titlul din antet. Fără el, antetul e al paginii (ex. meniul site-ului, cu logo). */
+  title?: ReactNode
+  /** Antet propriu, în locul titlului (logo + buton de închidere). */
+  head?: ReactNode
+  children: ReactNode
+  footer?: ReactNode
+  side?: 'right' | 'left' | 'bottom'
+  width?: number
+  label?: string
+  className?: string
+}
+
+export function Sheet({ open, onClose, title, head, children, footer, side = 'right', width, label, className }: SheetProps) {
+  const root = usePortalRoot()
+  const panel = useRef<HTMLDivElement | null>(null)
+  useEscape(open, onClose)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const previous = document.activeElement as HTMLElement | null
+    const { overflow } = document.body.style
+    document.body.style.overflow = 'hidden'
+    panel.current?.focus({ preventScroll: true })
+    return () => {
+      document.body.style.overflow = overflow
+      previous?.focus?.({ preventScroll: true })
+    }
+  }, [open])
+
+  if (!open || !root) return null
+  return createPortal(
+    <div className="p-sheet-overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div
+        ref={panel}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label ?? (typeof title === 'string' ? title : undefined)}
+        className={cx('p-sheet', side !== 'right' && `p-sheet--${side}`, className)}
+        style={{ '--w': width ? `${width}px` : undefined, outline: 'none' } as CSSProperties}
+      >
+        {head ?? (
+          title !== undefined && (
+            <div className="p-sheet__head">
+              <div className="p-sheet__title">{title}</div>
+              <IconButton icon={LuX} label="Închide" size="sm" onClick={onClose} />
+            </div>
+          )
+        )}
+        <div className="p-sheet__body">{children}</div>
+        {footer && <div className="p-sheet__foot">{footer}</div>}
       </div>
     </div>,
     root,

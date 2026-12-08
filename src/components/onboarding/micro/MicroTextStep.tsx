@@ -1,22 +1,10 @@
-import VisibilityOffRoundedIcon from '@mui/icons-material/VisibilityOffRounded'
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
-import {
-  Box,
-  Chip,
-  IconButton,
-  InputAdornment,
-  LinearProgress,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { LuEye, LuEyeOff } from 'react-icons/lu'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 
 import { useAutosave } from '../../../hooks/useAutosave'
 import { usePublishAutosave } from '../autosaveStore'
 import type { FieldDef, MicroStepContext, MicroStepDef } from '../microStepTypes'
-import { TOKENS, inputSx } from '../onboardingTheme'
+import { Badge, Field, IconButton, Input, Select } from '../../dashboard/pfa-ui'
 import { useMicroSteps } from '../useMicroSteps'
 import { passwordStrength } from './passwordStrength'
 
@@ -108,7 +96,7 @@ export function MicroTextStep({ def, context }: { def: MicroStepDef; context: Mi
   ): string | undefined => (typeof value === 'function' ? value(context) : value)
 
   return (
-    <Stack spacing={2}>
+    <div className="o-stack o-full" style={{ gap: 16 }}>
       {fields.map((field) => {
         const value = values[field.key]
         const error = touched[field.key] ? (field.validate?.(value) ?? null) : null
@@ -118,96 +106,83 @@ export function MicroTextStep({ def, context }: { def: MicroStepDef; context: Mi
         // Câmp venit din fișa clientului: se vede, nu se scrie. Serverul îl re-hidratează la
         // salvare, deci blocarea de aici e comoditate, nu control de acces.
         const lockRule = field.lockedWhenPrefilled
-        const lockedByRule =
-          typeof lockRule === 'function' ? lockRule(context) : lockRule === true
+        const lockedByRule = typeof lockRule === 'function' ? lockRule(context) : lockRule === true
         const locked = lockedByRule && value !== ''
 
+        const id = `${def.id}-${field.key}`
+        const blur = () => {
+          setTouched((prev) => ({ ...prev, [field.key]: true }))
+          void save.flush()
+        }
+
         return (
-          <Box key={field.key}>
-            <TextField
-              select={field.options !== undefined}
-              type={field.options ? undefined : isPassword && show ? 'text' : (field.type ?? 'text')}
+          <div key={field.key}>
+            <Field
               label={field.optional ? `${field.label} (opțional)` : field.label}
-              placeholder={resolve(field.placeholder)}
-              helperText={error ?? resolve(field.helper)}
-              error={error !== null}
-              value={value}
-              disabled={locked}
-              onChange={(event) => set(field, event.target.value)}
-              onBlur={() => {
-                setTouched((prev) => ({ ...prev, [field.key]: true }))
-                void save.flush()
-              }}
-              autoComplete={isPassword ? 'new-password' : undefined}
-              sx={inputSx}
-              fullWidth
-              slotProps={
-                locked
-                  ? { input: { readOnly: true } }
-                  : isPassword
-                  ? {
-                      input: {
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <IconButton
-                              size="small"
-                              aria-label={show ? 'Ascunde parola' : 'Arată parola'}
-                              onClick={() =>
-                                setRevealed((prev) => ({ ...prev, [field.key]: !prev[field.key] }))
-                              }
-                            >
-                              {show ? (
-                                <VisibilityOffRoundedIcon fontSize="small" />
-                              ) : (
-                                <VisibilityRoundedIcon fontSize="small" />
-                              )}
-                            </IconButton>
-                          </InputAdornment>
-                        ),
-                      },
-                    }
-                  : undefined
-              }
+              htmlFor={id}
+              error={error ?? undefined}
+              hint={error ? undefined : resolve(field.helper)}
             >
-              {field.options?.map((option) => (
-                <MenuItem key={option.value} value={option.value} disabled={option.disabled}>
-                  {/*
-                    O variantă indisponibilă rămâne în listă, gri, cu eticheta ei. Motivul e
-                    scris sub ea, nu într-un tooltip: un `MenuItem` dezactivat are
-                    `pointer-events: none`, deci hover-ul n-ar ajunge niciodată la el.
-                  */}
-                  <Stack spacing={0.25} sx={{ width: '100%' }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <Box
-                        component="span"
-                        sx={{ color: option.disabled ? TOKENS.textSubtle : 'inherit' }}
-                      >
-                        {option.title}
-                      </Box>
-                      {option.badge && <Chip label={option.badge} size="small" />}
-                    </Stack>
-                    {option.disabled && option.disabledReason && (
-                      <Typography
-                        sx={{
-                          fontSize: '0.75rem',
-                          color: TOKENS.textMuted,
-                          whiteSpace: 'normal',
-                          maxWidth: 320,
-                        }}
-                      >
-                        {option.disabledReason}
-                      </Typography>
-                    )}
-                  </Stack>
-                </MenuItem>
-              ))}
-            </TextField>
+              {field.options ? (
+                <div onBlur={blur}>
+                  <Select
+                    id={id}
+                    value={value}
+                    disabled={locked}
+                    placeholder={resolve(field.placeholder)}
+                    aria-invalid={error !== null}
+                    onValueChange={(next) => set(field, next)}
+                    options={field.options.map((option) => ({
+                      value: option.value,
+                      disabled: option.disabled,
+                      text: option.title,
+                      // O variantă indisponibilă rămâne în listă, gri, cu eticheta ei. Motivul e
+                      // scris sub ea, nu într-un tooltip: hover-ul nu ajunge la o opțiune dezactivată.
+                      label: (
+                        <span className={`o-opt${option.disabled ? ' is-off' : ''}`}>
+                          <span className="o-opt__row">
+                            <span className="o-opt__title">{option.title}</span>
+                            {option.badge && <Badge>{option.badge}</Badge>}
+                          </span>
+                          {option.disabled && option.disabledReason && <span className="o-opt__reason">{option.disabledReason}</span>}
+                        </span>
+                      ),
+                    }))}
+                  />
+                </div>
+              ) : (
+                <div className={isPassword && !locked ? 'o-inputwrap' : undefined}>
+                  <Input
+                    id={id}
+                    type={isPassword && show ? 'text' : (field.type ?? 'text')}
+                    placeholder={resolve(field.placeholder)}
+                    value={value}
+                    disabled={locked}
+                    readOnly={locked}
+                    aria-invalid={error !== null || undefined}
+                    onChange={(event) => set(field, event.target.value)}
+                    onBlur={blur}
+                    autoComplete={isPassword ? 'new-password' : undefined}
+                  />
+                  {isPassword && !locked && (
+                    <span className="o-inputwrap__end">
+                      <IconButton
+                        size="sm"
+                        icon={show ? LuEyeOff : LuEye}
+                        label={show ? 'Ascunde parola' : 'Arată parola'}
+                        onClick={() => setRevealed((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
+                      />
+                    </span>
+                  )}
+                </div>
+              )}
+            </Field>
 
             {field.strengthMeter && value !== '' && <StrengthMeter value={value} />}
-          </Box>
+          </div>
         )
       })}
-    </Stack>
+    </div>
   )
 }
 
@@ -216,19 +191,11 @@ function StrengthMeter({ value }: { value: string }) {
   const { score, label, color } = passwordStrength(value)
 
   return (
-    <Stack spacing={0.5} sx={{ mt: 1 }}>
-      <LinearProgress
-        variant="determinate"
-        value={score}
-        aria-label="Puterea parolei"
-        sx={{
-          height: 4,
-          borderRadius: 2,
-          backgroundColor: TOKENS.border,
-          '& .MuiLinearProgress-bar': { backgroundColor: color },
-        }}
-      />
-      <Typography sx={{ fontSize: '0.75rem', color: TOKENS.textMuted }}>{label}</Typography>
-    </Stack>
+    <div className="o-strength">
+      <div className="o-strength__track" role="progressbar" aria-label="Puterea parolei" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100}>
+        <div className="o-strength__fill" style={{ width: `${score}%`, background: color }} />
+      </div>
+      <span className="o-strength__label">{label}</span>
+    </div>
   )
 }

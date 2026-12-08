@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Paper, Stack, Step, StepLabel, Stepper, Typography } from '@mui/material'
+import { LuCheck } from 'react-icons/lu'
+
+import { Button, Note } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { CashRegisterState, CashRegisterStatus, PfaAccountingSummary } from '../../api/types'
@@ -75,45 +77,49 @@ export function CashSection({ summary, cash, onChanged }: { summary: PfaAccounti
     onChanged()
   }
 
+  const active = stepOf(cash.status)
+
   return (
-    <Paper sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Typography variant="h2">Numerar și casa de marcat</Typography>
+    <section className="ac-card">
+      <div className="ac-stack">
+        <div className="ac-row ac-row--between">
+          <h2 className="ac-title">Numerar și casa de marcat</h2>
           <AccountingBadge descriptor={CASH_REGISTER_STATUS[cash.status]} />
-        </Stack>
+        </div>
 
-        <Stepper activeStep={stepOf(cash.status)} alternativeLabel>
-          {STEPS.map((step, index) => (
-            <Step key={step.status} completed={index < stepOf(cash.status) || (cash.status === 'ACTIVE' && step.status === 'ACTIVE')}>
-              <StepLabel>{step.label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
+        <ol className="ac-steps">
+          {STEPS.map((step, index) => {
+            const done = index < active || (cash.status === 'ACTIVE' && step.status === 'ACTIVE')
+            return (
+              <li key={step.status} className={done ? 'is-done' : index === active ? 'is-active' : undefined}>
+                <span className="ac-steps__dot">{done ? <LuCheck aria-hidden /> : index + 1}</span>
+                {step.label}
+              </li>
+            )
+          })}
+        </ol>
 
-        {cash.status === 'PENDING' && (
-          <Alert severity="info">Clientul a cerut numerar în onboarding.</Alert>
-        )}
+        {cash.status === 'PENDING' && <Note tone="accent">Clientul a cerut numerar în onboarding.</Note>}
 
-        <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
+        <div className="ac-facts">
           <Fact label="Cerut de client">{cash.cashRequested ? 'Da' : 'Nu'}</Fact>
           <Fact label="Data activării">{formatDate(cash.activationDate)}</Fact>
           <Fact label="Verificat de">{cash.verifiedBy?.name ?? '—'}</Fact>
           <Fact label="Dovada de fiscalizare">{cash.evidenceFile?.fileName ?? '—'}</Fact>
-        </Stack>
+        </div>
 
-        <Alert severity="warning">Activează cash în conturile Fleet doar după verificare.</Alert>
+        <Note tone="warn">Activează cash în conturile Fleet doar după verificare.</Note>
 
         {available.length > 0 && (
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+          <div className="ac-row">
             {available.map((item, index) => (
-              <Button key={item.to} variant={index === 0 ? 'contained' : 'outlined'} onClick={() => setTransition(item)}>
+              <Button key={item.to} variant={index === 0 ? 'primary' : 'secondary'} onClick={() => setTransition(item)}>
                 {item.title}
               </Button>
             ))}
-          </Stack>
+          </div>
         )}
-      </Stack>
+      </div>
 
       <ReasonDialog
         open={transition !== null}
@@ -126,14 +132,12 @@ export function CashSection({ summary, cash, onChanged }: { summary: PfaAccounti
         onSubmit={submit}
       >
         {needsEvidence && (
-          <Box>
-            <Button variant="outlined" component="label">
-              {evidence ? evidence.name : 'Încarcă dovada de fiscalizare (obligatoriu)'}
-              <input hidden type="file" accept="application/pdf,.pdf,image/*" onChange={(event) => setEvidence(event.target.files?.[0] ?? null)} />
-            </Button>
-          </Box>
+          <label className="p-btn p-btn--secondary ac-filebtn">
+            {evidence ? evidence.name : 'Încarcă dovada de fiscalizare (obligatoriu)'}
+            <input type="file" accept="application/pdf,.pdf,image/*" onChange={(event) => setEvidence(event.target.files?.[0] ?? null)} />
+          </label>
         )}
       </ReasonDialog>
-    </Paper>
+    </section>
   )
 }

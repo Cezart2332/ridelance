@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Box, GlobalStyles } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { DEFAULT_CENTER, MAPBOX_AVAILABLE, MAPBOX_STYLE, MAPBOX_TOKEN } from '../../../lib/mapbox'
-import { TOKENS } from '../../../constants/tokens'
 import type { EldriveStation } from '../../../data/eldrive'
 import { MapUnavailable } from '../../cars/map/MapUnavailable'
-import { applyBrandTint, attachMapDiagnostics, createMap, mapContainerSx } from '../../cars/map/mapRuntime'
+import { applyBrandTint, attachMapDiagnostics, createMap, MAP_CANVAS_CLASS } from '../../cars/map/mapRuntime'
 import { EldriveStationCard } from './EldriveStationCard'
-import { DAY_PRICE, NIGHT_PRICE, NONSTOP_COLOR, NONSTOP_PRICE, stationRateLabel } from './stationRates'
+import { DAY_PRICE, NIGHT_PRICE, NONSTOP_PRICE, stationRateLabel } from './stationRates'
 
 /**
  * Harta stațiilor Eldrive: pinuri pe stilul nostru de hartă, un card la pinul ales.
@@ -197,71 +194,10 @@ export function EldriveStationsMap({ stations, activeId, onSelect }: EldriveStat
   if (failure) return <MapUnavailable hint={failure} />
 
   return (
-    <Box sx={{ position: 'absolute', inset: 0 }}>
-      <GlobalStyles
-        styles={{
-          '.eldrive-marker': { padding: 0, border: 0, background: 'none', cursor: 'pointer', font: 'inherit' },
-          '.eldrive-marker__pill': {
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '5px 10px 5px 5px',
-            border: `1px solid ${TOKENS.border}`,
-            borderRadius: 999,
-            background: '#FFFFFF',
-            color: TOKENS.ink,
-            font: '700 0.76rem/1 inherit',
-            cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(0,0,0,0.35)',
-            transition: 'transform 140ms ease, box-shadow 140ms ease',
-            whiteSpace: 'nowrap',
-          },
-          '.eldrive-compact .eldrive-marker__label': { display: 'none' },
-          '.eldrive-compact .eldrive-marker__pill': { padding: 4 },
-          '.eldrive-compact .eldrive-marker.is-active .eldrive-marker__label': { display: 'inline' },
-          '.eldrive-compact .eldrive-marker.is-active .eldrive-marker__pill': { padding: '5px 10px 5px 5px' },
-          '.eldrive-marker:hover .eldrive-marker__pill': { transform: 'translateY(-2px)' },
-          '.eldrive-marker:hover, .eldrive-marker.is-active': { zIndex: 4 },
-          '.eldrive-marker.is-active .eldrive-marker__pill': {
-            background: TOKENS.primary,
-            borderColor: TOKENS.primaryStrong,
-            transform: 'translateY(-2px) scale(1.05)',
-            boxShadow: '0 8px 22px rgba(0,0,0,0.45)',
-          },
-          '.eldrive-marker__bolt': {
-            display: 'grid',
-            placeItems: 'center',
-            width: 20,
-            height: 20,
-            borderRadius: '50%',
-            fontSize: '0.7rem',
-            background: alpha(TOKENS.primary, 0.18),
-            color: TOKENS.primaryStrong,
-          },
-          // Verdele marchează doar tariful non-stop, ca în listă.
-          '.eldrive-marker__bolt.is-nonstop': { background: alpha(NONSTOP_COLOR, 0.2), color: NONSTOP_COLOR },
-          '.eldrive-marker.is-active .eldrive-marker__bolt': { background: 'rgba(255,255,255,0.7)' },
-          '.eldrive-popup .mapboxgl-popup-content': {
-            padding: 0,
-            borderRadius: `${TOKENS.radius.lg}px`,
-            overflow: 'hidden',
-            boxShadow: '0 12px 34px rgba(16,24,40,0.22)',
-            font: 'inherit',
-          },
-          '.eldrive-popup .mapboxgl-popup-close-button': {
-            width: 26,
-            height: 26,
-            top: 8,
-            right: 8,
-            borderRadius: '50%',
-            color: TOKENS.textMuted,
-            font: '700 1rem/1 inherit',
-          },
-          '.eldrive-popup .mapboxgl-popup-tip': { borderTopColor: TOKENS.paper, borderBottomColor: TOKENS.paper },
-        }}
-      />
-      <Box ref={containerRef} sx={mapContainerSx} />
+    <div style={{ position: 'absolute', inset: 0 }}>
+      {/* Pinurile sunt noduri DOM create de Mapbox; stilul lor e în `pfa.css`, sub `.eldrive-*`. */}
+      <div ref={containerRef} className={MAP_CANVAS_CLASS} />
       {active && createPortal(<EldriveStationCard station={active} />, popupHost)}
-    </Box>
+    </div>
   )
 }

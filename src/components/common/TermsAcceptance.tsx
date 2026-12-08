@@ -1,6 +1,4 @@
-import { Checkbox, FormControlLabel, Link, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { TOKENS } from '../../constants/tokens'
+import { cx } from '../dashboard/pfa-ui'
 
 interface TermsAcceptanceProps {
   checked: boolean
@@ -15,91 +13,35 @@ interface TermsAcceptanceProps {
   tone?: 'light' | 'dark'
 }
 
-const TONES = {
-  light: { text: TOKENS.textMuted, box: alpha(TOKENS.ink, 0.28), link: TOKENS.primaryStrong },
-  dark: { text: 'rgba(238, 242, 247, 0.62)', box: 'rgba(238, 242, 247, 0.35)', link: TOKENS.primary },
-}
+const stop = (event: React.MouseEvent) => event.stopPropagation()
 
-export function TermsAcceptance({
-  checked,
-  onChange,
-  disabled = false,
-  withPrivacy = false,
-  tone = 'light',
-}: TermsAcceptanceProps) {
-  const colors = TONES[tone]
-  const linkSx = {
-    color: colors.link,
-    fontWeight: 700,
-    textDecorationColor: alpha(colors.link, 0.35),
-    '&:hover': { textDecorationColor: colors.link },
-  }
-
+export function TermsAcceptance({ checked, onChange, disabled = false, withPrivacy = false, tone = 'light' }: TermsAcceptanceProps) {
   return (
-    <FormControlLabel
-      sx={{
-        alignItems: 'flex-start',
-        m: 0,
-        gap: 1,
-        '& .MuiFormControlLabel-label': {
-          pt: 0.35,
-        },
-      }}
-      control={
-        <Checkbox
-          checked={checked}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.checked)}
-          sx={{
-            color: colors.box,
-            p: 0.25,
-            '&.Mui-checked': { color: TOKENS.primary },
-          }}
-        />
-      }
-      label={
-        <Typography sx={{ color: colors.text, fontSize: '0.86rem', lineHeight: 1.55 }}>
-          {withPrivacy ? (
-            <>
-              Sunt de acord cu{' '}
-              <Link
-                href="/termeni-si-conditii"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(event) => event.stopPropagation()}
-                sx={linkSx}
-              >
-                Termenii
-              </Link>{' '}
-              și{' '}
-              <Link
-                href="/privacy-policy"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(event) => event.stopPropagation()}
-                sx={linkSx}
-              >
-                Politica de confidențialitate
-              </Link>
-              .
-            </>
-          ) : (
-            <>
-              Am citit si accept{' '}
-              <Link
-                href="/termeni-si-conditii"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(event) => event.stopPropagation()}
-                sx={linkSx}
-              >
-                Termenii si Conditiile RIDElance
-              </Link>
-              .
-            </>
-          )}
-        </Typography>
-      }
-    />
+    <label className={cx('p-terms', tone === 'dark' && 'p-terms--dark')}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <span>
+        {withPrivacy ? (
+          <>
+            Sunt de acord cu{' '}
+            <a href="/termeni-si-conditii" target="_blank" rel="noopener noreferrer" onClick={stop}>
+              Termenii
+            </a>{' '}
+            și{' '}
+            <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={stop}>
+              Politica de confidențialitate
+            </a>
+            .
+          </>
+        ) : (
+          <>
+            Am citit si accept{' '}
+            <a href="/termeni-si-conditii" target="_blank" rel="noopener noreferrer" onClick={stop}>
+              Termenii si Conditiile RIDElance
+            </a>
+            .
+          </>
+        )}
+      </span>
+    </label>
   )
 }

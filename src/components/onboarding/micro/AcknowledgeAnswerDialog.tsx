@@ -1,7 +1,4 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-
-import { TOKENS } from '../onboardingTheme'
+import { Button, Dialog } from '../../dashboard/pfa-ui'
 
 interface AcknowledgeAnswerDialogProps {
   open: boolean
@@ -16,19 +13,18 @@ interface AcknowledgeAnswerDialogProps {
  */
 export function AcknowledgeAnswerDialog({ open, title, message, onAcknowledge }: AcknowledgeAnswerDialogProps) {
   return (
-    <Dialog open={open} maxWidth="xs" fullWidth aria-labelledby="acknowledge-answer-title">
-      <DialogTitle id="acknowledge-answer-title" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 700 }}>
-        <InfoOutlinedIcon sx={{ color: TOKENS.primary }} />
-        {title}
-      </DialogTitle>
-      <DialogContent>
-        <Typography sx={{ color: TOKENS.textMuted, lineHeight: 1.6 }}>{message}</Typography>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button variant="contained" onClick={onAcknowledge} autoFocus>
+    <Dialog
+      open={open}
+      onClose={onAcknowledge}
+      title={title}
+      width={440}
+      footer={
+        <Button variant="primary" onClick={onAcknowledge} autoFocus>
           Am înțeles
         </Button>
-      </DialogActions>
+      }
+    >
+      <p className="o-dialogtext">{message}</p>
     </Dialog>
   )
 }

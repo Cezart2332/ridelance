@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Box, Button, Chip, CircularProgress, InputAdornment, Skeleton, Stack, TextField, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import HistoryEduRoundedIcon from '@mui/icons-material/HistoryEduRounded'
+import { LuHistory } from 'react-icons/lu'
+
+import { Badge, Button, Field, Input, Note, Skeleton } from '../../components/dashboard/pfa-ui'
+import '../accounting/ui/accounting.css'
 
 import { priorPeriodService, type PriorPeriod, type StaffMode } from '../../services/estimatedTaxes.service'
 import { announceFiscalProfileChanged, currentTaxYear } from '../../services/fiscalProfile.service'
 import { ROMANIAN_MONTHS } from '../../utils/monthLabels'
 import { getErrorMessage } from '../../utils/errorHandler'
 import { formatLei } from './texts'
-import { cardShellSx } from '../cardShell'
 
 type Draft = Record<number, { income: string; expenses: string }>
 
@@ -102,140 +102,105 @@ export function PriorPeriodPanel({ mode, pfaId }: { mode: StaffMode; pfaId: stri
   }
 
   return (
-    <Box
-      component="section"
-      aria-labelledby="prior-period-title"
-      data-testid="prior-period-panel"
-      sx={(theme) => ({ bgcolor: 'background.paper', ...cardShellSx(theme), p: { xs: 2, sm: 3 }, minWidth: 0 })}
-    >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-        <Box
-          aria-hidden
-          sx={(theme) => ({
-            width: 32,
-            height: 32,
-            borderRadius: 1,
-            display: 'grid',
-            placeItems: 'center',
-            bgcolor: alpha(theme.palette.primary.main, 0.1),
-            color: 'primary.main',
-          })}
-        >
-          <HistoryEduRoundedIcon sx={{ fontSize: 18 }} />
-        </Box>
-        <Typography id="prior-period-title" variant="h6" component="h2" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>
-          Perioada dinainte de RIDElance · {taxYear}
-        </Typography>
+    <section className="ac-fp" aria-labelledby="prior-period-title" data-testid="prior-period-panel">
+      <div className="ac-fp__title">
+        <span className="ac-fp__icon" aria-hidden>
+          <LuHistory />
+        </span>
+        <h2 id="prior-period-title">Perioada dinainte de RIDElance · {taxYear}</h2>
         {period && period.months.length > 0 && (
-          <Chip
-            size="small"
-            variant="outlined"
-            color={filled === period.months.length ? 'success' : 'warning'}
-            label={`${filled} din ${period.months.length} luni completate`}
-            sx={{ fontWeight: 700 }}
-          />
+          <Badge tone={filled === period.months.length ? 'pos' : 'warn'}>{`${filled} din ${period.months.length} luni completate`}</Badge>
         )}
-      </Stack>
+      </div>
 
       {!period && !error && (
-        <Box sx={{ mt: 1.5 }}>
-          <Skeleton variant="text" />
-          <Skeleton variant="rounded" height={120} sx={{ mt: 1 }} />
-        </Box>
+        <div className="ac-stack ac-stack--sm" style={{ marginTop: 12 }}>
+          <Skeleton h={16} />
+          <Skeleton h={120} r={8} />
+        </div>
       )}
 
       {error && (
-        <Alert severity="error" sx={{ mt: 1.5 }}>
-          {error}
-        </Alert>
+        <div style={{ marginTop: 12 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
 
       {period && period.months.length === 0 && (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+        <p className="ac-text ac-muted" style={{ marginTop: 8 }}>
           Clientul e în RIDElance din tot anul fiscal {taxYear}: nu e nimic de completat.
-        </Typography>
+        </p>
       )}
 
       {period && period.months.length > 0 && (
         <>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+          <p className="ac-text ac-muted" style={{ marginTop: 8 }}>
             {period.joinedOn ? `În RIDElance din ${formatDate(period.joinedOn)}. ` : ''}Lunile fără activitate se trec cu 0.
-          </Typography>
+          </p>
 
-          <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 2, display: 'grid', gap: 1 }}>
+          <ul className="ac-months">
             {period.months.map((m) => {
               const row = draft[m.month] ?? { income: '', expenses: '' }
               const incomeInvalid = parseAmount(row.income) === 'invalid'
               const expensesInvalid = parseAmount(row.expenses) === 'invalid'
+              const monthName = ROMANIAN_MONTHS[m.month - 1]
               return (
-                <Box
-                  component="li"
-                  key={m.month}
-                  sx={(theme) => ({
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '160px 1fr 1fr' },
-                    gap: 1,
-                    alignItems: 'center',
-                    p: 1.25,
-                    borderRadius: 1,
-                    border: `1px solid ${theme.palette.divider}`,
-                  })}
-                >
-                  <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {ROMANIAN_MONTHS[m.month - 1]}
-                    </Typography>
-                    {m.joinMonth && (
-                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                        Luna intrării în RIDElance
-                      </Typography>
-                    )}
+                <li key={m.month} className="ac-month">
+                  <div style={{ minWidth: 0 }}>
+                    <span className="ac-name" style={{ fontSize: 13.5 }}>
+                      {monthName}
+                    </span>
+                    {m.joinMonth && <span className="ac-caption">Luna intrării în RIDElance</span>}
                     {(m.platformIncome > 0 || m.platformExpenses > 0) && (
-                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                      <span className="ac-caption">
                         În RIDElance: {formatLei(m.platformIncome)} venit
                         {m.platformExpenses > 0 ? ` · ${formatLei(m.platformExpenses)} cheltuieli` : ''}
-                      </Typography>
+                      </span>
                     )}
-                  </Box>
-                  <TextField
-                    size="small"
-                    label="Venit brut"
-                    value={row.income}
-                    onChange={(e) => setField(m.month, 'income', e.target.value)}
-                    error={incomeInvalid}
-                    slotProps={{
-                      htmlInput: { inputMode: 'decimal', 'aria-label': `Venit brut ${ROMANIAN_MONTHS[m.month - 1]}` },
-                      input: { endAdornment: <InputAdornment position="end">lei</InputAdornment> },
-                    }}
-                  />
-                  <TextField
-                    size="small"
-                    label="Cheltuieli"
-                    value={row.expenses}
-                    onChange={(e) => setField(m.month, 'expenses', e.target.value)}
-                    error={expensesInvalid}
-                    slotProps={{
-                      htmlInput: { inputMode: 'decimal', 'aria-label': `Cheltuieli deductibile ${ROMANIAN_MONTHS[m.month - 1]}` },
-                      input: { endAdornment: <InputAdornment position="end">lei</InputAdornment> },
-                    }}
-                  />
-                </Box>
+                  </div>
+                  <Field label="Venit brut" htmlFor={`prior-inc-${m.month}`}>
+                    <div className="ac-suffix">
+                      <Input
+                        id={`prior-inc-${m.month}`}
+                        inputMode="decimal"
+                        aria-label={`Venit brut ${monthName}`}
+                        aria-invalid={incomeInvalid || undefined}
+                        value={row.income}
+                        onChange={(e) => setField(m.month, 'income', e.target.value)}
+                      />
+                      <span>lei</span>
+                    </div>
+                  </Field>
+                  <Field label="Cheltuieli" htmlFor={`prior-exp-${m.month}`}>
+                    <div className="ac-suffix">
+                      <Input
+                        id={`prior-exp-${m.month}`}
+                        inputMode="decimal"
+                        aria-label={`Cheltuieli deductibile ${monthName}`}
+                        aria-invalid={expensesInvalid || undefined}
+                        value={row.expenses}
+                        onChange={(e) => setField(m.month, 'expenses', e.target.value)}
+                      />
+                      <span>lei</span>
+                    </div>
+                  </Field>
+                </li>
               )
             })}
-          </Box>
+          </ul>
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 2, alignItems: { sm: 'center' } }}>
-            <Button variant="contained" onClick={() => void save()} disabled={busy || changes.length === 0 || invalid}>
-              {busy ? <CircularProgress size={20} color="inherit" /> : 'Salvează și recalculează'}
+          <div className="ac-row ac-row--lg" style={{ marginTop: 16 }}>
+            <Button variant="primary" loading={busy} onClick={() => void save()} disabled={changes.length === 0 || invalid}>
+              Salvează și recalculează
             </Button>
             {saved && (
-              <Typography variant="body2" role="status" sx={{ color: 'success.main', fontWeight: 600 }}>
+              <span role="status" className="ac-pos" style={{ fontSize: 13.5, fontWeight: 600 }}>
                 Salvat. Taxele estimate se recalculează.
-              </Typography>
+              </span>
             )}
-          </Stack>
+          </div>
         </>
       )}
-    </Box>
+    </section>
   )
 }

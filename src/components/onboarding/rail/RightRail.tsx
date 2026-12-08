@@ -1,7 +1,4 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded'
-import { Box, ButtonBase, Skeleton, Stack, Typography } from '@mui/material'
+import { LuCheck, LuHourglass, LuX } from 'react-icons/lu'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 
@@ -9,7 +6,7 @@ import type { OnboardingChecklistItem } from '../../../services/onboarding.servi
 import { AutosaveIndicator } from '../AutosaveIndicator'
 import { useAutosaveSnapshot } from '../autosaveStore'
 import { useMotionTokens } from '../motion'
-import { SHELL } from '../shellTokens'
+import { Skeleton } from '../../dashboard/pfa-ui'
 import type { StepView } from '../stepModel'
 import { useMicroSteps } from '../useMicroSteps'
 
@@ -40,26 +37,13 @@ interface RailItem {
   goTo?: () => void
 }
 
-const ITEM_STATE: Record<ItemState, { label: string | null; icon: ReactNode | null; color: string }> =
-  {
-    done: {
-      label: null,
-      icon: <CheckRoundedIcon sx={{ fontSize: 13 }} />,
-      color: SHELL.pos,
-    },
-    current: { label: 'Acum', icon: null, color: SHELL.brand },
-    todo: { label: null, icon: null, color: SHELL.text.tertiary },
-    verifying: {
-      label: 'În verificare',
-      icon: <HourglassTopRoundedIcon sx={{ fontSize: 12 }} />,
-      color: SHELL.warn,
-    },
-    rejected: {
-      label: 'Respins',
-      icon: <CloseRoundedIcon sx={{ fontSize: 13 }} />,
-      color: SHELL.neg,
-    },
-  }
+const ITEM_STATE: Record<ItemState, { label: string | null; icon: ReactNode | null }> = {
+  done: { label: null, icon: <LuCheck aria-hidden /> },
+  current: { label: 'Acum', icon: null },
+  todo: { label: null, icon: null },
+  verifying: { label: 'În verificare', icon: <LuHourglass aria-hidden /> },
+  rejected: { label: 'Respins', icon: <LuX aria-hidden /> },
+}
 
 /** Verdictul serverului pentru un document, dacă pasul are checklist. */
 const SERVER_STATE: Record<OnboardingChecklistItem['state'], ItemState> = {
@@ -70,19 +54,7 @@ const SERVER_STATE: Record<OnboardingChecklistItem['state'], ItemState> = {
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return (
-    <Box
-      sx={{
-        p: 2,
-        borderRadius: `${SHELL.radius.card}px`,
-        border: `1px solid ${SHELL.border.subtle}`,
-        backgroundColor: SHELL.bg.surface,
-        boxShadow: SHELL.shadow.card,
-      }}
-    >
-      {children}
-    </Box>
-  )
+  return <div className="o-rcard">{children}</div>
 }
 
 export function RightRail({ step, loading }: { step: StepView | null; loading: boolean }) {
@@ -90,14 +62,18 @@ export function RightRail({ step, loading }: { step: StepView | null; loading: b
   const autosave = useAutosaveSnapshot()
 
   return (
-    <Stack spacing={2}>
+    <div className="o-rrail">
       {loading ? (
         // Skeleton, nu spinner centrat: forma finală e cunoscută, deci se poate schița.
         <Card>
-          <Skeleton width="45%" />
-          <Skeleton variant="circular" height={44} width={44} sx={{ my: 1.5 }} />
+          <Skeleton w="45%" />
+          <div style={{ margin: '12px 0' }}>
+            <Skeleton h={44} w={44} r={22} />
+          </div>
           <Skeleton />
-          <Skeleton width="70%" />
+          <div style={{ marginTop: 6 }}>
+            <Skeleton w="70%" />
+          </div>
         </Card>
       ) : (
         <ChecklistCard step={step} />
@@ -112,7 +88,7 @@ export function RightRail({ step, loading }: { step: StepView | null; loading: b
           />
         </Card>
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -173,29 +149,23 @@ function ChecklistCard({ step }: { step: StepView | null }) {
 
   return (
     <Card>
-      <Typography sx={{ fontSize: 14, fontWeight: 600, color: SHELL.text.primary }}>
-        Ce ai de făcut aici
-      </Typography>
+      <h3 className="o-rcard__title">Ce ai de făcut aici</h3>
 
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 1.5, mb: 2 }}>
+      <div className="o-rcard__head">
         <Ring done={done} total={items.length} />
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            sx={{ ...SHELL.tabular, fontSize: 15, fontWeight: 600, color: SHELL.text.primary }}
-          >
+        <div style={{ minWidth: 0 }}>
+          <span className="o-rcard__count">
             {done} din {items.length}
-          </Typography>
-          <Typography noWrap sx={{ fontSize: 12, color: SHELL.text.secondary }}>
-            {step.label}
-          </Typography>
-        </Box>
-      </Stack>
+          </span>
+          <span className="o-rcard__step">{step.label}</span>
+        </div>
+      </div>
 
-      <Stack spacing={0.25}>
+      <div className="o-ritems">
         {items.map((item) => (
           <ItemRow key={item.key} item={item} />
         ))}
-      </Stack>
+      </div>
     </Card>
   )
 }
@@ -205,83 +175,25 @@ function ItemRow({ item }: { item: RailItem }) {
   const isCurrent = item.state === 'current'
 
   const body = (
-    <Stack
-      direction="row"
-      spacing={1.25}
-      sx={{
-        alignItems: 'flex-start',
-        width: '100%',
-        px: 1,
-        py: 0.75,
-        borderRadius: `${SHELL.radius.input}px`,
-        backgroundColor: isCurrent ? SHELL.brandSoft : 'transparent',
-      }}
-    >
+    <span className={`o-ritem o-ritem--${item.state}`}>
       {/* Bulină de stare, nu index: numerotarea aparține pașilor mari din rail-ul stâng. */}
-      <Box
-        sx={{
-          width: 18,
-          height: 18,
-          mt: '1px',
-          flexShrink: 0,
-          borderRadius: '50%',
-          display: 'grid',
-          placeItems: 'center',
-          color: '#FFFFFF',
-          backgroundColor: tone.icon ? tone.color : 'transparent',
-          border: tone.icon
-            ? 'none'
-            : `${isCurrent ? 2 : 1}px ${isCurrent ? 'solid' : 'dashed'} ${
-                isCurrent ? SHELL.brand : SHELL.border.strong
-              }`,
-        }}
-      >
-        {tone.icon}
-      </Box>
-
-      <Box sx={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
-        <Typography
-          sx={{
-            fontSize: 13,
-            lineHeight: 1.4,
-            fontWeight: isCurrent ? 600 : 400,
-            color: item.state === 'todo' ? SHELL.text.secondary : SHELL.text.primary,
-          }}
-        >
-          {item.label}
-        </Typography>
+      <span className="o-ritem__dot">{tone.icon}</span>
+      <span className="o-ritem__text">
+        <span className="o-ritem__label">{item.label}</span>
         {/* „Gata" și „urmează" se citesc din bulină; scriem doar ce nu se vede din ea. */}
-        {tone.label && (
-          <Typography sx={{ fontSize: 12, color: tone.color, fontWeight: 500 }}>
-            {tone.label}
-          </Typography>
-        )}
+        {tone.label && <span className="o-ritem__state">{tone.label}</span>}
         {/* Motivul respingerii stă pe rând, nu într-un tooltip. */}
-        {item.note && (
-          <Typography sx={{ fontSize: 12, color: SHELL.text.secondary, mt: 0.25 }}>
-            {item.note}
-          </Typography>
-        )}
-      </Box>
-    </Stack>
+        {item.note && <span className="o-ritem__note">{item.note}</span>}
+      </span>
+    </span>
   )
 
   if (!item.goTo) return body
 
   return (
-    <ButtonBase
-      onClick={item.goTo}
-      aria-current={isCurrent ? 'step' : undefined}
-      sx={{
-        display: 'block',
-        width: '100%',
-        borderRadius: `${SHELL.radius.input}px`,
-        textAlign: 'left',
-        '&:hover': { backgroundColor: isCurrent ? 'transparent' : SHELL.bg.surface2 },
-      }}
-    >
+    <button type="button" onClick={item.goTo} aria-current={isCurrent ? 'step' : undefined} className="o-ritem__btn">
       {body}
-    </ButtonBase>
+    </button>
   )
 }
 
@@ -295,14 +207,14 @@ function Ring({ done, total }: { done: number; total: number }) {
   const { step } = useMotionTokens()
 
   return (
-    <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <Box component="svg" viewBox={`0 0 ${size} ${size}`} sx={{ width: size, height: size }} aria-hidden>
+    <div className="o-railprog__ring" style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={SHELL.border.subtle}
+          stroke="var(--line)"
           strokeWidth={stroke}
         />
         <motion.circle
@@ -310,7 +222,7 @@ function Ring({ done, total }: { done: number; total: number }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={SHELL.brand}
+          stroke="var(--brand)"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -319,14 +231,10 @@ function Ring({ done, total }: { done: number; total: number }) {
           transition={step}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-      </Box>
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        <Typography
-          sx={{ ...SHELL.tabular, fontSize: 11, fontWeight: 600, color: SHELL.text.primary }}
-        >
-          {percent}%
-        </Typography>
-      </Box>
-    </Box>
+      </svg>
+      <span className="o-railprog__pct" style={{ fontSize: 11, color: 'var(--ink)' }}>
+        {percent}%
+      </span>
+    </div>
   )
 }

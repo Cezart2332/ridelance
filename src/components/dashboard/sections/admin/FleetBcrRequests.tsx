@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
+
 import { api } from '../../../../lib/axios'
 import { getErrorMessage } from '../../../../utils/errorHandler'
+import { Button, Card, Note } from '../../pfa-ui'
 
 interface Request {
   userId: string
@@ -10,43 +11,31 @@ interface Request {
   cui: string | null
   confirmedAtUtc: string | null
 }
+
 export function FleetBcrRequests() {
   const [items, setItems] = useState<Request[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const load = () =>
-    api
-      .get<Request[]>('/admin/fleet-bcr')
-      .then((response) => setItems(response.data))
+  const load = () => api.get<Request[]>('/admin/fleet-bcr').then((response) => setItems(response.data))
+
   useEffect(() => {
-    void load().catch(() =>
-      setError('Nu am putut încărca solicitările BCR ale SRL-urilor.'),
-    )
+    void load().catch(() => setError('Nu am putut încărca solicitările BCR ale SRL-urilor.'))
   }, [])
+
   return (
-    <Paper sx={{ p: 3, mb: 3 }}>
-      <Stack spacing={2}>
-        <Typography variant="h6">BCR · SRL</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Confirmă numai conturile eligibile pentru oferta BCR. Pentru un
-          abonament deja plătit, reducerea se aplică facturilor următoare.
-        </Typography>
-        {error && <Alert severity="error">{error}</Alert>}
-        {items.length === 0 && (
-          <Typography variant="body2">Nicio solicitare.</Typography>
-        )}
+    <Card title="BCR · SRL" style={{ marginBottom: 24 }}>
+      <div className="p-stack" style={{ gap: 14 }}>
+        <p className="p-muted">Confirmă numai conturile eligibile pentru oferta BCR. Pentru un abonament deja plătit, reducerea se aplică facturilor următoare.</p>
+        {error && <Note tone="neg">{error}</Note>}
+        {items.length === 0 && <p>Nicio solicitare.</p>}
         {items.map((item) => (
-          <Stack
-            key={item.userId}
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{ justifyContent: 'space-between' }}
-          >
-            <BoxLabel
-              company={item.company}
-              cui={item.cui}
-              email={item.email}
-            />
+          <div key={item.userId} className="p-row p-row--between p-row--wrap" style={{ gap: 12 }}>
+            <div style={{ display: 'grid' }}>
+              <span>{item.company ?? item.email}</span>
+              <small className="p-subtle">
+                {item.cui} · {item.email}
+              </small>
+            </div>
             <Button
               disabled={busy || !!item.confirmedAtUtc}
               onClick={async () => {
@@ -62,27 +51,11 @@ export function FleetBcrRequests() {
                 }
               }}
             >
-              {item.confirmedAtUtc
-                ? '✓ Eligibilitate confirmată'
-                : 'Confirmă eligibilitatea BCR'}
+              {item.confirmedAtUtc ? '✓ Eligibilitate confirmată' : 'Confirmă eligibilitatea BCR'}
             </Button>
-          </Stack>
+          </div>
         ))}
-      </Stack>
-    </Paper>
-  )
-}
-function BoxLabel({
-  company,
-  cui,
-  email,
-}: Omit<Request, 'userId' | 'confirmedAtUtc'>) {
-  return (
-    <Stack>
-      <Typography>{company ?? email}</Typography>
-      <Typography variant="caption" color="text.secondary">
-        {cui} · {email}
-      </Typography>
-    </Stack>
+      </div>
+    </Card>
   )
 }

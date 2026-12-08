@@ -1,28 +1,17 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import FacebookRoundedIcon from '@mui/icons-material/FacebookRounded'
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
-import WhatsAppIcon from '@mui/icons-material/WhatsApp'
-import { Box, Button, IconButton, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useState, type ReactNode } from 'react'
+import { LuCheck, LuCopy } from 'react-icons/lu'
+import { FaFacebook, FaWhatsapp } from 'react-icons/fa'
+import { MdOutlineSavings } from 'react-icons/md'
 import { Link } from 'react-router-dom'
 
-import { TOKENS } from '../../../constants/tokens'
+import { Button, cx } from '../../dashboard/pfa-ui'
 import type { Car } from '../../../services/cars.service'
 import { hasActiveDiscount } from '../../../utils/carPricing'
 import { approxDailyPrice, formatLei } from '../../../utils/vehiclePricing'
-import { VDP } from './vdpLayout'
 
 /**
- * Cardul lateral (spec §6) — singurul loc din pagină care cere o decizie.
- *
- * Unitatea e săptămâna, fără excepție. Echivalentul zilnic apare cu „≈", mic și gri, exact ca să
- * nu poată fi citit drept tarif. Nu există nicio sumă totală, nicio taxă și niciun element de
- * checkout: pagina generează un lead, iar prețul final se stabilește la telefon.
- *
- * Selectoarele de dată din spec lipsesc intenționat — nu avem rezervare pe interval, iar două
- * câmpuri care nu schimbă nimic în card ar fi doar un formular mutat mai sus.
+ * Cardul lateral — singurul loc din pagină care cere o decizie. Unitatea e săptămâna; echivalentul
+ * zilnic apare cu „≈", mic și gri. Nu există sumă totală sau checkout: pagina generează un lead.
  */
 
 interface VehiclePriceCardProps {
@@ -32,10 +21,7 @@ interface VehiclePriceCardProps {
   onRequest: () => void
   /** Cardul inline de pe mobil nu are umbră proprie; cel din coloană da. */
   elevated?: boolean
-  /**
-   * În dashboard: fără butoanele de distribuire și fără linkurile spre site. În aplicația de
-   * telefon adresa paginii nu e una publică, iar „Vezi toate mașinile” ar ieși din dashboard.
-   */
+  /** În dashboard: fără butoanele de distribuire și fără linkurile spre site. */
   inDashboard?: boolean
 }
 
@@ -43,116 +29,58 @@ export function VehiclePriceCard({ car, waitlist, onRequest, elevated = true, in
   const discounted = hasActiveDiscount(car)
   const url = typeof window === 'undefined' ? '' : window.location.href
   const shareText = `${car.brand} ${car.model} ${car.year} — ${formatLei(car.pricePerWeek)} lei/săptămână`
+  const deposit = car.garantie != null && car.garantie > 0
 
   return (
-    <Box
-      sx={{
-        px: 2,
-        py: 3,
-        borderRadius: `${VDP.radius.card}px`,
-        border: `1px solid ${TOKENS.border}`,
-        backgroundColor: TOKENS.paper,
-        boxShadow: elevated ? TOKENS.shadow.md : 'none',
-      }}
-    >
-      {/* ── Preț ── */}
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-        {discounted && (
-          <Typography
-            sx={{ fontSize: '1rem', color: TOKENS.textSubtle, textDecoration: 'line-through' }}
-          >
-            {formatLei(car.oldPrice!)}
-          </Typography>
-        )}
-        <Typography
-          sx={{
-            fontSize: '1.9rem',
-            fontWeight: 900,
-            lineHeight: 1.1,
-            color: TOKENS.ink,
-            textDecoration: 'underline',
-            textUnderlineOffset: 4,
-            letterSpacing: VDP.display.letterSpacing,
-            fontVariantNumeric: 'tabular-nums lining-nums',
-          }}
-        >
-          {formatLei(car.pricePerWeek)} lei
-        </Typography>
-      </Stack>
-      <Typography sx={{ mt: 0.5, fontSize: '0.82rem', color: TOKENS.textSubtle }}>
-        pe săptămână · ≈ {formatLei(approxDailyPrice(car.pricePerWeek))} lei / zi
-      </Typography>
+    <div className={cx('s-vdp-price', elevated && 's-vdp-price--elevated')}>
+      <div className="s-vdp-price__amount">
+        {discounted && <s>{formatLei(car.oldPrice!)}</s>}
+        <strong>{formatLei(car.pricePerWeek)} lei</strong>
+      </div>
+      <p className="s-vdp-price__unit">pe săptămână · ≈ {formatLei(approxDailyPrice(car.pricePerWeek))} lei / zi</p>
 
-      {car.garantie != null && car.garantie > 0 && (
+      {deposit && (
         <>
-          <CardDivider />
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography sx={{ fontSize: '0.9rem', color: TOKENS.textMuted }}>Garanție</Typography>
-            <Typography sx={{ fontWeight: 700, color: TOKENS.ink }}>
-              {formatLei(car.garantie)} lei
-            </Typography>
-          </Stack>
+          <hr className="s-vdp-price__rule" />
+          <div className="s-vdp-price__row">
+            <span>Garanție</span>
+            <strong>{formatLei(car.garantie!)} lei</strong>
+          </div>
         </>
       )}
 
-      <Button
-        fullWidth
-        variant="contained"
-        onClick={onRequest}
-        sx={{
-          mt: 3,
-          height: 48,
-          borderRadius: `${VDP.radius.image}px`,
-          fontWeight: 800,
-          fontSize: '1rem',
-          textTransform: 'none',
-          boxShadow: 'none',
-          backgroundColor: TOKENS.primaryStrong,
-          '&:hover': { backgroundColor: TOKENS.primaryStrong, boxShadow: TOKENS.shadow.glow },
-        }}
-      >
+      <Button variant="primary" size="lg" block onClick={onRequest} style={{ marginTop: 24 }}>
         {waitlist ? 'Anunță-mă când e liberă' : 'Solicită mașina'}
       </Button>
 
-      {car.garantie != null && car.garantie > 0 && (
+      {deposit && (
         <>
-          <CardDivider />
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-            <SavingsOutlinedIcon sx={{ fontSize: 24, color: TOKENS.textSubtle, mt: '1px' }} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: '0.88rem', fontWeight: 700, color: TOKENS.ink }}>
-                Garanție restituibilă
-              </Typography>
-              <Typography sx={{ fontSize: '0.8rem', color: TOKENS.textMuted, lineHeight: 1.5 }}>
-                Se returnează la predarea mașinii.
-              </Typography>
-            </Box>
-          </Stack>
+          <hr className="s-vdp-price__rule" />
+          <div className="s-vdp-price__deposit">
+            <MdOutlineSavings aria-hidden />
+            <div>
+              <strong>Garanție restituibilă</strong>
+              <span>Se returnează la predarea mașinii.</span>
+            </div>
+          </div>
         </>
       )}
 
       {!inDashboard && (
         <>
-          <CardDivider />
-
+          <hr className="s-vdp-price__rule" />
           <ShareRow url={url} text={shareText} />
-
-          <Stack spacing={1.25} sx={{ mt: 3, alignItems: 'center' }}>
-            <TextLink to="/masini">Vezi toate mașinile</TextLink>
-            <TextLink to="/servicii">Cum funcționează RIDElance</TextLink>
-          </Stack>
+          <div className="s-vdp-price__links">
+            <Link to="/masini">Vezi toate mașinile</Link>
+            <Link to="/servicii">Cum funcționează RIDElance</Link>
+          </div>
         </>
       )}
-    </Box>
+    </div>
   )
 }
 
-/** Liniile interne merg de la o margine la alta a cardului, peste padding-ul lui. */
-function CardDivider() {
-  return <Box sx={{ my: 2.5, mx: -2, height: '1px', backgroundColor: TOKENS.border }} />
-}
-
-/** Trei butoane rotunde: linkul anunțului, atât. Fără favorite — nu există unde să fie salvate. */
+/** Trei butoane rotunde: linkul anunțului, atât. */
 function ShareRow({ url, text }: { url: string; text: string }) {
   const [copied, setCopied] = useState(false)
 
@@ -165,66 +93,24 @@ function ShareRow({ url, text }: { url: string; text: string }) {
   const open = (href: string) => window.open(href, '_blank', 'noopener,noreferrer')
 
   return (
-    <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'center' }}>
+    <div className="s-vdp-share">
       <ShareButton label={copied ? 'Link copiat' : 'Copiază linkul'} onClick={copy}>
-        {copied ? <CheckRoundedIcon fontSize="small" /> : <ContentCopyRoundedIcon fontSize="small" />}
+        {copied ? <LuCheck /> : <LuCopy />}
       </ShareButton>
-
-      <ShareButton
-        label="Trimite pe WhatsApp"
-        onClick={() => open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`)}
-      >
-        <WhatsAppIcon fontSize="small" />
+      <ShareButton label="Trimite pe WhatsApp" onClick={() => open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`)}>
+        <FaWhatsapp />
       </ShareButton>
-
-      <ShareButton
-        label="Trimite pe Facebook"
-        onClick={() => open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`)}
-      >
-        <FacebookRoundedIcon fontSize="small" />
+      <ShareButton label="Trimite pe Facebook" onClick={() => open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`)}>
+        <FaFacebook />
       </ShareButton>
-    </Stack>
+    </div>
   )
 }
 
-function ShareButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  children: ReactNode
-}) {
+function ShareButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <IconButton
-      onClick={onClick}
-      aria-label={label}
-      sx={{
-        border: `1px solid ${TOKENS.border}`,
-        color: TOKENS.ink,
-        '&:hover': { backgroundColor: alpha(TOKENS.ink, 0.03), borderColor: TOKENS.borderHover },
-      }}
-    >
+    <button type="button" onClick={onClick} aria-label={label} title={label}>
       {children}
-    </IconButton>
-  )
-}
-
-function TextLink({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <Box
-      component={Link}
-      to={to}
-      sx={{
-        fontSize: '0.88rem',
-        fontWeight: 700,
-        color: TOKENS.ink,
-        textDecoration: 'none',
-        '&:hover': { textDecoration: 'underline' },
-      }}
-    >
-      {children}
-    </Box>
+    </button>
   )
 }

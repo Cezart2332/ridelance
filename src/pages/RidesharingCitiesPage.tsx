@@ -1,10 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
-import { Box, Container, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import { LuSearch } from 'react-icons/lu'
 
-import { TOKENS } from '../constants/tokens'
+import { cx } from '../components/dashboard/pfa-ui'
 import { CoverageMap } from '../components/cities/LazyCoverageMap'
 import {
   COVERAGE_CHECKED_AT,
@@ -71,11 +69,11 @@ export function RidesharingCitiesPage() {
   }, [activePlatform, query])
 
   return (
-    <Box sx={{ py: { xs: 5, md: 8 } }}>
-      <Container maxWidth="lg">
+    <section className="s-cities">
+      <div className="s-container">
         <Hero />
 
-        <Box ref={mapRef} sx={{ mt: { xs: 4, md: 6 } }}>
+        <div ref={mapRef} className="s-cities__map">
           {/* Harta primește toată lățimea și e cea mai înaltă bucată de pe pagină: la 47 de puncte
               pe o țară, orice tăiere din ea începe să lipească orașele unul de altul. */}
           <CoverageMap
@@ -85,9 +83,9 @@ export function RidesharingCitiesPage() {
             onSelect={setSelected}
           />
           <MapLegend />
-        </Box>
+        </div>
 
-        <Box sx={{ mt: { xs: 5, md: 7 } }}>
+        <div className="s-cities__list">
           <Toolbar
             activePlatform={activePlatform}
             onPlatform={setActivePlatform}
@@ -97,32 +95,9 @@ export function RidesharingCitiesPage() {
           />
 
           {visible.length === 0 ? (
-            <Box
-              sx={{
-                mt: 4,
-                py: 7,
-                textAlign: 'center',
-                border: `1px dashed ${alpha(TOKENS.ink, 0.16)}`,
-                borderRadius: `${TOKENS.radius.lg}px`,
-                color: TOKENS.textMuted,
-              }}
-            >
-              Niciun oraș nu se potrivește cu ce ai căutat.
-            </Box>
+            <div className="s-cities__empty">Niciun oraș nu se potrivește cu ce ai căutat.</div>
           ) : (
-            <Box
-              sx={{
-                mt: 3.5,
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: '1fr',
-                  sm: 'repeat(2, 1fr)',
-                  md: 'repeat(3, 1fr)',
-                  lg: 'repeat(4, 1fr)',
-                },
-                gap: 2,
-              }}
-            >
+            <div className="s-cities__grid">
               {visible.map((location) => (
                 <CityCard
                   key={location.name}
@@ -132,13 +107,13 @@ export function RidesharingCitiesPage() {
                   onSelect={() => selectFromCard(selected === location.name ? null : location.name)}
                 />
               ))}
-            </Box>
+            </div>
           )}
-        </Box>
+        </div>
 
         <Sources />
-      </Container>
-    </Box>
+      </div>
+    </section>
   )
 }
 
@@ -150,87 +125,28 @@ export function RidesharingCitiesPage() {
  */
 function Hero() {
   return (
-    <Box>
-      <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center', mb: 2.5 }}>
-        <Box
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            backgroundColor: TOKENS.primary,
-            boxShadow: `0 0 0 5px ${alpha(TOKENS.primary, 0.16)}`,
-          }}
-        />
-        <Typography
-          sx={{
-            fontSize: '0.78rem',
-            fontWeight: 850,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: TOKENS.textMuted,
-          }}
-        >
-          Acoperire ridesharing în România
-        </Typography>
-      </Stack>
+    <div>
+      <div className="s-cities__eyebrow">
+        <span aria-hidden />
+        Acoperire ridesharing în România
+      </div>
 
-      <Typography
-        variant="h1"
-        sx={{ fontSize: { xs: '2.3rem', md: '3.6rem' }, color: TOKENS.ink, maxWidth: 900 }}
-      >
-        Unde poți conduce pe Uber, Bolt și Blue
-      </Typography>
+      <h1 className="s-cities__title">Unde poți conduce pe Uber, Bolt și Blue</h1>
 
-      <Typography
-        sx={{
-          mt: 2.5,
-          fontSize: { xs: '1rem', md: '1.15rem' },
-          lineHeight: 1.7,
-          color: TOKENS.textMuted,
-          maxWidth: 720,
-        }}
-      >
+      <p className="s-cities__lede">
         {LOCATION_COUNT} de orașe și zone, strânse din comunicările oficiale ale celor trei
         platforme. Caută-ți orașul înainte să-ți deschizi PFA-ul — de el depinde dacă ai unde lucra.
-      </Typography>
+      </p>
 
-      <Box
-        sx={{
-          mt: { xs: 4, md: 5 },
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-          borderTop: `1px solid ${TOKENS.border}`,
-          borderBottom: `1px solid ${TOKENS.border}`,
-        }}
-      >
-        {PLATFORMS.map((platform, index) => (
-          <Box
-            key={platform.id}
-            sx={{
-              py: 3,
-              px: { xs: 0, sm: 3 },
-              pl: { sm: index === 0 ? 0 : 3 },
-              borderTop: { xs: index === 0 ? 'none' : `1px solid ${TOKENS.border}`, sm: 'none' },
-              borderLeft: { xs: 'none', sm: index === 0 ? 'none' : `1px solid ${TOKENS.border}` },
-            }}
-          >
+      <div className="s-cities__stats">
+        {PLATFORMS.map((platform) => (
+          <div key={platform.id}>
             <PlatformLogo platform={platform} height={17} />
-            <Typography
-              sx={{
-                mt: 1.8,
-                fontSize: '2.6rem',
-                fontWeight: 850,
-                letterSpacing: '-0.045em',
-                lineHeight: 1,
-                color: TOKENS.ink,
-              }}
-            >
-              {countFor(platform.id)}
-            </Typography>
-          </Box>
+            <strong>{countFor(platform.id)}</strong>
+          </div>
         ))}
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }
 
@@ -249,21 +165,11 @@ function Toolbar({
   count: number
 }) {
   return (
-    <Box>
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
-        sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
-      >
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}
-          role="group"
-          aria-label="Filtrează după platformă"
-        >
+    <div>
+      <div className="s-cities__toolbar">
+        <div className="s-cities__chips" role="group" aria-label="Filtrează după platformă">
           <FilterChip active={activePlatform === null} onClick={() => onPlatform(null)}>
-            <Typography sx={{ fontSize: '0.85rem', fontWeight: 800 }}>Toate</Typography>
+            <b>Toate</b>
           </FilterChip>
 
           {PLATFORMS.map((platform) => (
@@ -276,53 +182,23 @@ function Toolbar({
               <PlatformLogo platform={platform} height={15} />
             </FilterChip>
           ))}
-        </Stack>
+        </div>
 
-        <Box sx={{ position: 'relative', width: { xs: '100%', md: 300 }, flexShrink: 0 }}>
-          <SearchRoundedIcon
-            sx={{
-              position: 'absolute',
-              left: 14,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              fontSize: 19,
-              color: TOKENS.textSubtle,
-              pointerEvents: 'none',
-            }}
-          />
-          <Box
-            component="input"
+        <div className="s-cities__search">
+          <LuSearch aria-hidden />
+          <input
             value={query}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => onQuery(event.target.value)}
+            onChange={(event) => onQuery(event.target.value)}
             placeholder="Caută un oraș"
             aria-label="Caută un oraș"
-            sx={{
-              width: '100%',
-              font: 'inherit',
-              fontSize: '0.95rem',
-              color: TOKENS.ink,
-              py: 1.3,
-              pl: 5.2,
-              pr: 2,
-              borderRadius: `${TOKENS.radius.full}px`,
-              border: `1px solid ${TOKENS.border}`,
-              backgroundColor: TOKENS.paper,
-              outline: 'none',
-              transition: `border-color ${TOKENS.duration} ${TOKENS.easing}`,
-              '&:focus': {
-                borderColor: TOKENS.primary,
-                boxShadow: `0 0 0 4px ${alpha(TOKENS.primary, 0.14)}`,
-              },
-              '&::placeholder': { color: TOKENS.textSubtle },
-            }}
           />
-        </Box>
-      </Stack>
+        </div>
+      </div>
 
-      <Typography sx={{ mt: 2, fontSize: '0.82rem', color: TOKENS.textSubtle }}>
+      <p className="s-cities__meta">
         {count} {count === 1 ? 'rezultat' : 'rezultate'} · verificat {COVERAGE_CHECKED_AT}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   )
 }
 
@@ -338,29 +214,9 @@ function FilterChip({
   children: React.ReactNode
 }) {
   return (
-    <Box
-      component="button"
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={label}
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: 40,
-        px: 2.2,
-        cursor: 'pointer',
-        borderRadius: `${TOKENS.radius.full}px`,
-        border: `1px solid ${active ? alpha(TOKENS.primary, 0.7) : TOKENS.border}`,
-        backgroundColor: active ? alpha(TOKENS.primary, 0.1) : TOKENS.paper,
-        color: TOKENS.ink,
-        transition: `all ${TOKENS.duration} ${TOKENS.easing}`,
-        '&:hover': { borderColor: alpha(TOKENS.primary, 0.55) },
-      }}
-    >
+    <button type="button" onClick={onClick} aria-pressed={active} aria-label={label} className={cx('s-cities__chip', active && 'is-on')}>
       {children}
-    </Box>
+    </button>
   )
 }
 
@@ -386,46 +242,12 @@ function CityCard({
   onSelect: () => void
 }) {
   return (
-    <Box
-      component="button"
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        textAlign: 'left',
-        font: 'inherit',
-        cursor: 'pointer',
-        p: 2.2,
-        borderRadius: `${TOKENS.radius.lg}px`,
-        border: `1px solid ${selected ? alpha(TOKENS.primary, 0.75) : TOKENS.border}`,
-        backgroundColor: selected ? alpha(TOKENS.primary, 0.06) : TOKENS.paper,
-        transition: `all ${TOKENS.duration} ${TOKENS.easing}`,
-        '&:hover': {
-          borderColor: alpha(TOKENS.primary, 0.55),
-          transform: 'translateY(-2px)',
-        },
-      }}
-    >
-      <Typography sx={{ fontSize: '1.02rem', fontWeight: 750, color: TOKENS.ink, lineHeight: 1.3 }}>
-        {location.name}
-      </Typography>
+    <button type="button" onClick={onSelect} aria-pressed={selected} className={cx('s-cities__card', selected && 'is-on')}>
+      <strong>{location.name}</strong>
 
-      {/* `mt: auto` împinge rândul la baza cardului, ca linia să cadă la aceeași înălțime în toată
-          grila, indiferent dacă orașul are sau nu o precizare deasupra. */}
-      <Stack
-        direction="row"
-        spacing={1.8}
-        sx={{
-          mt: 'auto',
-          pt: 2,
-          width: '100%',
-          alignItems: 'center',
-          borderTop: `1px solid ${TOKENS.border}`,
-        }}
-      >
+      {/* `margin-top: auto` împinge rândul la baza cardului, ca linia să cadă la aceeași înălțime
+          în toată grila, indiferent dacă orașul are sau nu o precizare deasupra. */}
+      <span className="s-cities__logos">
         {PLATFORMS.map((platform) => {
           const available = location.platforms.includes(platform.id)
           const dimmed = Boolean(activePlatform) && activePlatform !== platform.id
@@ -441,8 +263,8 @@ function CityCard({
             />
           )
         })}
-      </Stack>
-    </Box>
+      </span>
+    </button>
   )
 }
 
@@ -455,28 +277,15 @@ function MapLegend() {
   ]
 
   return (
-    <Stack
-      direction="row"
-      spacing={2.5}
-      sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1.2, alignItems: 'center' }}
-    >
+    <div className="s-cities__legend">
       {entries.map((entry) => (
-        <Stack key={entry.label} direction="row" spacing={0.9} sx={{ alignItems: 'center' }}>
-          <Box
-            sx={{
-              width: entry.size,
-              height: entry.size,
-              borderRadius: '50%',
-              backgroundColor: TOKENS.primary,
-            }}
-          />
-          <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted }}>{entry.label}</Typography>
-        </Stack>
+        <span key={entry.label}>
+          <i aria-hidden style={{ width: entry.size, height: entry.size }} />
+          {entry.label}
+        </span>
       ))}
-      <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textSubtle }}>
-        · apasă un punct sau un card ca să le legi între ele
-      </Typography>
-    </Stack>
+      <span className="s-cities__hint">· apasă un punct sau un card ca să le legi între ele</span>
+    </div>
   )
 }
 
@@ -497,35 +306,18 @@ function Sources() {
   ]
 
   return (
-    <Box sx={{ mt: { xs: 5, md: 7 }, pt: 2, borderTop: `1px solid ${TOKENS.border}` }}>
-      <Typography
-        component="p"
-        sx={{ fontSize: '0.72rem', lineHeight: 1.7, color: TOKENS.textSubtle }}
-      >
-        {COVERAGE_DISCLAIMER} Surse:{' '}
-        {sources.map((source, index) => (
-          <Box component="span" key={source.url}>
-            {index > 0 && ', '}
-            <Box
-              component="a"
-              href={source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              sx={{
-                color: 'inherit',
-                textDecoration: 'underline',
-                textDecorationColor: alpha(TOKENS.ink, 0.2),
-                textUnderlineOffset: '2px',
-                '&:hover': { color: TOKENS.textMuted },
-              }}
-            >
-              {source.label}
-            </Box>
-          </Box>
-        ))}
-        .
-      </Typography>
-    </Box>
+    <p className="s-cities__sources">
+      {COVERAGE_DISCLAIMER} Surse:{' '}
+      {sources.map((source, index) => (
+        <span key={source.url}>
+          {index > 0 && ', '}
+          <a href={source.url} target="_blank" rel="noopener noreferrer">
+            {source.label}
+          </a>
+        </span>
+      ))}
+      .
+    </p>
   )
 }
 
@@ -550,8 +342,7 @@ function PlatformLogo({
   suffix?: string
 }) {
   return (
-    <Box
-      component="img"
+    <img
       src={platform.logo}
       alt={`${platform.name}${suffix}`}
       // Pagina are peste 150 de astfel de logouri, aproape toate sub prima vedere.
@@ -559,14 +350,8 @@ function PlatformLogo({
       decoding="async"
       width={Math.round(height * platform.aspect)}
       height={height}
-      sx={{
-        height,
-        width: height * platform.aspect,
-        objectFit: 'contain',
-        opacity,
-        filter: grayscale ? 'grayscale(1)' : 'none',
-        transition: `opacity ${TOKENS.duration} ${TOKENS.easing}`,
-      }}
+      className="s-cities__logo"
+      style={{ height, width: height * platform.aspect, opacity, filter: grayscale ? 'grayscale(1)' : undefined }}
     />
   )
 }

@@ -1,8 +1,7 @@
 import { Suspense, lazy, type ComponentProps } from 'react'
-import { Skeleton } from '@mui/material'
 
 import { reloadOnceOnChunkError } from '../../../utils/lazyWithRetry'
-import { TOKENS } from '../../../constants/tokens'
+import { Skeleton } from '../../dashboard/pfa-ui'
 import { MapConsent } from '../../cookies/MapConsent'
 import type { FleetMap as FleetMapType } from './FleetMap'
 import type { PinPicker as PinPickerType } from './PinPicker'
@@ -32,16 +31,13 @@ const PlaceMapLazy = lazy(() =>
 
 function MapSkeleton({ height }: { height: number | string }) {
   return (
-    <Skeleton
-      variant="rectangular"
-      sx={{ height, width: '100%', borderRadius: `${TOKENS.radius.lg}px` }}
-    />
+    <Skeleton h={height} w="100%" r={14} />
   )
 }
 
 export function FleetMap(props: ComponentProps<typeof FleetMapType>) {
   return (
-    <MapConsent sx={{ height: props.height ?? '100%' }}>
+    <MapConsent style={{ height: props.height ?? '100%' }}>
       <Suspense fallback={<MapSkeleton height={props.height ?? '100%'} />}>
         <FleetMapLazy {...props} />
       </Suspense>
@@ -51,7 +47,7 @@ export function FleetMap(props: ComponentProps<typeof FleetMapType>) {
 
 export function PinPicker(props: ComponentProps<typeof PinPickerType>) {
   return (
-    <MapConsent sx={{ height: props.height ?? 300 }}>
+    <MapConsent style={{ height: props.height ?? 300 }}>
       <Suspense fallback={<MapSkeleton height={props.height ?? 300} />}>
         <PinPickerLazy {...props} />
       </Suspense>
@@ -61,7 +57,7 @@ export function PinPicker(props: ComponentProps<typeof PinPickerType>) {
 
 export function PlaceMap(props: ComponentProps<typeof PlaceMapType>) {
   return (
-    <MapConsent sx={{ height: props.height ?? 280 }}>
+    <MapConsent style={{ height: props.height ?? 280 }}>
       <Suspense fallback={<MapSkeleton height={props.height ?? 280} />}>
         <PlaceMapLazy {...props} />
       </Suspense>

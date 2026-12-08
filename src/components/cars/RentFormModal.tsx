@@ -1,33 +1,9 @@
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import {
-  Alert,
-  Backdrop,
-  Box,
-  Button,
-  Checkbox,
-  CircularProgress,
-  Drawer,
-  Fade,
-  FormControlLabel,
-  IconButton,
-  MenuItem,
-  Modal,
-  Link as MuiLink,
-  Stack,
-  TextField,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { useState, type ReactNode } from 'react'
+import { LuCar, LuCircleCheck, LuX } from 'react-icons/lu'
+import { useState } from 'react'
 
-import { TOKENS } from '../../constants/tokens'
+import { Button, Field, IconButton, Input, Modal, Note, Select, Textarea } from '../dashboard/pfa-ui'
 import { carsService, getCarImageUrl, type Car, type CarLeadIntent } from '../../services/cars.service'
 import { isValidRoPhone, normalizePhone } from '../../utils/phone'
-import { VDP } from './vdp/vdpLayout'
 import { DateField } from '../common/DateField'
 
 /**
@@ -50,9 +26,6 @@ interface RentFormModalProps {
   intent?: CarLeadIntent
 }
 
-/** Verdele de confirmare, același cu cel al statusului „Disponibil" din listă. */
-const SUCCESS = '#10b981'
-
 const EMPTY_FORM = {
   name: '',
   phone: '',
@@ -65,9 +38,6 @@ const EMPTY_FORM = {
 }
 
 export default function RentFormModal({ open, onClose, car, intent = 'Request' }: RentFormModalProps) {
-  const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
-
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -129,314 +99,121 @@ export default function RentFormModal({ open, onClose, car, intent = 'Request' }
 
   const cover = car?.images?.[0]
 
-  const content = (
-    <>
-      {/* Header: ce mașină și la ce preț — altfel nu se vede pentru ce se trimite cererea. */}
-      <Box
-        sx={{
-          p: 2.5,
-          borderBottom: `1px solid ${TOKENS.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-        }}
-      >
-        <Box
-          sx={{
-            width: 64,
-            height: 48,
-            flexShrink: 0,
-            borderRadius: `${VDP.radius.image}px`,
-            overflow: 'hidden',
-            display: 'grid',
-            placeItems: 'center',
-            bgcolor: TOKENS.surfaceAlt,
-          }}
-        >
-          {cover ? (
-            <Box
-              component="img"
-              src={getCarImageUrl(cover.imageUrl)}
-              alt=""
-              sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <DirectionsCarFilledRoundedIcon sx={{ color: TOKENS.textSubtle }} />
-          )}
-        </Box>
+  return (
+    <Modal open={open} onClose={handleClose} label={car ? `${car.brand} ${car.model} ${car.year}` : 'Cerere'} width={520} className="p-rent">
+      <div className="p-rent__handle" aria-hidden>
+        <span />
+      </div>
 
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography noWrap sx={{ fontWeight: 800, color: TOKENS.ink }}>
-            {car ? `${car.brand} ${car.model} ${car.year}` : 'Alege un vehicul din listă'}
-          </Typography>
-          {car && (
-            <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textSubtle }}>
-              {car.pricePerWeek.toLocaleString('ro-RO')} lei / săptămână
-            </Typography>
-          )}
-        </Box>
+      {/* Antet: ce mașină și la ce preț — altfel nu se vede pentru ce se trimite cererea. */}
+      <div className="p-rent__head">
+        <span className="p-rent__thumb">{cover ? <img src={getCarImageUrl(cover.imageUrl)} alt="" /> : <LuCar aria-hidden />}</span>
 
-        <IconButton onClick={handleClose} aria-label="Închide" sx={{ color: TOKENS.textSubtle }}>
-          <CloseRoundedIcon />
-        </IconButton>
-      </Box>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <strong className="p-ellipsis">{car ? `${car.brand} ${car.model} ${car.year}` : 'Alege un vehicul din listă'}</strong>
+          {car && <small>{car.pricePerWeek.toLocaleString('ro-RO')} lei / săptămână</small>}
+        </div>
 
-      <Box sx={{ p: 3, overflowY: 'auto', flex: 1 }}>
+        <IconButton icon={LuX} label="Închide" onClick={handleClose} />
+      </div>
+
+      <div className="p-rent__body">
         {!submitted ? (
-          <form onSubmit={handleSubmit}>
-            <Stack spacing={2.5} component="div">
-              <Typography sx={{ fontWeight: 700, color: TOKENS.ink }} component="p">
-                {waitlist ? 'Te anunțăm când se eliberează' : 'Spune-ne cum te găsim'}
-              </Typography>
+          <form onSubmit={handleSubmit} className="p-rent__form">
+            <p className="p-rent__lead">{waitlist ? 'Te anunțăm când se eliberează' : 'Spune-ne cum te găsim'}</p>
 
-              <TextField
-                fullWidth
-                label="Nume complet"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
+            <Field label="Nume complet *" htmlFor="rent-name">
+              <Input id="rent-name" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+            </Field>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} component="div">
-                <TextField
-                  fullWidth
-                  label="Telefon"
+            <div className="p-rent__pair">
+              <Field label="Telefon *" htmlFor="rent-phone" error={phoneInvalid ? 'Exemplu: 0722 123 456' : undefined}>
+                <Input
+                  id="rent-phone"
                   required
+                  type="tel"
+                  aria-invalid={phoneInvalid || undefined}
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   onBlur={() => setPhoneTouched(true)}
-                  error={phoneInvalid}
-                  helperText={phoneInvalid ? 'Exemplu: 0722 123 456' : ' '}
                 />
-                <TextField
-                  fullWidth
-                  label="Email"
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  helperText=" "
-                />
-              </Stack>
+              </Field>
+              <Field label="Email *" htmlFor="rent-email">
+                <Input id="rent-email" type="email" required value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+              </Field>
+            </div>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} component="div">
-                <TextField
-                  fullWidth
-                  label="Oraș"
-                  required
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                />
-                <DateField
-                  fullWidth
-                  size="medium"
-                  label="De când ai nevoie de mașină"
-                  value={formData.startDate}
-                  onChange={(startDate) => setFormData({ ...formData, startDate })}
-                />
-              </Stack>
+            <div className="p-rent__pair">
+              <Field label="Oraș *" htmlFor="rent-city">
+                <Input id="rent-city" required value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} />
+              </Field>
+              <DateField fullWidth label="De când ai nevoie de mașină" value={formData.startDate} onChange={(startDate) => setFormData({ ...formData, startDate })} />
+            </div>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} component="div">
-                <TextField
-                  fullWidth
-                  select
-                  label="Tip interes"
-                  value={formData.interest}
-                  onChange={(e) => setFormData({ ...formData, interest: e.target.value })}
-                >
-                  <MenuItem value="Închiriere săptămânală">Închiriere săptămânală</MenuItem>
-                  <MenuItem value="La rămânere">La rămânere</MenuItem>
-                </TextField>
-              </Stack>
+            <Field label="Tip interes">
+              <Select
+                aria-label="Tip interes"
+                value={formData.interest}
+                onValueChange={(interest) => setFormData({ ...formData, interest })}
+                options={[
+                  { value: 'Închiriere săptămânală', label: 'Închiriere săptămânală' },
+                  { value: 'La rămânere', label: 'La rămânere' },
+                ]}
+              />
+            </Field>
 
-              <TextField
-                fullWidth
-                select
-                label="Ai deja cont pe Uber sau Bolt?"
+            <Field label="Ai deja cont pe Uber sau Bolt?">
+              <Select
+                aria-label="Ai deja cont pe Uber sau Bolt?"
                 value={formData.hasPlatformAccount}
-                onChange={(e) => setFormData({ ...formData, hasPlatformAccount: e.target.value })}
-              >
-                <MenuItem value="yes">Da, lucrez deja pe platforme</MenuItem>
-                <MenuItem value="no">Nu, sunt la început</MenuItem>
-              </TextField>
-
-              <TextField
-                fullWidth
-                multiline
-                minRows={2}
-                label="Mesaj (opțional)"
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                placeholder="Alege"
+                onValueChange={(hasPlatformAccount) => setFormData({ ...formData, hasPlatformAccount })}
+                options={[
+                  { value: 'yes', label: 'Da, lucrez deja pe platforme' },
+                  { value: 'no', label: 'Nu, sunt la început' },
+                ]}
               />
+            </Field>
 
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                    required
-                  />
-                }
-                label={
-                  <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted }}>
-                    Sunt de acord cu prelucrarea datelor pentru a fi contactat, conform{' '}
-                    <MuiLink href="/privacy-policy" target="_blank" rel="noopener">
-                      politicii de confidențialitate
-                    </MuiLink>
-                    .
-                  </Typography>
-                }
-              />
+            <Field label="Mesaj (opțional)" htmlFor="rent-message">
+              <Textarea id="rent-message" rows={2} value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })} />
+            </Field>
 
-              {error && <Alert severity="error">{error}</Alert>}
+            <label className="p-terms">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+              <span>
+                Sunt de acord cu prelucrarea datelor pentru a fi contactat, conform{' '}
+                <a href="/privacy-policy" target="_blank" rel="noopener">
+                  politicii de confidențialitate
+                </a>
+                .
+              </span>
+            </label>
 
-              <Button
-                type="submit"
-                fullWidth
-                variant="contained"
-                disabled={submitting || !consent}
-                sx={{
-                  height: 48,
-                  borderRadius: `${VDP.radius.image}px`,
-                  fontWeight: 800,
-                  fontSize: '1rem',
-                  textTransform: 'none',
-                  boxShadow: 'none',
-                  backgroundColor: TOKENS.primaryStrong,
-                  '&:hover': { backgroundColor: TOKENS.primaryStrong, boxShadow: TOKENS.shadow.glow },
-                }}
-              >
-                {submitting ? (
-                  <CircularProgress size={24} color="inherit" />
-                ) : waitlist ? (
-                  'Anunță-mă când e liberă'
-                ) : (
-                  'Trimite cererea'
-                )}
-              </Button>
+            {error && <Note tone="neg">{error}</Note>}
 
-              <Typography
-                sx={{ fontSize: '0.78rem', color: TOKENS.textSubtle, textAlign: 'center' }}
-                component="p"
-              >
-                Fără plată online. Te contactăm pentru confirmare și programare.
-              </Typography>
-            </Stack>
+            <Button type="submit" variant="primary" size="lg" block disabled={!consent} loading={submitting}>
+              {waitlist ? 'Anunță-mă când e liberă' : 'Trimite cererea'}
+            </Button>
+
+            <p className="p-rent__fine">Fără plată online. Te contactăm pentru confirmare și programare.</p>
           </form>
         ) : (
           // Confirmarea nu se închide singură: e singurul loc unde scrie ce urmează.
-          <Stack spacing={3} sx={{ py: 4, alignItems: 'center', textAlign: 'center' }}>
-            <Box
-              sx={{
-                width: 80,
-                height: 80,
-                borderRadius: '50%',
-                bgcolor: alpha(SUCCESS, 0.1),
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <CheckCircleRoundedIcon sx={{ fontSize: 48, color: SUCCESS }} />
-            </Box>
-            <Box>
-              <Typography variant="h5" sx={{ fontWeight: 800, color: TOKENS.ink, mb: 1 }}>
-                Cererea a fost trimisă
-              </Typography>
-              <Typography sx={{ color: TOKENS.textMuted }} component="p">
-                Te contactăm în maximum 24 de ore lucrătoare pentru detalii și programare.
-              </Typography>
-            </Box>
-            <Button
-              onClick={handleClose}
-              variant="outlined"
-              sx={{
-                mt: 2,
-                px: 4,
-                height: 48,
-                borderRadius: `${VDP.radius.image}px`,
-                borderColor: TOKENS.borderHover,
-                color: TOKENS.ink,
-                fontWeight: 700,
-                textTransform: 'none',
-                '&:hover': { borderColor: TOKENS.ink, bgcolor: alpha(TOKENS.ink, 0.02) },
-              }}
-            >
+          <div className="p-rent__done">
+            <span className="p-rent__done-icon">
+              <LuCircleCheck aria-hidden />
+            </span>
+            <div>
+              <h2>Cererea a fost trimisă</h2>
+              <p>Te contactăm în maximum 24 de ore lucrătoare pentru detalii și programare.</p>
+            </div>
+            <Button size="lg" onClick={handleClose}>
               Închide
             </Button>
-          </Stack>
+          </div>
         )}
-      </Box>
-    </>
-  )
-
-  if (isMobile) {
-    return (
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={handleClose}
-        slotProps={{
-          paper: {
-            sx: {
-              maxHeight: '92vh',
-              display: 'flex',
-              flexDirection: 'column',
-              borderTopLeftRadius: `${VDP.radius.card}px`,
-              borderTopRightRadius: `${VDP.radius.card}px`,
-              pb: 'var(--sab)',
-            },
-          },
-        }}
-      >
-        <SheetHandle />
-        {content}
-      </Drawer>
-    )
-  }
-
-  return (
-    <Modal
-      open={open}
-      onClose={handleClose}
-      closeAfterTransition
-      slots={{ backdrop: Backdrop }}
-      slotProps={{
-        backdrop: {
-          timeout: 500,
-          sx: { backgroundColor: alpha(TOKENS.ink, 0.4), backdropFilter: 'blur(8px)' },
-        },
-      }}
-    >
-      <Fade in={open}>
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: 520,
-            maxHeight: '90vh',
-            display: 'flex',
-            flexDirection: 'column',
-            bgcolor: TOKENS.paper,
-            borderRadius: `${VDP.radius.card}px`,
-            boxShadow: '0 24px 48px rgba(0,0,0,0.2)',
-            overflow: 'hidden',
-            outline: 'none',
-          }}
-        >
-          {content}
-        </Box>
-      </Fade>
+      </div>
     </Modal>
-  )
-}
-
-/** Mânerul de bottom sheet: semnalează că foaia se trage în jos. */
-function SheetHandle(): ReactNode {
-  return (
-    <Box sx={{ display: 'grid', placeItems: 'center', pt: 1.5, pb: 0.5 }}>
-      <Box sx={{ width: 36, height: 4, borderRadius: 2, backgroundColor: TOKENS.borderHover }} />
-    </Box>
   )
 }

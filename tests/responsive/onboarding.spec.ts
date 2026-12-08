@@ -195,7 +195,7 @@ test.describe('onboarding rail', () => {
     // Sheet-ul se închide complet înainte de captură, altfel screenshot-ul prinde animația.
     if (mobile) {
       await page.keyboard.press('Escape')
-      await expect(page.locator('.MuiDrawer-root .MuiPaper-root')).toBeHidden()
+      await expect(page.locator('.p-sheet')).toBeHidden()
     }
 
     const screenshotDir = `test-results/responsive/screenshots/${testInfo.project.name}`
@@ -600,7 +600,7 @@ test.describe('finalul onboardingului', () => {
 
     await expect(page).toHaveURL(/\/onboarding\/finalizat/)
     await expect(page.getByRole('heading', { name: 'Ai terminat onboardingul' })).toBeVisible()
-    await expect(page.getByText('Un om din echipa RIDElance se uită acum')).toBeVisible()
+    await expect(page.getByText('Echipa RIDElance verifică ce ai completat')).toBeVisible()
     await expect(page.getByText('1 din 4 pași validați')).toBeVisible()
     // Captura după tranziția de intrare a pasului, nu în mijlocul ei.
     await page.waitForTimeout(800)

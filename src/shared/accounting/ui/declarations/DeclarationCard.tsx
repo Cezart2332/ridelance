@@ -1,28 +1,13 @@
 import { useState } from 'react'
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Collapse,
-  Divider,
-  Link,
-  Paper,
-  Stack,
-  Step,
-  StepLabel,
-  Stepper,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { LuCircleCheck, LuCircleX } from 'react-icons/lu'
 
+import { Button, Note } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { DeclarationAction, DeclarationStatus, DeclarationSummary, DeclarationVersion } from '../../api/types'
 import { availableOperations, DECLARATION_STEPPER, type DeclarationOperation } from '../../declarationWorkflow'
 import { formatDateTime, formatLei, formatPeriod } from '../../format'
 import { DECLARATION_STATUS, DECLARATION_TYPE_LABEL, VALIDATION_LEVEL_LABEL } from '../../statusLabels'
-import { AccountingBadge, ReasonDialog } from '../components'
+import { AccountingBadge, FilePick, ReasonDialog, Steps, TextInput } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useAction } from '../notify'
 import { openBlob, useApi } from '../useApi'
@@ -133,124 +118,113 @@ export function DeclarationCard({
   }
 
   return (
-    <Paper component="section" aria-label={title} sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap' }}>
-          <Stack spacing={0.25}>
-            <Typography variant="h2">{title}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {current ? versionLabel(current) : status === 'DRAFT' ? 'Previzualizare, încă negenerată' : formatPeriod(summary.period)}
-            </Typography>
-          </Stack>
+    <section className="ac-card" aria-label={title}>
+      <div className="ac-stack">
+        <div className="ac-row ac-row--between" style={{ alignItems: 'flex-start' }}>
+          <div className="ac-stack" style={{ gap: 2 }}>
+            <h2 className="ac-title">{title}</h2>
+            <span className="ac-caption">{current ? versionLabel(current) : status === 'DRAFT' ? 'Previzualizare, încă negenerată' : formatPeriod(summary.period)}</span>
+          </div>
           <AccountingBadge descriptor={status ? DECLARATION_STATUS[status] : null} />
-        </Stack>
+        </div>
 
-        <Box>
-          <Typography variant="caption" color="text.secondary">
-            {isD390 ? 'De plată' : 'Suma'}
-          </Typography>
+        <div>
+          <span className="ac-caption">{isD390 ? 'De plată' : 'Suma'}</span>
           {versionId ? (
-            <Link component="button" type="button" variant="h5" underline="hover" onClick={() => setDialog('breakdown')} sx={{ display: 'block', textAlign: 'left' }}>
+            <button type="button" className="ac-amount" onClick={() => setDialog('breakdown')}>
               {amountText}
-            </Link>
+            </button>
           ) : (
-            <Typography variant="h5">{amountText}</Typography>
+            <span className="ac-amount">{amountText}</span>
           )}
           {withholding.map((item) => (
-            <Typography key={item.platform} variant="body2" color="text.secondary">
+            <p key={item.platform} className="ac-text ac-muted">
               Reținere raportată de {item.platform}: {formatLei(item.reported)} · calculat {formatLei(item.calculated)}
-            </Typography>
+            </p>
           ))}
-        </Box>
+        </div>
 
         {warnings.length > 0 && (
-          <Alert severity="warning">
+          <Note tone="warn">
             {warnings.map((warning) => (
-              <Box key={warning}>{warning}</Box>
+              <div key={warning}>{warning}</div>
             ))}
-          </Alert>
+          </Note>
         )}
 
         {summary.blockingReasons.length > 0 && (
-          <Alert
-            severity={status === 'BLOCKED_MISSING_DOCUMENTS' ? 'error' : 'warning'}
-            action={
-              <Button color="inherit" size="small" onClick={() => nav.openPfa(summary.pfaId, 'documente', { luna: summary.period })}>
+          <Note
+            tone={status === 'BLOCKED_MISSING_DOCUMENTS' ? 'neg' : 'warn'}
+            actions={
+              <Button size="sm" variant="ghost" onClick={() => nav.openPfa(summary.pfaId, 'documente', { luna: summary.period })}>
                 Documente
               </Button>
             }
           >
             {summary.blockingReasons[0]}
-          </Alert>
+          </Note>
         )}
 
         {/* O declarație rămasă în urmă (D100 după certificat): generarea lunii face doar tipurile lipsă. */}
         {!readOnly && status === 'DRAFT' && !current && (
-          <Box>
+          <div>
             <Button
-              variant="contained"
+              variant="primary"
               disabled={generation.running}
               onClick={() => void generation.start(() => accountingApi.months.generate(summary.period, summary.pfaId))}
             >
               {generation.running ? 'Se generează…' : 'Generează'}
             </Button>
-          </Box>
+          </div>
         )}
 
         {current && status && (
-          <Stepper activeStep={stepIndex(status)} alternativeLabel sx={{ overflowX: 'auto', py: 1 }}>
-            {DECLARATION_STEPPER.map((step, index) => {
-              const failed =
-                (status === 'VALIDATION_FAILED' && step === 'VALIDATED') || (status === 'REJECTED' && step === 'ACCEPTED')
-              return (
-                <Step key={step} completed={index < stepIndex(status) || (status === 'ACCEPTED' && step === 'ACCEPTED')}>
-                  <StepLabel error={failed}>
-                    <Typography variant="caption">{failed ? DECLARATION_STATUS[status].label : DECLARATION_STATUS[step].label}</Typography>
-                  </StepLabel>
-                </Step>
-              )
+          <Steps
+            scroll
+            steps={DECLARATION_STEPPER.map((step, index) => {
+              const failed = (status === 'VALIDATION_FAILED' && step === 'VALIDATED') || (status === 'REJECTED' && step === 'ACCEPTED')
+              return {
+                key: step,
+                label: failed ? DECLARATION_STATUS[status].label : DECLARATION_STATUS[step].label,
+                failed,
+                done: index < stepIndex(status) || (status === 'ACCEPTED' && step === 'ACCEPTED'),
+                active: index === stepIndex(status),
+              }
             })}
-          </Stepper>
+          />
         )}
 
-        {status === 'SUBMITTED' && <Alert severity="warning">Depus nu înseamnă acceptat. Se așteaptă recipisa.</Alert>}
-        {current?.receiptNumber && status === 'ACCEPTED' && (
-          <Typography variant="body2">Recipisa nr. {current.receiptNumber}</Typography>
-        )}
+        {status === 'SUBMITTED' && <Note tone="warn">Depus nu înseamnă acceptat. Se așteaptă recipisa.</Note>}
+        {current?.receiptNumber && status === 'ACCEPTED' && <p className="ac-text">Recipisa nr. {current.receiptNumber}</p>}
 
         {validation.data && (
-          <Stack spacing={0.75}>
-            <Typography variant="subtitle2">Validare ({formatDateTime(validation.data.validatedAt)})</Typography>
+          <div className="ac-stack" style={{ gap: 6 }}>
+            <h4 className="ac-subtitle">Validare ({formatDateTime(validation.data.validatedAt)})</h4>
             {validation.data.levels.map((level) => (
-              <Stack key={level.level} direction="row" sx={{ gap: 1, alignItems: 'flex-start' }}>
-                {level.passed ? (
-                  <CheckCircleRoundedIcon fontSize="small" sx={{ color: 'success.main', mt: 0.25 }} aria-label="Trecut" />
-                ) : (
-                  <CancelRoundedIcon fontSize="small" sx={{ color: 'error.main', mt: 0.25 }} aria-label="Picat" />
-                )}
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <div key={level.level} className="ac-level">
+                {level.passed ? <LuCircleCheck className="ac-pos" aria-label="Trecut" /> : <LuCircleX className="ac-neg" aria-label="Picat" />}
+                <div>
+                  <span className="ac-name" style={{ fontSize: 13.5 }}>
                     {VALIDATION_LEVEL_LABEL[level.level]}
-                  </Typography>
+                  </span>
                   {level.messages.map((message, index) => (
-                    <Typography key={index} variant="body2" color="text.secondary">
+                    <p key={index} className="ac-text ac-muted">
                       {message.field ? `${message.field}: ` : ''}
                       {message.text}
-                    </Typography>
+                    </p>
                   ))}
-                </Box>
-              </Stack>
+                </div>
+              </div>
             ))}
-          </Stack>
+          </div>
         )}
 
         {(operations.length > 0 || current?.hasPdf || current?.hasXml) && (
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+          <div className="ac-row">
             {operations.map((operation, index) => (
               <Button
                 key={operation}
-                variant={index === 0 ? 'contained' : 'outlined'}
-                color={operation === 'MARK_REJECTED' ? 'error' : 'primary'}
+                variant={operation === 'MARK_REJECTED' ? 'danger' : index === 0 ? 'primary' : 'secondary'}
                 disabled={busy !== null}
                 onClick={() => operate(operation)}
               >
@@ -258,53 +232,49 @@ export function DeclarationCard({
               </Button>
             ))}
             {current?.hasPdf && (
-              <Button variant="text" onClick={() => run('pdf', async () => openBlob(await accountingApi.declarations.getPdf(current.id)))}>
+              <Button variant="ghost" onClick={() => run('pdf', async () => openBlob(await accountingApi.declarations.getPdf(current.id)))}>
                 Descarcă PDF
               </Button>
             )}
             {current?.hasXml && (
-              <Button variant="text" onClick={() => setDialog('xml')}>
+              <Button variant="ghost" onClick={() => setDialog('xml')}>
                 Vezi XML
               </Button>
             )}
-          </Stack>
+          </div>
         )}
 
         {detail.data && detail.data.versions.length > 0 && (
           <>
-            <Divider />
-            <Link component="button" type="button" variant="body2" onClick={() => setHistory((value) => !value)} sx={{ alignSelf: 'flex-start' }}>
+            <hr className="ac-divider" />
+            <button type="button" className="ac-linkbtn" onClick={() => setHistory((value) => !value)} aria-expanded={history}>
               {history ? 'Ascunde istoricul versiunilor' : `Istoric versiuni (${detail.data.versions.length})`}
-            </Link>
-            <Collapse in={history} unmountOnExit>
-              <Stack spacing={1.5}>
+            </button>
+            {history && (
+              <div className="ac-stack" style={{ gap: 12 }}>
                 {[...detail.data.versions].reverse().map((version) => (
-                  <Box key={version.id}>
-                    <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  <div key={version.id}>
+                    <div className="ac-row">
+                      <span className="ac-name" style={{ fontSize: 13.5 }}>
                         {versionLabel(version)}
-                      </Typography>
+                      </span>
                       <AccountingBadge descriptor={DECLARATION_STATUS[version.status]} />
-                      <Typography variant="body2">{isD390 ? '0 lei' : formatLei(version.amount)}</Typography>
-                    </Stack>
-                    {version.rectificationReason && (
-                      <Typography variant="caption" color="text.secondary" component="div">
-                        Motiv: {version.rectificationReason}
-                      </Typography>
-                    )}
+                      <span className="ac-text">{isD390 ? '0 lei' : formatLei(version.amount)}</span>
+                    </div>
+                    {version.rectificationReason && <span className="ac-caption">Motiv: {version.rectificationReason}</span>}
                     {version.statusHistory.map((entry, index) => (
-                      <Typography key={index} variant="caption" color="text.secondary" component="div">
+                      <span key={index} className="ac-caption">
                         {formatDateTime(entry.at)} · {DECLARATION_STATUS[entry.to].label} · {entry.by.name}
                         {entry.note ? ` · ${entry.note}` : ''}
-                      </Typography>
+                      </span>
                     ))}
-                  </Box>
+                  </div>
                 ))}
-              </Stack>
-            </Collapse>
+              </div>
+            )}
           </>
         )}
-      </Stack>
+      </div>
 
       {dialog === 'breakdown' && versionId && (
         <BreakdownDialog versionId={versionId} type={summary.type} pfaId={summary.pfaId} period={summary.period} onClose={() => setDialog(null)} />
@@ -374,12 +344,11 @@ export function DeclarationCard({
           changed()
         }}
       >
-        <Button variant="outlined" component="label" sx={{ alignSelf: 'flex-start' }}>
-          {receiptFile ? receiptFile.name : 'Alege fișierul recipisei'}
-          <input hidden type="file" accept="application/pdf,.pdf,image/*" onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)} />
-        </Button>
-        <TextField label="Număr recipisă (opțional)" value={receiptNumber} onChange={(event) => setReceiptNumber(event.target.value)} />
+        <div>
+          <FilePick label="Alege fișierul recipisei" file={receiptFile} accept="application/pdf,.pdf,image/*" onPick={setReceiptFile} />
+        </div>
+        <TextInput label="Număr recipisă (opțional)" value={receiptNumber} onChange={setReceiptNumber} />
       </ReasonDialog>
-    </Paper>
+    </section>
   )
 }

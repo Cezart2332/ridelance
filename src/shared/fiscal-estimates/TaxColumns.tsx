@@ -1,7 +1,6 @@
-import { Box, Typography } from '@mui/material'
-
 import type { EstimatedTaxesColumn } from '../../services/estimatedTaxes.service'
 import { formatLei, formatWholeLei } from './texts'
+import '../accounting/ui/accounting.css'
 
 type AmountKey = Exclude<keyof EstimatedTaxesColumn, 'cassMinimumBase'>
 
@@ -29,30 +28,30 @@ export function TaxColumns({ toDate, fullYear }: { toDate: EstimatedTaxesColumn;
   }
 
   return (
-    <Box sx={{ mt: 2 }}>
-      <Box component="table" data-testid="tax-columns" sx={{ width: '100%', borderCollapse: 'collapse', '& th, & td': { py: 0.75, textAlign: 'right', fontSize: { xs: '0.8rem', sm: '0.875rem' }, fontVariantNumeric: 'tabular-nums' }, '& th:first-of-type': { textAlign: 'left', pr: 1 } }}>
+    <div>
+      <table className="ac-taxcols" data-testid="tax-columns">
         <thead>
           <tr>
-            <Box component="th" aria-label="Componentă" />
-            <Box component="th" scope="col" sx={{ color: 'text.secondary', fontWeight: 700 }}>Până azi</Box>
-            <Box component="th" scope="col" sx={{ color: 'text.secondary', fontWeight: 700, pl: 1 }}>Tot anul, în același ritm</Box>
+            <th aria-label="Componentă" />
+            <th scope="col">Până azi</th>
+            <th scope="col">Tot anul, în același ritm</th>
           </tr>
         </thead>
         <tbody>
           {ROWS.map(({ key, label, negative, strong }) => (
-            <Box component="tr" key={key} data-row={key} sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
-              <Box component="th" scope="row" sx={{ color: strong ? 'text.primary' : 'text.secondary', fontWeight: strong ? 700 : 400 }}>{label}</Box>
-              <Box component="td" sx={{ fontWeight: strong ? 800 : 600, whiteSpace: 'nowrap' }}>{cell(toDate, key, negative)}</Box>
-              <Box component="td" sx={{ fontWeight: strong ? 800 : 600, whiteSpace: 'nowrap', pl: 1 }}>{cell(fullYear, key, negative)}</Box>
-            </Box>
+            <tr key={key} data-row={key} className={strong ? 'is-strong' : undefined}>
+              <th scope="row">{label}</th>
+              <td>{cell(toDate, key, negative)}</td>
+              <td>{cell(fullYear, key, negative)}</td>
+            </tr>
           ))}
         </tbody>
-      </Box>
+      </table>
       {toDate.cassMinimumBase !== null && (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+        <p className="ac-text" style={{ marginTop: 8 }}>
           CASS are un minim: 10% din {formatWholeLei(toDate.cassMinimumBase)} (6 salarii minime), oricât de puțin ai câștigat.
-        </Typography>
+        </p>
       )}
-    </Box>
+    </div>
   )
 }

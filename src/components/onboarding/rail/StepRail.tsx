@@ -1,4 +1,3 @@
-import { Box, Stack } from '@mui/material'
 import { motion } from 'motion/react'
 
 import { useMotionTokens } from '../motion'
@@ -7,12 +6,8 @@ import { RailProgress } from './RailProgress'
 import { StepRailItem } from './StepRailItem'
 
 /**
- * Rail-ul stâng: unde ai ajuns în flux. Atât.
- *
- * Cardul de progres plus cei șase pași numerotați. Nu mai desfășoară sub-pașii pasului curent:
- * ce ai de făcut acum e scris în coloana centrală și numărat în rail-ul dreapta, iar a treia
- * copie a aceleiași liste nu adăuga nimic — doar te punea să compari trei locuri ca să fii sigur
- * că spun același lucru.
+ * Rail-ul stâng: unde ai ajuns în flux. Cardul de progres plus pașii numerotați — ce ai de făcut
+ * acum e scris în coloana centrală și numărat în rail-ul din dreapta.
  */
 export function StepRail({
   steps,
@@ -29,7 +24,7 @@ export function StepRail({
   const { reduced, step: stepTransition } = useMotionTokens()
 
   return (
-    <Stack spacing={2}>
+    <div className="o-steprail">
       <RailProgress
         done={completedCount(steps)}
         total={steps.length}
@@ -38,21 +33,11 @@ export function StepRail({
         estimate={estimate}
       />
 
-      <Box
-        component={motion.ol}
-        layout={reduced ? false : true}
-        transition={stepTransition}
-        sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 0.25 }}
-      >
+      <motion.ol layout={reduced ? false : true} transition={stepTransition} className="o-railist">
         {steps.map((step) => (
-          <StepRailItem
-            key={step.key}
-            step={step}
-            active={step.key === activeKey}
-            onSelect={onSelect}
-          />
+          <StepRailItem key={step.key} step={step} active={step.key === activeKey} onSelect={onSelect} />
         ))}
-      </Box>
-    </Stack>
+      </motion.ol>
+    </div>
   )
 }

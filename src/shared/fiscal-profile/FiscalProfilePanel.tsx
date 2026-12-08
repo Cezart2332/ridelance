@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+
+import { Badge, Button, Note, Spinner } from '../../components/dashboard/pfa-ui'
+import '../accounting/ui/accounting.css'
 
 import {
   FISCAL_PROFILE_CHANGED,
@@ -15,17 +16,10 @@ import { getErrorMessage } from '../../utils/errorHandler'
 import { FiscalProfileForm } from './FiscalProfileForm'
 import { FiscalProfileHistoryDialog } from './FiscalProfileHistoryDialog'
 import { ROLE_LABEL, STATUS_LABEL, situationLabel } from './schema'
-import { cardShellSx } from '../cardShell'
 
 export function FiscalProfileStatusChip({ status }: { status: FiscalProfileStatus }) {
   return (
-    <Chip
-      size="small"
-      label={STATUS_LABEL[status]}
-      color={status === 'COMPLETED' ? 'primary' : 'default'}
-      variant={status === 'COMPLETED' ? 'filled' : 'outlined'}
-      sx={{ fontWeight: 700 }}
-    />
+    <Badge tone={status === 'COMPLETED' ? 'accent' : 'neutral'}>{STATUS_LABEL[status]}</Badge>
   )
 }
 
@@ -104,88 +98,66 @@ export function FiscalProfilePanel({ mode, pfaId, onOpenForm, onOpenHistory, pro
   const openCorrections = profile?.corrections.filter((c) => c.state === 'Open') ?? []
 
   return (
-    <Box
-      component="section"
-      aria-labelledby="fp-panel-title"
-      data-testid="fiscal-profile-panel"
-      sx={(theme) => ({ bgcolor: 'background.paper', ...cardShellSx(theme), p: { xs: 2, sm: 3 } })}
-    >
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-            <Typography id="fp-panel-title" variant="h6" component="h2" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>
-              Profil fiscal {taxYear}
-            </Typography>
+    <section className="ac-fp" aria-labelledby="fp-panel-title" data-testid="fiscal-profile-panel">
+      <div className="ac-fp__head">
+        <div style={{ minWidth: 0 }}>
+          <div className="ac-fp__title">
+            <h2 id="fp-panel-title">Profil fiscal {taxYear}</h2>
             {profile && <FiscalProfileStatusChip status={profile.status} />}
-          </Stack>
+          </div>
           {profile && profile.status === 'COMPLETED' && (
-            <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }} data-testid="fiscal-situation">
+            <p className="ac-fp__situation" data-testid="fiscal-situation">
               {situationLabel(profile.answers)}
-            </Typography>
+            </p>
           )}
           {profile && profile.status !== 'NOT_STARTED' && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+            <p className="ac-fp__meta">
               {`Ultima modificare: ${new Date(profile.updatedAtUtc).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })}${
                 profile.lastChangedBy ? ` · ${profile.lastChangedBy.name} (${ROLE_LABEL[profile.lastChangedBy.role]})` : ''
               }`}
-            </Typography>
+            </p>
           )}
-        </Box>
-        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-          <Button variant="outlined" onClick={openHistory} disabled={!profile}>
+        </div>
+        <div className="ac-row" style={{ flexShrink: 0 }}>
+          <Button onClick={openHistory} disabled={!profile}>
             Istoric
           </Button>
-          <Button variant="contained" onClick={openForm} disabled={!profile}>
+          <Button variant="primary" onClick={openForm} disabled={!profile}>
             {primaryLabel}
           </Button>
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
       {!profile && !error && (
-        <Stack sx={{ alignItems: 'center', py: 2 }}>
-          <CircularProgress size={22} />
-        </Stack>
+        <div className="ac-loading" style={{ padding: '16px 0' }}>
+          <Spinner />
+        </div>
       )}
       {error && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {error}
-        </Alert>
+        <div style={{ marginTop: 16 }}>
+          <Note tone="neg">{error}</Note>
+        </div>
       )}
 
       {isStaff && openCorrections.length > 0 && (
-        <Box sx={{ mt: 2 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-            Cereri de corectare deschise
-          </Typography>
-          <Stack spacing={1}>
-            {openCorrections.map((correction) => (
-              <Stack
-                key={correction.id}
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={1}
-                sx={(theme) => ({
-                  p: 1.5,
-                  borderRadius: 1,
-                  bgcolor: alpha(theme.palette.warning.main, 0.08),
-                  justifyContent: 'space-between',
-                  alignItems: { sm: 'center' },
-                })}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                    {correction.details}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {correction.fields} · {new Date(correction.createdAtUtc).toLocaleDateString('ro-RO')}
-                  </Typography>
-                </Box>
-                <Button size="small" onClick={() => void resolve(correction)} disabled={resolving === correction.id}>
-                  Marchează rezolvată
-                </Button>
-              </Stack>
-            ))}
-          </Stack>
-        </Box>
+        <div className="ac-stack ac-stack--sm" style={{ marginTop: 16 }}>
+          <h3 className="ac-subtitle">Cereri de corectare deschise</h3>
+          {openCorrections.map((correction) => (
+            <div key={correction.id} className="ac-fp__corr">
+              <div style={{ minWidth: 0 }}>
+                <span className="ac-name" style={{ fontSize: 13.5, overflowWrap: 'anywhere' }}>
+                  {correction.details}
+                </span>
+                <span className="ac-caption">
+                  {correction.fields} · {new Date(correction.createdAtUtc).toLocaleDateString('ro-RO')}
+                </span>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => void resolve(correction)} disabled={resolving === correction.id}>
+                Marchează rezolvată
+              </Button>
+            </div>
+          ))}
+        </div>
       )}
 
       {!onOpenForm && (
@@ -207,6 +179,6 @@ export function FiscalProfilePanel({ mode, pfaId, onOpenForm, onOpenHistory, pro
           onClose={() => setHistoryOpen(false)}
         />
       )}
-    </Box>
+    </section>
   )
 }

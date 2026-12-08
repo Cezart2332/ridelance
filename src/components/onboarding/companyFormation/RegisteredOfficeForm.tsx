@@ -1,19 +1,5 @@
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import {
-  Alert,
-  Button,
-  Checkbox,
-  FormControlLabel,
-  IconButton,
-  Link,
-  Radio,
-  RadioGroup,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
-import { useMemo, useState } from 'react'
+import { LuPlus, LuTrash2 } from 'react-icons/lu'
+import { useId, useMemo, useState } from 'react'
 
 import {
   emptyAdresa,
@@ -26,7 +12,7 @@ import {
   type RegisteredOfficeType,
 } from '../../../services/companyFormation.service'
 import { PanelCard } from '../PanelCard'
-import { TOKENS } from '../onboardingTheme'
+import { Button, Check, Field, IconButton, Input, Note } from '../../dashboard/pfa-ui'
 import { AdresaForm } from './AdresaForm'
 import { OfficeZonePicker } from './OfficeZonePicker'
 import { PersoanaFizicaForm } from './PersoanaFizicaForm'
@@ -75,6 +61,36 @@ interface RegisteredOfficeFormProps {
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
+/** Un grup de radio-uri native, cu etichete. */
+function RadioSet({
+  name,
+  value,
+  options,
+  onChange,
+  disabled,
+  row = false,
+  label,
+}: {
+  name: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+  disabled: boolean
+  row?: boolean
+  label: string
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={`o-radios${row ? ' o-radios--row' : ''}`}>
+      {options.map((option) => (
+        <label key={option.value} className="o-radio">
+          <input type="radio" name={name} value={option.value} checked={value === option.value} disabled={disabled} onChange={() => onChange(option.value)} />
+          <span>{option.label}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Sediul social al firmei de înființat: o zonă din lista Consulto sau o adresă proprie, cu
  * proprietarii ei. Același formular în onboarding („Nu am PFA") și la serviciile cumpărate de pe
@@ -94,24 +110,25 @@ function OwnerEmailField({
 }) {
   const [touched, setTouched] = useState(false)
   const invalid = touched && !EMAIL_PATTERN.test(value.trim())
+  const id = useId()
   return (
-    <TextField
-      label="Emailul proprietarului"
-      type="email"
-      inputMode="email"
-      autoComplete="off"
-      required
-      fullWidth
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={() => {
-        setTouched(true)
-        onBlur()
-      }}
-      disabled={disabled}
-      error={invalid}
-      helperText={invalid ? 'Adresa de email nu e validă.' : undefined}
-    />
+    <Field label="Emailul proprietarului" htmlFor={id} error={invalid ? 'Adresa de email nu e validă.' : undefined}>
+      <Input
+        id={id}
+        type="email"
+        inputMode="email"
+        autoComplete="off"
+        required
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => {
+          setTouched(true)
+          onBlur()
+        }}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+      />
+    </Field>
   )
 }
 
@@ -169,56 +186,53 @@ export function RegisteredOfficeForm({
   const needsOwners = isOwn && office.isOwner === false
   const officeMissing = isOwn ? missingOfficeFields(office.adresa) : []
 
+  const uid = useId()
+
   return (
     <>
       <PanelCard>
-        <RadioGroup
+        <RadioSet
+          name={`${uid}-type`}
+          label="Tipul sediului"
           value={office.type ?? ''}
-          onChange={(e) => setType(e.target.value as RegisteredOfficeType)}
-        >
-          <FormControlLabel
-            value="ConsultoProvided"
-            control={<Radio disabled={disabled} />}
-            label="Folosesc o adresă pusă la dispoziție de Consulto"
-          />
-          <FormControlLabel
-            value="Own"
-            control={<Radio disabled={disabled} />}
-            label="Am adresă proprie"
-          />
-        </RadioGroup>
+          onChange={(next) => setType(next as RegisteredOfficeType)}
+          disabled={disabled}
+          options={[
+            { value: 'ConsultoProvided', label: 'Folosesc o adresă pusă la dispoziție de Consulto' },
+            { value: 'Own', label: 'Am adresă proprie' },
+          ]}
+        />
       </PanelCard>
 
       {office.type === 'ConsultoProvided' &&
         (offices && offices.length > 0 ? (
           <PanelCard title="În ce zonă vrei sediul social?">
-            <Stack spacing={2}>
-              <Typography sx={{ fontSize: '0.88rem', color: TOKENS.textMuted }}>
-                Alege zona care ți se potrivește. Adresa exactă și contractul de găzduire vin de la
-                Consulto după validarea dosarului.
-              </Typography>
-              <OfficeZonePicker
-                offices={offices}
-                value={office.consultoOfficeId ?? null}
-                onChange={(consultoOfficeId) => commitOffice({ consultoOfficeId })}
-                disabled={disabled}
-              />
-            </Stack>
+            <OfficeZonePicker
+              offices={offices}
+              value={office.consultoOfficeId ?? null}
+              onChange={(consultoOfficeId) => commitOffice({ consultoOfficeId })}
+              disabled={disabled}
+            />
           </PanelCard>
         ) : (
-          <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-            Momentan nu există zone disponibile. Alege „Am adresă proprie" sau revino mai târziu.
-          </Alert>
+          <Note>Momentan nu există zone disponibile. Alege „Am adresă proprie" sau revino mai târziu.</Note>
         ))}
 
       {isOwn && (
         <>
           <PanelCard title="Ești proprietarul imobilului?">
-            <RadioGroup
+            <RadioSet
               row
+              name={`${uid}-owner`}
+              label="Ești proprietarul imobilului?"
               value={office.isOwner === null ? '' : String(office.isOwner)}
-              onChange={(e) => {
-                const isOwner = e.target.value === 'true'
+              disabled={disabled}
+              options={[
+                { value: 'true', label: 'Da' },
+                { value: 'false', label: 'Nu' },
+              ]}
+              onChange={(next) => {
+                const isOwner = next === 'true'
                 onChange(
                   {
                     office: { ...office, isOwner },
@@ -229,65 +243,37 @@ export function RegisteredOfficeForm({
                   true,
                 )
               }}
-            >
-              <FormControlLabel value="true" control={<Radio disabled={disabled} />} label="Da" />
-              <FormControlLabel value="false" control={<Radio disabled={disabled} />} label="Nu" />
-            </RadioGroup>
+            />
           </PanelCard>
 
           <PanelCard title="Sediul social">
-            <Stack spacing={2}>
+            <div className="o-stack" style={{ gap: 16 }}>
               {/*
                 Bifat implicit când OCR-ul a citit adresa din buletin: în marea majoritate a
                 cazurilor sediul E acolo, iar cine face excepție o debifează. Câmpurile rămân
                 read-only cât timp e bifat — altfel s-ar putea edita o copie care se rescrie
                 la următoarea salvare.
               */}
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={mirrors}
-                    onChange={(e) => setMirror(e.target.checked)}
-                    disabled={disabled || !hasAddress(domiciliu)}
-                  />
-                }
-                label="Sediul social este la adresa din buletin"
-              />
+              <Check checked={mirrors} onChange={setMirror} disabled={disabled || !hasAddress(domiciliu)}>
+                Sediul social este la adresa din buletin
+              </Check>
 
               {mirrors && !disabled && (
-                <Link
-                  component="button"
-                  type="button"
-                  onClick={() => setMirror(false)}
-                  sx={{
-                    alignSelf: 'flex-start',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    color: TOKENS.primaryStrong,
-                  }}
-                >
-                  Modifică
-                </Link>
+                <div>
+                  <Button variant="link" size="sm" onClick={() => setMirror(false)}>
+                    Modifică
+                  </Button>
+                </div>
               )}
 
-              <AdresaForm
-                value={office.adresa}
-                onChange={(adresa) => patchOffice({ adresa })}
-                onBlur={onBlur}
-                disabled={disabled || mirrors}
-              />
+              <AdresaForm value={office.adresa} onChange={(adresa) => patchOffice({ adresa })} onBlur={onBlur} disabled={disabled || mirrors} />
 
               {officeMissing.length > 0 && (
-                <Alert
-                  severity="info"
-                  role="status"
-                  aria-live="polite"
-                  sx={{ borderRadius: `${TOKENS.radius.md}px` }}
-                >
-                  Mai lipsește: {officeMissing.join(', ')}.
-                </Alert>
+                <div role="status" aria-live="polite">
+                  <Note>Mai lipsește: {officeMissing.join(', ')}.</Note>
+                </div>
               )}
-            </Stack>
+            </div>
           </PanelCard>
 
           {needsOwners && (
@@ -298,87 +284,41 @@ export function RegisteredOfficeForm({
                   title={`Proprietar ${index + 1}`}
                   action={
                     owners.length > 1 ? (
-                      <IconButton
-                        aria-label={`Elimină proprietarul ${index + 1}`}
-                        onClick={() => removeOwner(index)}
-                        disabled={disabled}
-                        sx={{ color: TOKENS.textMuted }}
-                      >
-                        <DeleteOutlineRoundedIcon fontSize="small" />
-                      </IconButton>
+                      <IconButton icon={LuTrash2} label={`Elimină proprietarul ${index + 1}`} onClick={() => removeOwner(index)} disabled={disabled} />
                     ) : undefined
                   }
                 >
-                  <Stack spacing={2}>
-                    <PersoanaFizicaForm
-                      value={owner.persoana}
-                      onChange={(persoana) => setOwnerPersoana(index, persoana)}
-                      onBlur={onBlur}
-                      disabled={disabled}
-                    />
+                  <div className="o-stack" style={{ gap: 16 }}>
+                    <PersoanaFizicaForm value={owner.persoana} onChange={(persoana) => setOwnerPersoana(index, persoana)} onBlur={onBlur} disabled={disabled} />
                     {askOwnerEmail && (
-                      <OwnerEmailField
-                        value={owner.email ?? ''}
-                        onChange={(email) => setOwnerEmail(index, email)}
-                        onBlur={onBlur}
-                        disabled={disabled}
-                      />
+                      <OwnerEmailField value={owner.email ?? ''} onChange={(email) => setOwnerEmail(index, email)} onBlur={onBlur} disabled={disabled} />
                     )}
-                  </Stack>
+                  </div>
                 </PanelCard>
               ))}
 
-              <Stack direction="row">
-                <Button
-                  startIcon={<AddRoundedIcon />}
-                  onClick={addOwner}
-                  disabled={disabled}
-                  sx={{ textTransform: 'none', fontWeight: 700, color: TOKENS.primaryStrong }}
-                >
+              <div>
+                <Button variant="ghost" icon={LuPlus} onClick={addOwner} disabled={disabled}>
                   Adaugă proprietar
                 </Button>
-              </Stack>
+              </div>
             </>
           )}
 
           <PanelCard>
-            <Stack spacing={1}>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={office.acknowledgedOwnershipDocs}
-                    onChange={(e) => commitOffice({ acknowledgedOwnershipDocs: e.target.checked })}
-                    disabled={disabled}
-                  />
-                }
-                label="Dețin actele de proprietate pentru imobilul declarat ca sediu."
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={office.acknowledgedSubmitLater}
-                    onChange={(e) => commitOffice({ acknowledgedSubmitLater: e.target.checked })}
-                    disabled={disabled}
-                  />
-                }
-                label="Înțeleg că actele sunt transmise către Consulto de echipa RideLance."
-              />
+            <div className="o-checks">
+              <Check checked={office.acknowledgedOwnershipDocs} onChange={(checked) => commitOffice({ acknowledgedOwnershipDocs: checked })} disabled={disabled}>
+                Dețin actele de proprietate pentru imobilul declarat ca sediu.
+              </Check>
+              <Check checked={office.acknowledgedSubmitLater} onChange={(checked) => commitOffice({ acknowledgedSubmitLater: checked })} disabled={disabled}>
+                Înțeleg că actele sunt transmise către Consulto de echipa RideLance.
+              </Check>
               {needsOwners && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={office.acknowledgedOwnerConsent === true}
-                      onChange={(e) => commitOffice({ acknowledgedOwnerConsent: e.target.checked })}
-                      disabled={disabled}
-                    />
-                  }
-                  label="Înțeleg că este necesar acordul scris al proprietarului."
-                />
+                <Check checked={office.acknowledgedOwnerConsent === true} onChange={(checked) => commitOffice({ acknowledgedOwnerConsent: checked })} disabled={disabled}>
+                  Înțeleg că este necesar acordul scris al proprietarului.
+                </Check>
               )}
-              <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.85rem', pl: 4 }}>
-                Nu ai nimic de încărcat: documentele sunt transmise către Consulto, iar actele PFA rezultate le adăugăm noi în dosarul tău.
-              </Typography>
-            </Stack>
+            </div>
           </PanelCard>
         </>
       )}

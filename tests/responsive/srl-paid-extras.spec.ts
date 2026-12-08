@@ -69,8 +69,7 @@ async function openPublish(page: Page) {
   const card = page.getByText('Dacia Nepublicat', { exact: false }).first()
   await expect(card).toBeVisible()
   // Meniul cardului mașinii nepublicate.
-  const article = page.locator('div', { has: card }).filter({ has: page.getByRole('button', { name: /Mai multe/ }) }).last()
-  await article.getByRole('button', { name: /Mai multe/ }).click()
+  await page.getByRole('button', { name: /Mai multe pentru Dacia Nepublicat/ }).click()
   await page.getByRole('menuitem', { name: /Publică anunțul/ }).click()
 }
 
@@ -111,8 +110,7 @@ test('numărul ascuns se cere din editarea mașinii și deschide plata', async (
   await page.goto(`${ROOT}/masini`)
   const card = page.getByText('Dacia Nepublicat', { exact: false }).first()
   await expect(card).toBeVisible()
-  const article = page.locator('div', { has: card }).filter({ has: page.getByRole('button', { name: /Mai multe/ }) }).last()
-  await article.getByRole('button', { name: /Mai multe/ }).click()
+  await page.getByRole('button', { name: /Mai multe pentru Dacia Nepublicat/ }).click()
   await page.getByRole('menuitem', { name: /Editează/ }).click()
 
   const dialog = page.getByRole('dialog').first()

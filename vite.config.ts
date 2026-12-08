@@ -86,14 +86,6 @@ export default defineConfig(({ mode }) => {
               test: /node_modules\/(react|react-dom|scheduler|react-router|react-redux|redux|@reduxjs)/,
             },
             {
-              name: 'vendor-mui-core',
-              test: /node_modules\/(@mui\/material|@mui\/icons-material|@emotion)/,
-            },
-            {
-              name: 'vendor-mui-x',
-              test: /node_modules\/@mui\/x-/,
-            },
-            {
               name: 'vendor-motion',
               test: /node_modules\/motion/,
             },

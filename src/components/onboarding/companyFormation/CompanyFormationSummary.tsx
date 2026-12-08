@@ -1,20 +1,8 @@
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  Chip,
-  FormControlLabel,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useState } from 'react'
+import { LuArrowRight, LuCheck } from 'react-icons/lu'
 
 import type { OnboardingState } from '../../../services/onboarding.service'
-import { TOKENS, tabularSx } from '../onboardingTheme'
+import { Badge, Button, Check, Note } from '../../dashboard/pfa-ui'
 import { PanelCard } from '../PanelCard'
 
 /**
@@ -57,132 +45,69 @@ export function CompanyFormationSummary({
   const amount = lei(state.onboardingAdvanceBani)
 
   return (
-    <Stack spacing={3}>
+    <div className="o-stack" style={{ gap: 24 }}>
       {/*
         Fără titlu propriu: componenta trăiește într-un `OnboardingCard`, care are deja unul, iar
-        două titluri unul sub altul se citesc ca două ecrane lipite. Ecranul vine ÎNAINTEA oricărei
-        alegeri — se plătește, apoi începem lucrul — deci nu e nimic de recapitulat aici, ci de
-        arătat ce se cumpără și ce urmează după plată.
+        două titluri unul sub altul se citesc ca două ecrane lipite.
       */}
-      <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.92rem' }}>
-        După confirmarea plății te întrebăm dacă ai deja un PFA și continuăm de acolo.
-      </Typography>
-
-      {state.paymentStatus === 'FAILED' && (
-        <Alert severity="warning" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          Plata anterioară nu a trecut. Poți reîncerca acum.
-        </Alert>
-      )}
+      {state.paymentStatus === 'FAILED' && <Note tone="warn">Plata anterioară nu a trecut. Poți reîncerca acum.</Note>}
 
       <PanelCard title="Ce include">
-        <Stack spacing={1}>
+        <ul className="o-included">
           {INCLUDED.map((item) => (
-            <Stack key={item} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-              <CheckRoundedIcon sx={{ fontSize: 18, color: TOKENS.success, mt: '2px' }} />
-              <Typography sx={{ fontSize: '0.88rem', color: TOKENS.ink }}>{item}</Typography>
-            </Stack>
+            <li key={item}>
+              <LuCheck aria-hidden strokeWidth={2.5} />
+              <span>{item}</span>
+            </li>
           ))}
-        </Stack>
+        </ul>
       </PanelCard>
 
       <PanelCard title="Avansul abonamentului">
-        <Typography sx={{ fontSize: '0.92rem', color: TOKENS.ink, lineHeight: 1.6 }}>
-          Pentru continuarea procedurii este necesară plata în avans a primei luni de abonament{' '}
-          <Box component="strong" sx={{ fontWeight: 800 }}>
-            — {amount} lei
-          </Box>
-          .
-        </Typography>
-        <Typography sx={{ fontSize: '0.92rem', color: TOKENS.ink, lineHeight: 1.6, mt: 1.5 }}>
-          Ne ocupăm de documentele necesare, de autorizația de transport și de setarea conturilor
-          pentru desfășurarea activității independente.
-        </Typography>
+        <p className="o-para">
+          Pentru continuarea procedurii este necesară plata în avans a primei luni de abonament <strong>— {amount} lei</strong>.
+        </p>
+        <p className="o-para">
+          Ne ocupăm de documentele necesare, de autorizația de transport și de setarea conturilor pentru desfășurarea
+          activității independente.
+        </p>
 
         {/*
           Partea care schimbă natura sumei: nu e un cost în plus, e prima lună de abonament
           plătită mai devreme. Fără rândul ăsta, ecranul cerea 299 de lei pentru „ceva", iar
           reducerea de la final apărea ca o surpriză nelegată de plata asta.
         */}
-        <Typography sx={{ fontSize: '0.92rem', color: TOKENS.ink, lineHeight: 1.6, mt: 1.5 }}>
+        <p className="o-para">
           Suma se întoarce integral la finalul înrolării, ca reducere pe primul abonament:{' '}
-          <Box component="strong" sx={{ fontWeight: 800 }}>
-            PFA Full — o lună gratuită, PFAlone — două luni gratuite
-          </Box>
-          . Din luna următoare, prețul e cel normal.
-        </Typography>
+          <strong>PFA Full — o lună gratuită, PFAlone — două luni gratuite</strong>. Din luna următoare, prețul e cel normal.
+        </p>
 
-        <Stack
-          direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mt: 2.5, mb: 1 }}
-        >
-          <Typography sx={{ fontWeight: 800, fontSize: '1.5rem', color: TOKENS.ink, ...tabularSx }}>
-            {amount} lei
-          </Typography>
-          {!state.onboardingAdvanceIsRefundable && (
-            <Chip
-              label="Nerambursabilă"
-              size="small"
-              sx={{
-                fontWeight: 700,
-                bgcolor: alpha(TOKENS.pendingBase, 0.14),
-                color: TOKENS.pending,
-              }}
-            />
-          )}
-        </Stack>
+        <div className="o-amount">
+          <p className="o-amount__value">{amount} lei</p>
+          {!state.onboardingAdvanceIsRefundable && <Badge tone="warn">Nerambursabilă</Badge>}
+        </div>
 
         {/*
           Bifa nu e formalitate: nerambursabilitatea e singura condiție pe care userul nu o poate
           deduce din nimic altceva de pe ecran, deci trebuie confirmată explicit înainte de plată.
         */}
-        <FormControlLabel
-          sx={{ alignItems: 'flex-start', mt: 1, mr: 0 }}
-          control={
-            <Checkbox
-              checked={acknowledged}
-              onChange={(e) => setAcknowledged(e.target.checked)}
-              sx={{ pt: 0.5 }}
-            />
-          }
-          label={
-            <Typography sx={{ fontSize: '0.88rem', color: TOKENS.ink, lineHeight: 1.5 }}>
-              Am înțeles că suma de {amount} lei reprezintă plata în avans a abonamentului
-              Start, că nu se returnează în bani și că se recuperează integral ca
-              reducere la primul abonament.
-            </Typography>
-          }
-        />
+        <Check checked={acknowledged} onChange={setAcknowledged}>
+          Am înțeles că suma de {amount} lei reprezintă plata în avans a abonamentului Start, că nu se returnează în bani și
+          că se recuperează integral ca reducere la primul abonament.
+        </Check>
 
-        <Button
-          variant="contained"
-          size="large"
-          fullWidth
-          disabled={paying || !state.canPay || !acknowledged}
-          endIcon={<ArrowForwardRoundedIcon />}
-          onClick={onPay}
-          sx={{
-            mt: 2,
-            py: 1.3,
-            fontWeight: 700,
-            borderRadius: `${TOKENS.radius.md}px`,
-            color: '#fff',
-            backgroundColor: TOKENS.primary,
-            '&:hover': { backgroundColor: TOKENS.primaryStrong },
-          }}
-        >
-          {paying ? 'Se deschide plata...' : `Plătește ${amount} lei`}
-        </Button>
+        <div className="o-paycta">
+          <Button variant="primary" size="lg" block iconRight={LuArrowRight} disabled={paying || !state.canPay || !acknowledged} onClick={onPay}>
+            {paying ? 'Se deschide plata...' : `Plătește ${amount} lei`}
+          </Button>
+        </div>
 
         {!acknowledged && (
-          <Typography
-            role="status"
-            aria-live="polite"
-            sx={{ mt: 1, fontSize: '0.82rem', color: TOKENS.textMuted, textAlign: 'center' }}
-          >
+          <p role="status" aria-live="polite" className="o-center-note">
             Bifează confirmarea de mai sus ca să poți plăti.
-          </Typography>
+          </p>
         )}
       </PanelCard>
-    </Stack>
+    </div>
   )
 }

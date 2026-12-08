@@ -1,12 +1,6 @@
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
-import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded'
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import { Box, Button, Chip, IconButton, Paper, Stack, Typography, Tooltip } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+import { LuCircleAlert, LuCircleCheck, LuDownload, LuPlus, LuTriangleAlert } from 'react-icons/lu'
 
-import { DASHBOARD_TOKENS } from '../dashboardTheme'
+import { Badge, Button, Card, IconButton } from '../../dashboard/pfa-ui'
 
 interface MockDocument {
   id: string;
@@ -168,22 +162,20 @@ const VEHICLE_DOCS: MainDocConfig[] = [
   },
 ]
 
-function statusChipSx(status: string) {
+type Tone = 'accent' | 'neutral' | 'neg'
+
+function statusTone(status: string): Tone {
   const s = status.toLowerCase()
-  if (s === 'approved' || s === 'verified' || s === 'valid') {
-    return { borderColor: alpha(DASHBOARD_TOKENS.stateActive, 0.22), color: DASHBOARD_TOKENS.stateActive, backgroundColor: alpha(DASHBOARD_TOKENS.stateActive, 0.1) }
-  }
-  if (s === 'pending' || s === 'in verificare') {
-    return { borderColor: alpha(DASHBOARD_TOKENS.ink, 0.12), color: DASHBOARD_TOKENS.textMuted, backgroundColor: alpha(DASHBOARD_TOKENS.ink, 0.06) }
-  }
-  return { borderColor: alpha(DASHBOARD_TOKENS.stateError, 0.22), color: DASHBOARD_TOKENS.stateError, backgroundColor: alpha(DASHBOARD_TOKENS.stateError, 0.1) }
+  if (s === 'approved' || s === 'verified' || s === 'valid') return 'accent'
+  if (s === 'pending' || s === 'in verificare') return 'neutral'
+  return 'neg'
 }
 
 function statusLabel(status: string): string {
   const s = status.toLowerCase()
   if (s === 'approved' || s === 'verified' || s === 'valid') return 'Valid'
-  if (s === 'pending' || s === 'in verificare') return 'In verificare'
-  return 'Lipsa'
+  if (s === 'pending' || s === 'in verificare') return 'În verificare'
+  return 'Lipsă'
 }
 
 type ExpiryState = 'valid' | 'soon30' | 'soon7' | 'expired'
@@ -204,59 +196,27 @@ function ExpiryBadge({ expiresAtUtc }: { expiresAtUtc?: string | null }) {
   const state = getExpiryState(expiresAtUtc)
   if (!state) return null
 
-  const expiry = new Date(expiresAtUtc!)
-  const formatted = expiry.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const formatted = new Date(expiresAtUtc!).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const config = {
+    expired: { tone: 'neg' as const, icon: LuCircleAlert, label: 'Expirat', title: `Expirat la ${formatted}` },
+    soon7: { tone: 'neg' as const, icon: LuTriangleAlert, label: `Exp. ${formatted}`, title: `Expiră la ${formatted}` },
+    soon30: { tone: 'neutral' as const, icon: LuTriangleAlert, label: `Exp. ${formatted}`, title: `Expiră la ${formatted}` },
+    valid: { tone: 'accent' as const, icon: LuCircleCheck, label: `Exp. ${formatted}`, title: `Expiră la ${formatted}` },
+  }[state]
+  const IconCmp = config.icon
 
-  if (state === 'expired') {
-    return (
-      <Tooltip title={`Expirat la ${formatted}`}>
-        <Chip
-          icon={<ErrorRoundedIcon sx={{ fontSize: '14px !important' }} />}
-          label="Expirat"
-          size="small"
-          sx={{ fontWeight: 700, fontSize: '0.65rem', height: 20, bgcolor: alpha(DASHBOARD_TOKENS.stateError, 0.1), color: DASHBOARD_TOKENS.stateError, border: `1px solid ${alpha(DASHBOARD_TOKENS.stateError, 0.22)}` }}
-        />
-      </Tooltip>
-    )
-  }
-  if (state === 'soon7') {
-    return (
-      <Tooltip title={`Expiră la ${formatted}`}>
-        <Chip
-          icon={<WarningAmberRoundedIcon sx={{ fontSize: '14px !important' }} />}
-          label={`Exp. ${formatted}`}
-          size="small"
-          sx={{ fontWeight: 700, fontSize: '0.65rem', height: 20, bgcolor: alpha(DASHBOARD_TOKENS.stateError, 0.1), color: DASHBOARD_TOKENS.stateError, border: `1px solid ${alpha(DASHBOARD_TOKENS.stateError, 0.22)}` }}
-        />
-      </Tooltip>
-    )
-  }
-  if (state === 'soon30') {
-    return (
-      <Tooltip title={`Expiră la ${formatted}`}>
-        <Chip
-          icon={<WarningAmberRoundedIcon sx={{ fontSize: '14px !important' }} />}
-          label={`Exp. ${formatted}`}
-          size="small"
-          sx={{ fontWeight: 700, fontSize: '0.65rem', height: 20, bgcolor: alpha(DASHBOARD_TOKENS.ink, 0.06), color: DASHBOARD_TOKENS.textMuted, border: `1px solid ${alpha(DASHBOARD_TOKENS.ink, 0.12)}` }}
-        />
-      </Tooltip>
-    )
-  }
   return (
-    <Tooltip title={`Expiră la ${formatted}`}>
-      <Chip
-        icon={<CheckCircleOutlineRoundedIcon sx={{ fontSize: '14px !important' }} />}
-        label={`Exp. ${formatted}`}
-        size="small"
-        sx={{ fontWeight: 700, fontSize: '0.65rem', height: 20, bgcolor: alpha(DASHBOARD_TOKENS.stateActive, 0.1), color: DASHBOARD_TOKENS.stateActive, border: `1px solid ${alpha(DASHBOARD_TOKENS.stateActive, 0.22)}` }}
-      />
-    </Tooltip>
+    <span title={config.title}>
+      <Badge tone={config.tone}>
+        <IconCmp aria-hidden />
+        {config.label}
+      </Badge>
+    </span>
   )
 }
 
 interface DocumentsTabProps {
-  onNavigate?: (section: string) => void;
+  onNavigate?: (section: string) => void
 }
 
 export function DocumentsTab({ onNavigate }: DocumentsTabProps) {
@@ -435,289 +395,108 @@ export function DocumentsTab({ onNavigate }: DocumentsTabProps) {
     const doc = findDocForConfig(config)
 
     return (
-      <Paper
-        key={config.id}
-        elevation={0}
-        sx={{
-          p: 1.5,
-          borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          backgroundColor: DASHBOARD_TOKENS.surface,
-          transition: 'all 0.2s',
-        }}
-      >
-        <Stack spacing={1}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.2 }}>
-            <div style={{ overflow: 'hidden', minWidth: 0, flex: 1 }}>
-              <Tooltip title={config.tooltip || ''}>
-                <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700, cursor: config.tooltip ? 'help' : 'default' }}>
-                  {config.title}
-                </Typography>
-              </Tooltip>
-              {doc ? (
-                <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.8rem', mt: 0.3 }} noWrap title={doc.originalFileName}>
-                  (incarcat) · {doc.originalFileName}
-                </Typography>
-              ) : (
-                <Typography sx={{ color: DASHBOARD_TOKENS.textSubtle, fontSize: '0.8rem', mt: 0.3 }}>
-                  Lipsa
-                </Typography>
-              )}
-            </div>
-            <Stack direction="row" spacing={0.8} sx={{ alignItems: 'center', flexShrink: 0 }}>
-              {doc ? (
-                <>
-                  <ExpiryBadge expiresAtUtc={doc.expiresAtUtc} />
-                  <Chip
-                    label={statusLabel(doc.status)}
-                    size="small"
-                    sx={{ fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.full}px`, ...statusChipSx(doc.status) }}
-                  />
-                  <Button
-                    size="small"
-                    startIcon={<DownloadRoundedIcon fontSize="small" />}
-                    sx={{
-                      minWidth: 'unset',
-                      borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      color: DASHBOARD_TOKENS.primaryStrong,
-                      backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.08),
-                      '&:hover': { backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.16) },
-                    }}
-                  >
-                    Descarca
-                  </Button>
-                </>
-              ) : (
-                <Chip
-                  label="Lipsa"
-                  size="small"
-                  sx={{ fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.full}px`, ...statusChipSx('missing') }}
-                />
-              )}
-              <IconButton
-                size="small"
-                aria-label="Incarca document"
-                sx={{
-                  borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                  color: DASHBOARD_TOKENS.primaryStrong,
-                  backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.08),
-                  '&:hover': { backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.16) },
-                }}
-              >
-                <AddRoundedIcon fontSize="small" />
-              </IconButton>
-            </Stack>
-          </Stack>
-
-          {config.complianceNote && (
-            <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.82rem', mt: 0.5 }}>
-              {config.complianceNote}
-            </Typography>
-          )}
-
-          {config.purchaseLink && (
-            <Button
-              onClick={() => onNavigate?.('support')}
-              sx={{
-                alignSelf: 'flex-start',
-                px: 0,
-                minWidth: 'unset',
-                textTransform: 'none',
-                color: DASHBOARD_TOKENS.primaryStrong,
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                '&:hover': { background: 'transparent', textDecoration: 'underline' }
-              }}
-            >
-              Solicită detalii
-            </Button>
-          )}
-        </Stack>
-      </Paper>
-    )
-  }
-
-  const renderOtherDocList = (docsList: MockDocument[]) => {
-    return (
-      <Stack spacing={1.2}>
-        {docsList.map((doc) => (
-          <Paper
-            key={doc.id}
-            elevation={0}
-            sx={{
-              p: 1.5,
-              borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-              border: `1px solid ${DASHBOARD_TOKENS.border}`,
-              backgroundColor: DASHBOARD_TOKENS.surface,
-            }}
-          >
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.2 }}>
-              <div style={{ overflow: 'hidden', minWidth: 0, flex: 1 }}>
-                <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700, fontSize: '0.9rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={doc.originalFileName}>
-                  {doc.originalFileName}
-                </Typography>
-                <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.75rem' }}>
-                  {formatDocumentCategory(doc.category)} · {(doc.fileSize / 1024).toFixed(0)} KB
-                </Typography>
-              </div>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      <div key={config.id} className="p-demo-doc">
+        <div className="p-demo-doc__row">
+          <div className="p-demo-doc__text">
+            <strong title={config.tooltip} style={{ cursor: config.tooltip ? 'help' : undefined }}>
+              {config.title}
+            </strong>
+            {doc && (
+              <small className="p-ellipsis" title={doc.originalFileName}>
+                {doc.originalFileName}
+              </small>
+            )}
+          </div>
+          <div className="p-demo-doc__actions">
+            {doc ? (
+              <>
                 <ExpiryBadge expiresAtUtc={doc.expiresAtUtc} />
-                <Chip
-                  label={statusLabel(doc.status)}
-                  size="small"
-                  sx={{ fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.full}px`, ...statusChipSx(doc.status) }}
-                />
-                <Button
-                  size="small"
-                  startIcon={<DownloadRoundedIcon fontSize="small" />}
-                  sx={{
-                    minWidth: 'unset',
-                    borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    color: DASHBOARD_TOKENS.primaryStrong,
-                    backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.08),
-                    '&:hover': { backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.16) },
-                  }}
-                >
-                  Descarca
+                <Badge tone={statusTone(doc.status)}>{statusLabel(doc.status)}</Badge>
+                <Button size="sm" variant="ghost" icon={LuDownload}>
+                  Descarcă
                 </Button>
-              </Stack>
-            </Stack>
-          </Paper>
-        ))}
-      </Stack>
+              </>
+            ) : (
+              <Badge tone="neg">Lipsă</Badge>
+            )}
+            <IconButton icon={LuPlus} label="Încarcă document" size="sm" outline />
+          </div>
+        </div>
+        {config.complianceNote && <p className="p-demo-doc__note">{config.complianceNote}</p>}
+        {config.purchaseLink && (
+          <Button variant="link" size="sm" onClick={() => onNavigate?.('support')}>
+            Solicită detalii
+          </Button>
+        )}
+      </div>
     )
   }
+
+  const renderOtherDocList = (docsList: MockDocument[]) => (
+    <div className="p-demo-docs-list">
+      {docsList.map((doc) => (
+        <div key={doc.id} className="p-demo-doc">
+          <div className="p-demo-doc__row">
+            <div className="p-demo-doc__text">
+              <strong className="p-ellipsis" title={doc.originalFileName}>
+                {doc.originalFileName}
+              </strong>
+              <small>
+                {formatDocumentCategory(doc.category)} · {(doc.fileSize / 1024).toFixed(0)} KB
+              </small>
+            </div>
+            <div className="p-demo-doc__actions">
+              <ExpiryBadge expiresAtUtc={doc.expiresAtUtc} />
+              <Badge tone={statusTone(doc.status)}>{statusLabel(doc.status)}</Badge>
+              <Button size="sm" variant="ghost" icon={LuDownload}>
+                Descarcă
+              </Button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 3 }}>
-      {/* Documente Autorizatie Transport Alternativ */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Box>
-          <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 2, fontSize: '1.1rem' }}>
-            Documente Autorizație Transport Alternativ
-          </Typography>
-          <Stack spacing={1.4}>
-            {PERSONAL_PFA_DOCS.map(renderDocRow)}
-          </Stack>
-
-          {pfaOtherDocs.length > 0 && (
-            <Box sx={{ mt: 3, pt: 3, borderTop: `1px solid ${DASHBOARD_TOKENS.border}` }}>
-              <Typography variant="subtitle2" sx={{ color: DASHBOARD_TOKENS.textMuted, fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.75rem' }}>
-                Alte documente personale / PFA
-              </Typography>
-              {renderOtherDocList(pfaOtherDocs)}
-            </Box>
-          )}
-        </Box>
-
-        <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'flex-start' }}>
-          <Button
-            size="small"
-            startIcon={<AddRoundedIcon fontSize="small" />}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 700,
-              color: DASHBOARD_TOKENS.primaryStrong,
-              backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.08),
-              borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-              px: 2.5,
-              py: 0.8,
-              '&:hover': { backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.16) },
-            }}
-          >
+    <div className="p-demo-docgrid">
+      <Card
+        title="Documente Autorizație Transport Alternativ"
+        footer={
+          <Button size="sm" icon={LuPlus}>
             Încarcă alt document PFA
           </Button>
-        </Box>
-      </Paper>
-
-      {/* Documente Copie Conforma si Ecusoane */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
+        }
       >
-        <Box>
-          <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 2, fontSize: '1.1rem' }}>
-            Documente Copie Conformă și Ecusoane
-          </Typography>
-          <Stack spacing={1.4}>
-            {CONFORMITY_DOCS.map(renderDocRow)}
-          </Stack>
-        </Box>
-      </Paper>
+        <div className="p-demo-docs-list">{PERSONAL_PFA_DOCS.map(renderDocRow)}</div>
+        {pfaOtherDocs.length > 0 && (
+          <div className="p-demo-docs-more">
+            <h3 className="p-section-label">Alte documente personale / PFA</h3>
+            {renderOtherDocList(pfaOtherDocs)}
+          </div>
+        )}
+      </Card>
 
-      {/* Documente vehicul */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Box>
-          <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 2, fontSize: '1.1rem' }}>
-            Documente vehicul
-          </Typography>
-          <Stack spacing={1.4}>
-            {VEHICLE_DOCS.map(renderDocRow)}
-          </Stack>
+      <Card title="Documente Copie Conformă și Ecusoane">
+        <div className="p-demo-docs-list">{CONFORMITY_DOCS.map(renderDocRow)}</div>
+      </Card>
 
-          {vehicleOtherDocs.length > 0 && (
-            <Box sx={{ mt: 3, pt: 3, borderTop: `1px solid ${DASHBOARD_TOKENS.border}` }}>
-              <Typography variant="subtitle2" sx={{ color: DASHBOARD_TOKENS.textMuted, fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.75rem' }}>
-                Alte documente vehicul
-              </Typography>
-              {renderOtherDocList(vehicleOtherDocs)}
-            </Box>
-          )}
-        </Box>
-
-        <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'flex-start' }}>
-          <Button
-            size="small"
-            startIcon={<AddRoundedIcon fontSize="small" />}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 700,
-              color: DASHBOARD_TOKENS.primaryStrong,
-              backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.08),
-              borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-              px: 2.5,
-              py: 0.8,
-              '&:hover': { backgroundColor: alpha(DASHBOARD_TOKENS.primary, 0.16) },
-            }}
-          >
+      <Card
+        title="Documente vehicul"
+        footer={
+          <Button size="sm" icon={LuPlus}>
             Încarcă alt document vehicul
           </Button>
-        </Box>
-      </Paper>
-    </Box>
+        }
+      >
+        <div className="p-demo-docs-list">{VEHICLE_DOCS.map(renderDocRow)}</div>
+        {vehicleOtherDocs.length > 0 && (
+          <div className="p-demo-docs-more">
+            <h3 className="p-section-label">Alte documente vehicul</h3>
+            {renderOtherDocList(vehicleOtherDocs)}
+          </div>
+        )}
+      </Card>
+    </div>
   )
 }

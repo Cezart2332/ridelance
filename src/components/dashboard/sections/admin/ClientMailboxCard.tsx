@@ -1,20 +1,5 @@
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
 import { useCallback, useEffect, useState } from 'react'
+import { LuCheck, LuCopy } from 'react-icons/lu'
 
 import {
   clientMailboxService,
@@ -26,14 +11,14 @@ import {
 } from '../../../../services/clientMailbox.service'
 import { documentService } from '../../../../services/document.service'
 import { getErrorMessage } from '../../../../utils/errorHandler'
-import { PANEL_COMPAT_TOKENS as TOKENS, fade } from '../../../panel/tokens'
+import { Badge, Button, Dialog, IconButton, Note, Spinner, type Tone } from '../../pfa-ui'
 
-const STATUS: Record<ClientMailboxStatus, { label: string; color: 'default' | 'success' | 'warning' | 'error' | 'info' }> = {
-  NotCreated: { label: 'Necreat', color: 'default' },
-  Creating: { label: 'Se creează', color: 'info' },
-  Active: { label: 'Activ', color: 'success' },
-  Failed: { label: 'Eșuat', color: 'error' },
-  Transferred: { label: 'Predat clientului', color: 'default' },
+const STATUS: Record<ClientMailboxStatus, { label: string; tone: Tone }> = {
+  NotCreated: { label: 'Necreat', tone: 'neutral' },
+  Creating: { label: 'Se creează', tone: 'accent' },
+  Active: { label: 'Activ', tone: 'pos' },
+  Failed: { label: 'Eșuat', tone: 'neg' },
+  Transferred: { label: 'Predat clientului', tone: 'neutral' },
 }
 
 /** Cât timp e în coadă, întrebăm din nou: crearea o face un job, la câteva zeci de secunde. */
@@ -48,23 +33,15 @@ function CopyValue({ label, value, mono = false }: { label: string; value: strin
   }
 
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: { xs: 0.25, sm: 2 }, py: 0.5, alignItems: { sm: 'center' } }}>
-      <Typography variant="body2" sx={{ color: TOKENS.textMuted, minWidth: 190 }}>
-        {label}
-      </Typography>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-        <Typography
-          sx={{ fontWeight: 600, fontSize: '0.875rem', color: TOKENS.ink, wordBreak: 'break-all', fontFamily: mono ? 'ui-monospace, monospace' : undefined }}
-        >
+    <div className="p-copyrow">
+      <span className="p-copyrow__label">{label}</span>
+      <div className="p-row" style={{ gap: 4, minWidth: 0 }}>
+        <span className="p-copyrow__value" style={mono ? { fontFamily: 'ui-monospace, monospace' } : undefined}>
           {value}
-        </Typography>
-        <Tooltip title={copied ? 'Copiat' : 'Copiază'}>
-          <IconButton size="small" aria-label={`Copiază ${label.toLowerCase()}`} onClick={() => void copy()}>
-            <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Tooltip>
-      </Stack>
-    </Stack>
+        </span>
+        <IconButton size="sm" icon={copied ? LuCheck : LuCopy} label={copied ? 'Copiat' : `Copiază ${label.toLowerCase()}`} onClick={() => void copy()} />
+      </div>
+    </div>
   )
 }
 
@@ -122,113 +99,115 @@ export function ClientMailboxCard({
     }
   }
 
-  if (loadError) return <Alert severity="warning">Nu am putut încărca emailul operațional.</Alert>
-  if (!mailbox) return <CircularProgress size={20} />
+  if (loadError) return <Note tone="warn">Nu am putut încărca emailul operațional.</Note>
+  if (!mailbox) return <Spinner size="sm" />
 
   const status = STATUS[mailbox.status]
   const active = mailbox.status === 'Active'
 
   return (
-    <Box>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 1, flexWrap: 'wrap' }}>
-        <Typography sx={{ fontWeight: 800 }}>Email operațional</Typography>
-        <Chip size="small" label={status.label} color={status.color} sx={{ fontWeight: 700 }} />
-        {creating && <CircularProgress size={14} />}
-      </Stack>
+    <div>
+      <div className="p-row p-row--wrap" style={{ gap: 8, marginBottom: 8 }}>
+        <strong>Email operațional</strong>
+        <Badge tone={status.tone}>{status.label}</Badge>
+        {creating && <Spinner size="sm" />}
+      </div>
 
       {mailbox.address && <CopyValue label="Adresa clientului" value={mailbox.address} />}
       {mailbox.status === 'Failed' && mailbox.lastError && (
-        <Alert severity="error" sx={{ my: 1 }}>
-          {mailbox.lastError}
-        </Alert>
+        <div style={{ margin: '8px 0' }}>
+          <Note tone="neg">{mailbox.lastError}</Note>
+        </div>
       )}
 
       {active && credentials && (
-        <Box sx={{ mt: 1, p: 1.5, borderRadius: 1.5, bgcolor: fade(TOKENS.ink, 0.04) }}>
-          <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', mb: 0.5 }}>Configurare Thunderbird</Typography>
+        <div className="p-mailbox-creds">
+          <div className="p-small" style={{ fontWeight: 700, marginBottom: 4 }}>
+            Configurare Thunderbird
+          </div>
           <CopyValue label="Utilizator" value={credentials.address} />
           <CopyValue label="Parola" value={credentials.password} mono />
           <CopyValue label="IMAP" value={`${MAILBOX_SERVERS.imap.host} · port ${MAILBOX_SERVERS.imap.port} · ${MAILBOX_SERVERS.imap.security}`} />
           <CopyValue label="SMTP" value={`${MAILBOX_SERVERS.smtp.host} · port ${MAILBOX_SERVERS.smtp.port} · ${MAILBOX_SERVERS.smtp.security}`} />
-        </Box>
+        </div>
       )}
 
       {usage && (
-        <Alert severity={usage.alert ? 'warning' : 'info'} sx={{ mt: 1 }} onClose={() => setUsage(null)}>
-          Azi pe domeniu: {usage.incomingToday}/{usage.incomingLimit} primite · {usage.outgoingToday}/{usage.outgoingLimit} trimise ·{' '}
-          {usage.storageGb.toLocaleString('ro-RO')} GB{usage.alert ? ' — peste 80% din limită, e timpul de upgrade.' : ''}
-        </Alert>
+        <div style={{ marginTop: 8 }}>
+          <Note
+            tone={usage.alert ? 'warn' : 'accent'}
+            actions={
+              <Button size="sm" variant="ghost" onClick={() => setUsage(null)}>
+                Închide
+              </Button>
+            }
+          >
+            Azi pe domeniu: {usage.incomingToday}/{usage.incomingLimit} primite · {usage.outgoingToday}/{usage.outgoingLimit} trimise ·{' '}
+            {usage.storageGb.toLocaleString('ro-RO')} GB{usage.alert ? ' — peste 80% din limită, e timpul de upgrade.' : ''}
+          </Note>
+        </div>
       )}
 
-      <Stack direction="row" sx={{ gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
+      <div className="p-row p-row--wrap" style={{ gap: 8, marginTop: 12 }}>
         {(mailbox.status === 'NotCreated' || mailbox.status === 'Failed') && (
-          <Button
-            variant="contained"
-            size="small"
-            disabled={busy}
-            onClick={() => void run(() => clientMailboxService.request(pfaId), setMailbox)}
-          >
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => void run(() => clientMailboxService.request(pfaId), setMailbox)}>
             {mailbox.status === 'Failed' ? 'Reîncearcă' : 'Creează email operațional'}
           </Button>
         )}
         {active && !credentials && (
-          <Button
-            variant="outlined"
-            size="small"
-            disabled={busy}
-            onClick={() => void run(() => clientMailboxService.revealCredentials(pfaId), setCredentials)}
-          >
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => void run(() => clientMailboxService.revealCredentials(pfaId), setCredentials)}>
             Afișează credențiale RIDElance
           </Button>
         )}
         {active && (
-          <Button variant="text" size="small" color="error" disabled={busy} onClick={() => setConfirmTransfer(true)}>
+          <Button variant="ghost" size="sm" className="p-neg" disabled={busy} onClick={() => setConfirmTransfer(true)}>
             Predare email (offboarding)
           </Button>
         )}
         {mailbox.handoverDocumentId && (
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => void documentService.downloadAndSave(mailbox.handoverDocumentId!, 'Predare_email.pdf')}
-          >
+          <Button variant="secondary" size="sm" onClick={() => void documentService.downloadAndSave(mailbox.handoverDocumentId!, 'Predare_email.pdf')}>
             Document „Predare email”
           </Button>
         )}
-        <Button variant="text" size="small" disabled={busy} onClick={() => void run(() => clientMailboxService.usage(), setUsage)}>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => clientMailboxService.usage(), setUsage)}>
           Consum domeniu
         </Button>
-      </Stack>
+      </div>
 
-      <Dialog open={confirmTransfer} onClose={() => setConfirmTransfer(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Predai emailul clientului?</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2">
-            Parola mailbox-ului se schimbă, accesul RIDElance se șterge și se generează documentul „Predare email”. Nu se poate anula.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmTransfer(false)}>Renunță</Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={busy}
-            onClick={() => {
-              setConfirmTransfer(false)
-              void run(
-                () => clientMailboxService.transfer(pfaId),
-                (next) => {
-                  setMailbox(next)
-                  setCredentials(null)
-                },
-                'Emailul a fost predat. Documentul „Predare email” intră în pachetul de predare.',
-              )
-            }}
-          >
-            Predă emailul
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={confirmTransfer}
+        onClose={() => setConfirmTransfer(false)}
+        width={440}
+        title="Predai emailul clientului?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmTransfer(false)}>
+              Renunță
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={() => {
+                setConfirmTransfer(false)
+                void run(
+                  () => clientMailboxService.transfer(pfaId),
+                  (next) => {
+                    setMailbox(next)
+                    setCredentials(null)
+                  },
+                  'Emailul a fost predat. Documentul „Predare email” intră în pachetul de predare.',
+                )
+              }}
+            >
+              Predă emailul
+            </Button>
+          </>
+        }
+      >
+        <p className="p-small" style={{ margin: 0 }}>
+          Parola mailbox-ului se schimbă, accesul RIDElance se șterge și se generează documentul „Predare email”. Nu se poate anula.
+        </p>
       </Dialog>
-    </Box>
+    </div>
   )
 }

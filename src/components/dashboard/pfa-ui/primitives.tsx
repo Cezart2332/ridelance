@@ -1,5 +1,8 @@
 import {
   forwardRef,
+  useEffect,
+  useId,
+  useRef,
   type ButtonHTMLAttributes,
   type ComponentType,
   type CSSProperties,
@@ -76,11 +79,11 @@ export function Card({ title, meta, aside, icon: IconCmp, flush, variant, childr
 
 /* ── Butoane ─────────────────────────────────────────────────────────────── */
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'link' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'link' | 'danger' | 'ink'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   icon?: Icon
   iconRight?: Icon
   loading?: boolean
@@ -292,10 +295,20 @@ export function Loading({ label }: { label?: string }) {
 /* ── Formulare ───────────────────────────────────────────────────────────── */
 
 export function Field({ label, hint, error, children, htmlFor }: { label?: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; htmlFor?: string }) {
+  const labelId = useId()
+  const box = useRef<HTMLDivElement | null>(null)
+  // Fără `htmlFor`, eticheta se leagă singură de primul câmp din interior (cititoare de ecran,
+  // `getByLabel` în teste), dacă acesta nu are deja un nume propriu.
+  useEffect(() => {
+    if (htmlFor || !label) return
+    const control = box.current?.querySelector<HTMLElement>('input:not([type="hidden"]):not([type="file"]), textarea, select')
+    if (!control || control.id || control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby')) return
+    control.setAttribute('aria-labelledby', labelId)
+  })
   return (
-    <div className="p-field">
+    <div className="p-field" ref={box}>
       {label && (
-        <label className="p-field__label" htmlFor={htmlFor}>
+        <label className="p-field__label" htmlFor={htmlFor} id={labelId}>
           {label}
         </label>
       )}
@@ -313,11 +326,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   return <textarea ref={ref} className={cx('p-textarea', className)} {...rest} />
 })
 
-export function Search({ value, onChange, placeholder, style }: { value: string; onChange: (value: string) => void; placeholder?: string; style?: CSSProperties }) {
+export function Search({ value, onChange, placeholder, style, label }: { value: string; onChange: (value: string) => void; placeholder?: string; style?: CSSProperties; label?: string }) {
   return (
     <div className="p-search" style={style}>
       <LuSearch aria-hidden />
-      <input className="p-input" type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      <input className="p-input" type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label ?? placeholder} />
     </div>
   )
 }
@@ -337,6 +350,24 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       <input type="checkbox" role="switch" aria-label={label} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span aria-hidden />
     </label>
+  )
+}
+
+/**
+ * Explicație la cerere: un „i" care arată un text scurt la hover sau focus (și la atingere, pe
+ * telefon, pentru că atingerea îi dă focus). Nu face nimic la click.
+ */
+export function Tip({ label, children, size = 15 }: { label: string; children: ReactNode; size?: number }) {
+  const id = useId()
+  return (
+    <span className="p-tip">
+      <button type="button" className="p-tip__btn" aria-label={label} aria-describedby={id} style={{ fontSize: size }}>
+        <LuInfo aria-hidden />
+      </button>
+      <span role="tooltip" id={id} className="p-tip__bubble">
+        {children}
+      </span>
+    </span>
   )
 }
 
@@ -411,6 +442,41 @@ export function LinkTabs({ items, label }: { items: ReadonlyArray<{ to: string; 
           {item.count != null && item.count > 0 && <span className={cx('p-tabs__count', item.warn && 'p-tabs__count--warn')}>{item.count}</span>}
         </Link>
       ))}
+    </nav>
+  )
+}
+
+/* ── Paginare ────────────────────────────────────────────────────────────── */
+
+/** Pagini numerotate, cu primele, ultimele și vecinele paginii curente; restul devin „…”. */
+export function Pagination({ count, page, onChange, label = 'Paginare' }: { count: number; page: number; onChange: (page: number) => void; label?: string }) {
+  if (count <= 1) return null
+  const shown = new Set([1, count, page - 1, page, page + 1].filter((p) => p >= 1 && p <= count))
+  const pages = [...shown].sort((a, b) => a - b)
+  const items: Array<number | 'gap'> = []
+  pages.forEach((p, index) => {
+    if (index > 0 && p - pages[index - 1] > 1) items.push('gap')
+    items.push(p)
+  })
+  return (
+    <nav className="p-pager" aria-label={label}>
+      <button type="button" aria-label="Pagina anterioară" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        ‹
+      </button>
+      {items.map((item, index) =>
+        item === 'gap' ? (
+          <span key={`gap-${index}`} aria-hidden>
+            …
+          </span>
+        ) : (
+          <button key={item} type="button" aria-current={item === page ? 'page' : undefined} onClick={() => onChange(item)}>
+            {item}
+          </button>
+        ),
+      )}
+      <button type="button" aria-label="Pagina următoare" disabled={page >= count} onClick={() => onChange(page + 1)}>
+        ›
+      </button>
     </nav>
   )
 }

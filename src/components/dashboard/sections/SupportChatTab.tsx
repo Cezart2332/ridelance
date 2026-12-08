@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  Button,
-  Alert, CircularProgress, Divider, Paper, Stack, TextField, Typography,
-} from '@mui/material'
-import { Link as RouterLink } from 'react-router-dom'
-
+import { LuSendHorizontal } from 'react-icons/lu'
 
 import { FaqAccordion } from '../../home/FaqSection'
 import type { FaqItem } from '../../../data/faq'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../dashboardTheme'
+import { Button, Card, Input, Loading, Note } from '../pfa-ui'
 import { chatService, type ChatMessageDto } from '../../../services/chat.service'
 import { getChatConnection, startChatConnection, stopChatConnection } from '../../../lib/signalr'
 import { useAppSelector } from '../../../store/hooks'
 import { groupMessagesByDate } from '../../../utils/chat'
-import { Box } from '@mui/material'
 import { getBucharestBusinessHoursStatus } from '../../../utils/businessHours'
 import { OfficeBookingCalendar } from '../../office/OfficeBookingCalendar'
 import { userService, type UserProfile } from '../../../services/user.service'
@@ -22,7 +16,6 @@ import { useQuickActionIntent } from '../layout/useQuickActionIntent'
 import { ChatAttachmentView } from '../../chat/ChatAttachmentView'
 import { ChatAttachButton, PendingAttachment } from '../../chat/ChatAttachmentPicker'
 import { useChatComposer } from '../../chat/useChatComposer'
-import SendRoundedIcon from '@mui/icons-material/SendRounded'
 
 interface SupportChatTabProps {
   /**
@@ -126,217 +119,127 @@ export function SupportChatTab({ accountantChatPath, faq = [] }: SupportChatTabP
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        }}
-      >
+    <div className="p-stack" style={{ gap: 16 }}>
+      <Card>
         {faq.length > 0 && (
           <>
-            <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 2 }}>Întrebări frecvente</Typography>
+            <h2 className="p-card__title" style={{ marginBottom: 16 }}>Întrebări frecvente</h2>
             <FaqAccordion items={faq} dense idPrefix="support-faq" />
+            <hr className="p-hr" />
           </>
         )}
 
-        <Divider sx={{ my: 2 }} />
-
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>Contact support</Typography>
-        <Typography
-          component="a"
-          href="mailto:contact@ridelance.ro"
-          sx={{
-            mt: 0.6,
-            display: 'inline-block',
-            color: DASHBOARD_TOKENS.primaryStrong,
-            fontWeight: 800,
-            textDecoration: 'none',
-          }}
-        >
+        <div className="p-small p-muted">Contact support</div>
+        <a href="mailto:contact@ridelance.ro" className="p-link" style={{ display: 'inline-block', marginTop: 5, fontWeight: 800 }}>
           contact@ridelance.ro
-        </Typography>
-      </Paper>
+        </a>
+      </Card>
 
       {/* Suportul e exclusiv despre relația cu RIDElance. Problemele contabile au propriul
           canal, sub Contabilitate — altfel cele două fire de discuție se amestecă. */}
       {accountantChatPath && (
-      <Alert
-        severity="info"
-        icon={false}
-        sx={{
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          bgcolor: 'rgba(92,203,245,0.08)',
-          color: DASHBOARD_TOKENS.ink,
-          fontSize: '0.86rem',
-        }}
-        action={
-          <Button
-            component={RouterLink}
-            to={accountantChatPath}
-            size="small"
-            sx={{ textTransform: 'none', fontWeight: 750, whiteSpace: 'nowrap' }}
-          >
-            Deschide chat contabil
-          </Button>
-        }
-      >
-        Ai o întrebare despre taxe, declarații sau documente? Acelea se discută cu contabilul tău, în
-        Contabilitate → Chat contabil.
-      </Alert>
+        <Note
+          actions={
+            <Button to={accountantChatPath} size="sm" variant="secondary">
+              Deschide chat contabil
+            </Button>
+          }
+        >
+          Întrebările despre taxe, declarații sau documente se discută cu contabilul tău.
+        </Note>
       )}
 
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        }}
-      >
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800 }}>
-          Chat suport
-        </Typography>
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.86rem', mt: 0.4 }}>
-          Program: {supportHours.label}
-        </Typography>
+      <Card title="Chat suport" meta={`Program: ${supportHours.label}`}>
         {!supportHours.isOpen && (
-          <Alert severity="info" sx={{ mt: 2, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-            Acum ești în afara programului. Poți scrie oricând: echipa îți răspunde în program.
-          </Alert>
+          <div style={{ marginBottom: 16 }}>
+            <Note>Acum ești în afara programului. Echipa îți răspunde în program.</Note>
+          </div>
         )}
 
         {loading ? (
-          <Stack sx={{ alignItems: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: DASHBOARD_TOKENS.primary }} />
-          </Stack>
+          <Loading />
         ) : noAgent ? (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, mt: 2, fontSize: '0.9rem' }}>
-            Chat-ul va fi disponibil imediat ce un membru al echipei de suport preia conversatia.
-          </Typography>
+          <p className="p-small p-muted" style={{ margin: 0 }}>
+            Chat-ul va fi disponibil imediat ce un membru al echipei de suport preia conversația.
+          </p>
         ) : (
           <>
-            <Stack spacing={1.2} sx={{ mt: 2, maxHeight: 320, overflowY: 'auto', pr: 0.5 }}>
+            <div className="p-supchat">
               {groupMessagesByDate(messages).map((group) => (
-                <Box key={group.date}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', my: 2 }}>
-                    <Divider sx={{ flex: 1 }} />
-                    <Typography variant="caption" sx={{ px: 2, color: DASHBOARD_TOKENS.textSubtle, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
-                      {group.date}
-                    </Typography>
-                    <Divider sx={{ flex: 1 }} />
-                  </Box>
-                  <Stack spacing={1.2} sx={{ alignItems: 'stretch' }}>
+                <div key={group.date}>
+                  <div className="p-pchat__day">
+                    <span>{group.date}</span>
+                  </div>
+                  <div className="p-stack" style={{ gap: 10 }}>
                     {group.messages.map((message, index) => {
                       const isMe = message.senderId.toLowerCase() === myUserId.toLowerCase()
                       return (
-                        <Paper
-                          key={`${message.sentAtUtc}-${index}`}
-                          elevation={0}
-                          sx={{
-                            p: 1.2,
-                            alignSelf: isMe ? 'flex-end' : 'flex-start',
-                            maxWidth: '85%',
-                            minWidth: 0,
-                            borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                            backgroundColor: isMe
-                              ? `rgba(92,203,245,0.10)`
-                              : DASHBOARD_TOKENS.surface,
-                            border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                          }}
-                        >
-                          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700, fontSize: '0.86rem' }}>
-                              {isMe ? 'Tu' : message.senderName}
-                            </Typography>
-                            <Typography sx={{ color: DASHBOARD_TOKENS.textSubtle, fontSize: '0.75rem', fontWeight: 600 }}>
+                        <div key={`${message.sentAtUtc}-${index}`} className={isMe ? 'p-bubble p-bubble--mine' : 'p-bubble'} style={{ alignSelf: isMe ? 'flex-end' : 'flex-start', maxWidth: '85%', minWidth: 0 }}>
+                          <div className="p-row p-row--between" style={{ gap: 12 }}>
+                            <span className="p-bubble__who">{isMe ? 'Tu' : message.senderName}</span>
+                            <span className="p-pchat__time">
                               {new Date(message.sentAtUtc).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
-                            </Typography>
-                          </Stack>
+                            </span>
+                          </div>
                           {message.attachment && <ChatAttachmentView messageId={message.id} attachment={message.attachment} />}
                           {message.content && (
-                            <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, mt: 0.6, fontSize: '0.9rem', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                            <div className="p-pchat__text" style={{ marginTop: 5 }}>
                               {message.content}
-                            </Typography>
+                            </div>
                           )}
-                        </Paper>
+                        </div>
                       )
                     })}
-                  </Stack>
-                </Box>
+                  </div>
+                </div>
               ))}
               <div ref={messagesEndRef} />
-            </Stack>
+            </div>
 
-            {composer.pendingFile && (
-              <PendingAttachment file={composer.pendingFile} progress={composer.progress} onRemove={composer.clearFile} />
-            )}
+            {composer.pendingFile && <PendingAttachment file={composer.pendingFile} progress={composer.progress} onRemove={composer.clearFile} />}
             {composer.error && (
-              <Alert severity="error" onClose={() => composer.setError(null)} sx={{ mt: 1.5, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}>
-                {composer.error}
-              </Alert>
+              <div style={{ marginTop: 12 }}>
+                <Note
+                  tone="neg"
+                  actions={
+                    <Button size="sm" variant="ghost" onClick={() => composer.setError(null)}>
+                      Închide
+                    </Button>
+                  }
+                >
+                  {composer.error}
+                </Note>
+              </div>
             )}
 
-            <Stack direction="row" spacing={1} sx={{ mt: 2, alignItems: 'center' }}>
-              <ChatAttachButton
-                disabled={sending}
-                onPick={composer.pickFile}
-                onError={composer.setError}
-              />
-              <TextField
-                fullWidth
-                inputRef={messageInputRef}
+            <div className="p-row" style={{ gap: 8, marginTop: 16 }}>
+              <ChatAttachButton disabled={sending} onPick={composer.pickFile} onError={composer.setError} />
+              <Input
+                ref={messageInputRef}
+                style={{ flex: 1, minWidth: 0 }}
                 value={chatMessage}
                 onChange={(e) => setChatMessage(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') { e.preventDefault(); handleSend() }
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleSend()
+                  }
                 }}
                 placeholder={composer.pendingFile ? 'Adaugă o descriere (opțional)...' : 'Scrie un mesaj pentru echipă...'}
-                sx={dashboardInputSx}
+                aria-label="Mesaj pentru echipă"
               />
-              <Button
-                variant="contained"
-                onClick={handleSend}
-                disabled={sending || !canSend}
-                aria-label="Trimite"
-                sx={{
-                  borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                  // Pe telefon, doar iconița: textul lua câmpului de mesaj jumătate din rând.
-                  px: { xs: 0, sm: 2.4 },
-                  minWidth: { xs: 44, sm: 64 },
-                  height: 44,
-                  flexShrink: 0,
-                  color: DASHBOARD_TOKENS.onPrimary,
-                  backgroundColor: DASHBOARD_TOKENS.primary,
-                  fontWeight: 700,
-                  boxShadow: DASHBOARD_TOKENS.shadow.glow,
-                  '&:hover': { backgroundColor: DASHBOARD_TOKENS.primaryStrong },
-                }}
-              >
-                {sending ? (
-                  <CircularProgress size={18} sx={{ color: DASHBOARD_TOKENS.onPrimary }} />
-                ) : (
-                  <>
-                    <SendRoundedIcon sx={{ display: { xs: 'block', sm: 'none' }, fontSize: 20 }} />
-                    <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Trimite</Box>
-                  </>
-                )}
+              {/* Pe telefon, doar iconița: textul lua câmpului de mesaj jumătate din rând. */}
+              <Button variant="primary" onClick={handleSend} loading={sending} disabled={sending || !canSend} aria-label="Trimite" className="p-supchat__send" icon={LuSendHorizontal}>
+                <span className="p-supchat__sendlabel">Trimite</span>
               </Button>
-            </Stack>
+            </div>
           </>
         )}
-      </Paper>
+      </Card>
 
       {/* ── Programare vizită la birou ── */}
-      <Box>
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 1.5 }}>
-          Programează o vizită la birou
-        </Typography>
+      <div>
+        <h2 className="p-card__title" style={{ marginBottom: 12 }}>Programează o vizită la birou</h2>
         <OfficeBookingCalendar
           compact
           defaultName={profile ? displayName(profile) : ''}
@@ -344,7 +247,7 @@ export function SupportChatTab({ accountantChatPath, faq = [] }: SupportChatTabP
           defaultPhone={profile?.phoneNumber ?? ''}
           key={profile ? 'with-profile' : 'no-profile'}
         />
-      </Box>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
-import { Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material'
+import { LuLock } from 'react-icons/lu'
+
+import { Button } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { AccountingPeriod, PfaAccountingSummary } from '../../api/types'
@@ -25,52 +26,50 @@ export function PeriodsPanel({ summary, onChanged }: { summary: PfaAccountingSum
   }
 
   return (
-    <Paper>
-      <Stack sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
-        <Typography variant="h2">Perioade contabile</Typography>
-      </Stack>
+    <section className="ac-card">
+      <div className="ac-card__head">
+        <h2 className="ac-title">Perioade contabile</h2>
+      </div>
       {periods.error && <ErrorBlock message={periods.error} onRetry={periods.reload} />}
       {!periods.data && !periods.error && <LoadingBlock />}
       {periods.data && (
-        <TableContainer sx={{ overflowX: 'auto', maxHeight: 360 }}>
-          <Table size="small" stickyHeader>
-            <TableHead>
-              <TableRow>
-                <TableCell>Luna</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Închisă</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
+        <div className="ac-tablewrap ac-tablewrap--flat" style={{ maxHeight: 360 }}>
+          <table className="p-table ac-table--dense ac-sticky">
+            <thead>
+              <tr>
+                <th>Luna</th>
+                <th>Status</th>
+                <th>Închisă</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
               {periods.data.map((period) => (
-                <TableRow key={period.period} hover>
-                  <TableCell>
-                    <Stack direction="row" sx={{ gap: 0.75, alignItems: 'center' }}>
-                      {period.status === 'CLOSED' && <LockRoundedIcon fontSize="inherit" color="action" aria-hidden />}
+                <tr key={period.period}>
+                  <td>
+                    <span className="ac-lockcell">
+                      {period.status === 'CLOSED' && <LuLock aria-hidden />}
                       {formatPeriod(period.period)}
-                    </Stack>
-                  </TableCell>
-                  <TableCell>
+                    </span>
+                  </td>
+                  <td>
                     <AccountingBadge descriptor={ACCOUNTING_PERIOD_STATUS[period.status]} />
-                  </TableCell>
-                  <TableCell>{period.closedAt ? `${formatDateTime(period.closedAt)} · ${period.closedBy?.name ?? ''}` : EMPTY}</TableCell>
-                  <TableCell align="right">
+                  </td>
+                  <td>{period.closedAt ? `${formatDateTime(period.closedAt)} · ${period.closedBy?.name ?? ''}` : EMPTY}</td>
+                  <td className="p-r">
                     {period.status === 'OPEN' && !summary.readOnly && (
-                      <Tooltip title={period.canClose ? '' : (period.blockers ?? []).join(' ')} enterTouchDelay={0}>
-                        <span>
-                          <Button size="small" disabled={!period.canClose} onClick={() => setClosing(period)}>
-                            Închide luna
-                          </Button>
-                        </span>
-                      </Tooltip>
+                      <span title={period.canClose ? undefined : (period.blockers ?? []).join(' ')}>
+                        <Button size="sm" variant="ghost" disabled={!period.canClose} onClick={() => setClosing(period)}>
+                          Închide luna
+                        </Button>
+                      </span>
                     )}
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+            </tbody>
+          </table>
+        </div>
       )}
       <ConfirmDialog
         open={closing !== null}
@@ -80,6 +79,6 @@ export function PeriodsPanel({ summary, onChanged }: { summary: PfaAccountingSum
         onClose={() => setClosing(null)}
         onConfirm={() => closePeriod(closing)}
       />
-    </Paper>
+    </section>
   )
 }

@@ -1,21 +1,4 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  IconButton,
-  Stack,
-  TextField,
-  ThemeProvider,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { alpha } from '@mui/material/styles'
+import { LuCheck, LuUpload, LuX } from 'react-icons/lu'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import {
@@ -30,6 +13,7 @@ import {
 import { ONE_TIME_SERVICES, stripeService, type ServiceKey } from '../../services/stripe.service'
 import { canonicalCounty } from '../../data/counties'
 import { getErrorMessage } from '../../utils/errorHandler'
+import { Button, Field, IconButton, Input, Modal, Note, Spinner, cx } from '../dashboard/pfa-ui'
 import { PaymentPolicyAcceptance } from '../common/PaymentPolicyAcceptance'
 import { TermsAcceptance } from '../common/TermsAcceptance'
 import { PanelCard } from '../onboarding/PanelCard'
@@ -40,8 +24,6 @@ import { RegisteredOfficeForm, type RegisteredOfficeValue } from '../onboarding/
 import { missingOfficeFields } from '../onboarding/companyFormation/officeRules'
 import { SignaturePad, type SignatureResult } from '../onboarding/companyFormation/SignaturePad'
 import { isValidCnp } from '../onboarding/companyFormation/cnp'
-import { onboardingMuiTheme } from '../onboarding/onboardingMuiTheme'
-import { TOKENS, displaySx, inputSx } from '../onboarding/onboardingTheme'
 
 /**
  * Comanda unui serviciu individual, cu formularul lui — aceleași ecrane ca ramura „Nu am PFA"
@@ -189,23 +171,11 @@ function readAsDataUrl(file: File): Promise<string> {
 }
 
 export function ServiceOrderWizard(props: ServiceOrderWizardProps) {
-  const theme = useTheme()
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
-
   return (
-    <ThemeProvider theme={onboardingMuiTheme}>
-      <Dialog
-        open={props.open && props.serviceKey !== null}
-        onClose={props.onClose}
-        fullScreen={fullScreen}
-        maxWidth="md"
-        fullWidth
-        slotProps={{ paper: { sx: { backgroundColor: TOKENS.surface, borderRadius: fullScreen ? 0 : `${TOKENS.radius.xl}px` } } }}
-      >
-        {/* Cheia pe serviciu: alt serviciu = formular gol, nu datele rămase de la precedentul. */}
-        {props.serviceKey && <WizardBody key={props.serviceKey} {...props} serviceKey={props.serviceKey} />}
-      </Dialog>
-    </ThemeProvider>
+    <Modal open={props.open && props.serviceKey !== null} onClose={props.onClose} label="Comandă serviciu" width={900} className="p-order">
+      {/* Cheia pe serviciu: alt serviciu = formular gol, nu datele rămase de la precedentul. */}
+      {props.serviceKey && <WizardBody key={props.serviceKey} {...props} serviceKey={props.serviceKey} />}
+    </Modal>
   )
 }
 
@@ -391,298 +361,185 @@ function WizardBody({
 
   return (
     <>
-      <Box
-        sx={{
-          px: { xs: 2, sm: 3 },
-          pt: { xs: 'calc(14px + var(--sat))', sm: 2.5 },
-          pb: 2,
-          borderBottom: `1px solid ${TOKENS.border}`,
-          backgroundColor: TOKENS.paper,
-        }}
-      >
-        <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ ...displaySx, fontWeight: 800, fontSize: { xs: '1.15rem', sm: '1.3rem' }, color: TOKENS.ink }}>
-              {service?.title}
-            </Typography>
-            <Typography sx={{ color: TOKENS.primaryStrong, fontWeight: 800, fontSize: '0.95rem' }}>
-              {service?.price}
-            </Typography>
-          </Box>
-          <IconButton onClick={onClose} disabled={submitting} aria-label="Închide" sx={{ mt: -0.5, mr: -1 }}>
-            <CloseRoundedIcon />
-          </IconButton>
-        </Stack>
+      <div className="p-order__head">
+        <div className="p-order__top">
+          <div style={{ minWidth: 0 }}>
+            <h1 className="p-order__title">{service?.title}</h1>
+            <div className="p-order__price">{service?.price}</div>
+          </div>
+          <IconButton icon={LuX} label="Închide" onClick={onClose} disabled={submitting} />
+        </div>
 
         <StepRail steps={steps} current={stepIndex} />
-      </Box>
+      </div>
 
-      <Box ref={scrollRef} sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 3 } }}>
-        <Stack spacing={2.5}>
-          <Typography component="h2" sx={{ ...displaySx, fontWeight: 800, fontSize: '1.25rem', color: TOKENS.ink }}>
-            {STEP_TITLES[step]}
-          </Typography>
+      <div ref={scrollRef} className="p-order__body">
+        <h2 className="p-order__h2">{STEP_TITLES[step]}</h2>
 
-          {catalogError && (
-            <Alert severity="warning" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-              Nu am putut încărca lista de sedii sau textele acordului. Închide și încearcă din nou.
-            </Alert>
-          )}
+        {catalogError && <Note tone="warn">Nu am putut încărca lista de sedii sau textele acordului. Închide și încearcă din nou.</Note>}
 
-          {step === 'contact' && (
-            <>
-              <PanelCard>
-                <Stack spacing={1.2}>
-                  {SERVICE_INTRO[serviceKey].map((line) => (
-                    <Stack key={line} direction="row" spacing={1.2} sx={{ alignItems: 'flex-start' }}>
-                      <CheckRoundedIcon sx={{ fontSize: 18, color: TOKENS.success, mt: '2px' }} />
-                      <Typography sx={{ color: TOKENS.ink, fontSize: '0.92rem', lineHeight: 1.6 }}>{line}</Typography>
-                    </Stack>
-                  ))}
-                </Stack>
-              </PanelCard>
-              <PanelCard title="Datele de contact">
-                <Stack spacing={2}>
-                  <TextField
-                    label="Nume complet"
-                    value={contact.name}
-                    onChange={(e) => setContact({ ...contact, name: e.target.value })}
-                    autoComplete="name"
-                    fullWidth
-                    sx={inputSx}
-                  />
-                  <TextField
-                    label="Email"
-                    type="email"
-                    value={contact.email}
-                    onChange={(e) => setContact({ ...contact, email: e.target.value })}
-                    autoComplete="email"
-                    helperText="Aici primești confirmarea plății și factura."
-                    fullWidth
-                    sx={inputSx}
-                  />
-                  <TextField
-                    label="Telefon"
-                    type="tel"
-                    value={contact.phone}
-                    onChange={(e) => setContact({ ...contact, phone: e.target.value })}
-                    autoComplete="tel"
-                    fullWidth
-                    sx={inputSx}
-                  />
-                </Stack>
-              </PanelCard>
-            </>
-          )}
-
-          {step === 'persoana' && (
-            <>
-              <PanelCard title="Buletinul">
-                <Stack spacing={1.5}>
-                  <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.88rem' }}>
-                    Încarcă o poză clară sau un PDF cu buletinul. Citim datele și le completăm noi mai jos — tu doar le
-                    verifici. Actul merge la Consulto împreună cu dosarul.
-                  </Typography>
-                  <Button
-                    component="label"
-                    variant="outlined"
-                    startIcon={identityDocument ? <CheckRoundedIcon /> : <UploadFileRoundedIcon />}
-                    sx={{
-                      alignSelf: 'flex-start',
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      maxWidth: '100%',
-                      borderColor: identityDocument ? alpha(TOKENS.success, 0.5) : TOKENS.borderHover,
-                      color: identityDocument ? TOKENS.success : TOKENS.ink,
-                    }}
-                  >
-                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {identityDocument ? identityDocument.fileName : 'Încarcă buletinul'}
-                    </Box>
-                    <input
-                      hidden
-                      type="file"
-                      accept={ALLOWED_DOCUMENT_TYPES.join(',')}
-                      onChange={(e) => void pickDocument(e.target.files?.[0])}
-                    />
-                  </Button>
-                  {documentError && (
-                    <Typography sx={{ color: TOKENS.danger, fontSize: '0.85rem' }}>{documentError}</Typography>
-                  )}
-                  {scanning && (
-                    <Stack direction="row" spacing={1} role="status" sx={{ alignItems: 'center' }}>
-                      <CircularProgress size={16} sx={{ color: TOKENS.primary }} />
-                      <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.85rem' }}>Citim datele din buletin…</Typography>
-                    </Stack>
-                  )}
-                  {!scanning && scanNote && (
-                    <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-                      {scanNote}
-                    </Alert>
-                  )}
-                </Stack>
-              </PanelCard>
-
-              <PanelCard>
-                <PersoanaFizicaForm
-                  value={solicitant}
-                  onChange={setSolicitant}
-                  onBlur={() => {}}
-                  prefilled={prefilled}
-                  disabled={scanning}
-                />
-              </PanelCard>
-
-              {hosting && (
-                <PanelCard title="Ai deja PFA?">
-                  <Stack spacing={2}>
-                    <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.88rem' }}>
-                      Dacă PFA-ul există deja, scrie-ne denumirea și CUI-ul. Dacă e în curs de înființare, lasă câmpurile goale.
-                    </Typography>
-                    <TextField
-                      label="Denumirea PFA (opțional)"
-                      value={company.name}
-                      onChange={(e) => setCompany({ ...company, name: e.target.value })}
-                      fullWidth
-                      sx={inputSx}
-                    />
-                    <TextField
-                      label="CUI (opțional)"
-                      value={company.cui}
-                      onChange={(e) => setCompany({ ...company, cui: e.target.value })}
-                      fullWidth
-                      sx={inputSx}
-                    />
-                  </Stack>
-                </PanelCard>
-              )}
-            </>
-          )}
-
-          {step === 'sediu' &&
-            (hosting ? (
-              offices && offices.length > 0 ? (
-                <PanelCard title="În ce zonă vrei sediul social?">
-                  <Stack spacing={2}>
-                    <Typography sx={{ fontSize: '0.88rem', color: TOKENS.textMuted }}>
-                      Alege zona care ți se potrivește. Adresa exactă și contractul de găzduire vin de la
-                      Consulto după validarea dosarului.
-                    </Typography>
-                    <OfficeZonePicker
-                      offices={offices}
-                      value={officeValue.office.consultoOfficeId}
-                      onChange={(consultoOfficeId) =>
-                        setOfficeValue({ ...officeValue, office: { ...officeValue.office, type: 'ConsultoProvided', consultoOfficeId } })
-                      }
-                    />
-                  </Stack>
-                </PanelCard>
-              ) : (
-                <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-                  {offices === null ? 'Se încarcă zonele disponibile…' : 'Momentan nu există zone disponibile. Revino mai târziu sau scrie-ne la contact@ridelance.ro.'}
-                </Alert>
-              )
-            ) : (
-              <RegisteredOfficeForm
-                value={officeValue}
-                domiciliu={solicitant.domiciliu}
-                offices={offices}
-                onChange={(value) => setOfficeValue(value)}
-                onBlur={() => {}}
-              />
-            ))}
-
-          {step === 'acord' &&
-            (!flow ? (
-              <Stack sx={{ alignItems: 'center', py: 6 }}>
-                <CircularProgress sx={{ color: TOKENS.primary }} />
-              </Stack>
-            ) : !consentDone ? (
-              <ConsentWizard steps={flow.steps} onComplete={() => setConsentDone(true)} />
-            ) : (
-              <PanelCard title="Semnătură de consimțământ">
-                <Stack spacing={2}>
-                  <Typography sx={{ color: TOKENS.ink, lineHeight: 1.65 }}>
-                    Prin această semnătură confirmi că ai citit, înțeles și acceptat toate declarațiile
-                    de mai sus și că semnătura aplicată are valoare juridică.
-                  </Typography>
-                  <SignaturePad onChange={setSignature} />
-                </Stack>
-              </PanelCard>
-            ))}
-
-          {step === 'plata' && (
-            <>
-              <PanelCard title="Rezumat">
-                <Stack spacing={1}>
-                  <SummaryRow label="Serviciu" value={service?.title ?? ''} />
-                  <SummaryRow label="Solicitant" value={`${solicitant.nume ?? ''} ${solicitant.prenume ?? ''}`.trim()} />
-                  <SummaryRow label="Sediu social" value={officeSummary(officeValue, offices)} />
-                  {!hosting && signature && <SummaryRow label="Acord" value="Semnat" />}
-                  <SummaryRow label="De plată" value={service?.price ?? ''} strong />
-                </Stack>
-              </PanelCard>
-              <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.88rem', lineHeight: 1.6 }}>
-                După plată, dosarul pleacă automat la Consulto. Primești pe email confirmarea și factura, iar echipa te
-                contactează dacă mai e nevoie de ceva.
-              </Typography>
-              <Stack spacing={1}>
-                <TermsAcceptance checked={termsAccepted} onChange={setTermsAccepted} disabled={submitting} />
-                <PaymentPolicyAcceptance checked={policyAccepted} onChange={setPolicyAccepted} disabled={submitting} />
-              </Stack>
-              {error && (
-                <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-                  {error}
-                </Alert>
-              )}
-            </>
-          )}
-        </Stack>
-      </Box>
-
-      <Box
-        sx={{
-          px: { xs: 2, sm: 3 },
-          pt: 1.5,
-          pb: { xs: 'calc(12px + var(--sab))', sm: 2 },
-          borderTop: `1px solid ${TOKENS.border}`,
-          backgroundColor: TOKENS.paper,
-        }}
-      >
-        {missing.length > 0 && step !== 'acord' && (
-          <Typography role="status" aria-live="polite" sx={{ color: TOKENS.textMuted, fontSize: '0.8rem', mb: 1 }}>
-            Mai lipsește: {missing.join(', ')}.
-          </Typography>
+        {step === 'contact' && (
+          <>
+            <PanelCard>
+              <div className="p-order__intro">
+                {SERVICE_INTRO[serviceKey].map((line) => (
+                  <div key={line}>
+                    <LuCheck aria-hidden />
+                    <span>{line}</span>
+                  </div>
+                ))}
+              </div>
+            </PanelCard>
+            <PanelCard title="Datele de contact">
+              <div className="p-order__stack">
+                <Field label="Nume complet" htmlFor="order-name">
+                  <Input id="order-name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} autoComplete="name" />
+                </Field>
+                <Field label="Email" htmlFor="order-email" hint="Aici primești confirmarea plății și factura.">
+                  <Input id="order-email" type="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} autoComplete="email" />
+                </Field>
+                <Field label="Telefon" htmlFor="order-phone">
+                  <Input id="order-phone" type="tel" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} autoComplete="tel" />
+                </Field>
+              </div>
+            </PanelCard>
+          </>
         )}
-        <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'space-between' }}>
-          <Button
-            onClick={() => (stepIndex === 0 ? onClose() : setStepIndex((i) => i - 1))}
-            disabled={submitting}
-            sx={{ textTransform: 'none', fontWeight: 700, color: TOKENS.textMuted }}
-          >
+
+        {step === 'persoana' && (
+          <>
+            <PanelCard title="Buletinul">
+              <div className="p-order__stack" style={{ gap: 12 }}>
+                <p className="p-order__muted">
+                  Încarcă o poză clară sau un PDF cu buletinul. Citim datele și le completăm noi mai jos — tu doar le
+                  verifici. Actul merge la Consulto împreună cu dosarul.
+                </p>
+                <label className={cx('p-btn p-btn--secondary p-order__upload', identityDocument && 'is-done')}>
+                  {identityDocument ? <LuCheck aria-hidden /> : <LuUpload aria-hidden />}
+                  <span className="p-ellipsis">{identityDocument ? identityDocument.fileName : 'Încarcă buletinul'}</span>
+                  <input type="file" accept={ALLOWED_DOCUMENT_TYPES.join(',')} onChange={(e) => void pickDocument(e.target.files?.[0])} />
+                </label>
+                {documentError && <p className="p-order__error">{documentError}</p>}
+                {scanning && (
+                  <div className="p-order__scan" role="status">
+                    <Spinner size="sm" />
+                    Citim datele din buletin…
+                  </div>
+                )}
+                {!scanning && scanNote && <Note tone="accent">{scanNote}</Note>}
+              </div>
+            </PanelCard>
+
+            <PanelCard>
+              <PersoanaFizicaForm value={solicitant} onChange={setSolicitant} onBlur={() => {}} prefilled={prefilled} disabled={scanning} />
+            </PanelCard>
+
+            {hosting && (
+              <PanelCard title="Ai deja PFA?">
+                <div className="p-order__stack">
+                  <p className="p-order__muted">
+                    Dacă PFA-ul există deja, scrie-ne denumirea și CUI-ul. Dacă e în curs de înființare, lasă câmpurile goale.
+                  </p>
+                  <Field label="Denumirea PFA (opțional)" htmlFor="order-company">
+                    <Input id="order-company" value={company.name} onChange={(e) => setCompany({ ...company, name: e.target.value })} />
+                  </Field>
+                  <Field label="CUI (opțional)" htmlFor="order-cui">
+                    <Input id="order-cui" value={company.cui} onChange={(e) => setCompany({ ...company, cui: e.target.value })} />
+                  </Field>
+                </div>
+              </PanelCard>
+            )}
+          </>
+        )}
+
+        {step === 'sediu' &&
+          (hosting ? (
+            offices && offices.length > 0 ? (
+              <PanelCard title="În ce zonă vrei sediul social?">
+                <div className="p-order__stack">
+                  <p className="p-order__muted">
+                    Alege zona care ți se potrivește. Adresa exactă și contractul de găzduire vin de la
+                    Consulto după validarea dosarului.
+                  </p>
+                  <OfficeZonePicker
+                    offices={offices}
+                    value={officeValue.office.consultoOfficeId}
+                    onChange={(consultoOfficeId) =>
+                      setOfficeValue({ ...officeValue, office: { ...officeValue.office, type: 'ConsultoProvided', consultoOfficeId } })
+                    }
+                  />
+                </div>
+              </PanelCard>
+            ) : (
+              <Note tone="accent">
+                {offices === null ? 'Se încarcă zonele disponibile…' : 'Momentan nu există zone disponibile. Revino mai târziu sau scrie-ne la contact@ridelance.ro.'}
+              </Note>
+            )
+          ) : (
+            <RegisteredOfficeForm value={officeValue} domiciliu={solicitant.domiciliu} offices={offices} onChange={(value) => setOfficeValue(value)} onBlur={() => {}} />
+          ))}
+
+        {step === 'acord' &&
+          (!flow ? (
+            <div className="p-order__center">
+              <Spinner size="lg" />
+            </div>
+          ) : !consentDone ? (
+            <ConsentWizard steps={flow.steps} onComplete={() => setConsentDone(true)} />
+          ) : (
+            <PanelCard title="Semnătură de consimțământ">
+              <div className="p-order__stack">
+                <p className="p-order__muted" style={{ color: 'var(--ink)', lineHeight: 1.65 }}>
+                  Prin această semnătură confirmi că ai citit, înțeles și acceptat toate declarațiile
+                  de mai sus și că semnătura aplicată are valoare juridică.
+                </p>
+                <SignaturePad onChange={setSignature} />
+              </div>
+            </PanelCard>
+          ))}
+
+        {step === 'plata' && (
+          <>
+            <PanelCard title="Rezumat">
+              <div className="p-order__summary">
+                <SummaryRow label="Serviciu" value={service?.title ?? ''} />
+                <SummaryRow label="Solicitant" value={`${solicitant.nume ?? ''} ${solicitant.prenume ?? ''}`.trim()} />
+                <SummaryRow label="Sediu social" value={officeSummary(officeValue, offices)} />
+                {!hosting && signature && <SummaryRow label="Acord" value="Semnat" />}
+                <SummaryRow label="De plată" value={service?.price ?? ''} strong />
+              </div>
+            </PanelCard>
+            <p className="p-order__muted">
+              După plată, dosarul pleacă automat la Consulto. Primești pe email confirmarea și factura, iar echipa te
+              contactează dacă mai e nevoie de ceva.
+            </p>
+            <div className="p-order__checks">
+              <TermsAcceptance checked={termsAccepted} onChange={setTermsAccepted} disabled={submitting} />
+              <PaymentPolicyAcceptance checked={policyAccepted} onChange={setPolicyAccepted} disabled={submitting} />
+            </div>
+            {error && <Note tone="neg">{error}</Note>}
+          </>
+        )}
+      </div>
+
+      <div className="p-order__foot">
+        {missing.length > 0 && step !== 'acord' && (
+          <p role="status" aria-live="polite" className="p-order__missing">
+            Mai lipsește: {missing.join(', ')}.
+          </p>
+        )}
+        <div className="p-order__actions">
+          <Button variant="ghost" onClick={() => (stepIndex === 0 ? onClose() : setStepIndex((i) => i - 1))} disabled={submitting}>
             {stepIndex === 0 ? 'Renunță' : 'Înapoi'}
           </Button>
           {/* La acord, butonul apare abia după declarații: până atunci wizardul lor are pașii proprii. */}
           {(step !== 'acord' || consentDone) && (
-            <Button
-              variant="contained"
-              onClick={next}
-              disabled={submitting || scanning || missing.length > 0}
-              startIcon={submitting ? <CircularProgress size={16} sx={{ color: alpha('#fff', 0.9) }} /> : undefined}
-              sx={{
-                ...displaySx,
-                textTransform: 'none',
-                fontWeight: 700,
-                px: 3,
-                backgroundColor: TOKENS.primary,
-                '&:hover': { backgroundColor: TOKENS.primaryStrong },
-              }}
-            >
+            <Button variant="primary" onClick={next} disabled={scanning || missing.length > 0} loading={submitting}>
               {isLast ? `Plătește ${service?.price ?? ''}` : 'Continuă'}
             </Button>
           )}
-        </Stack>
-      </Box>
+        </div>
+      </div>
     </>
   )
 }
@@ -701,35 +558,25 @@ function officeSummary({ office }: RegisteredOfficeValue, offices: ConsultoOffic
 
 function SummaryRow({ label, value, strong }: { label: string; value: ReactNode; strong?: boolean }) {
   return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-      <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.9rem' }}>{label}</Typography>
-      <Typography sx={{ color: TOKENS.ink, fontWeight: strong ? 800 : 600, fontSize: '0.9rem', textAlign: 'right' }}>
-        {value}
-      </Typography>
-    </Stack>
+    <div>
+      <span>{label}</span>
+      <b className={strong ? 'is-strong' : undefined}>{value}</b>
+    </div>
   )
 }
 
 /** Pașii, ca bare: cât s-a făcut și cât mai e, fără etichete care nu încap pe telefon. */
 function StepRail({ steps, current }: { steps: StepId[]; current: number }) {
   return (
-    <Stack spacing={0.8} sx={{ mt: 1.5 }}>
-      <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.8rem', fontWeight: 600 }}>
+    <div className="p-order__rail">
+      <span>
         Pasul {current + 1} din {steps.length} · {STEP_TITLES[steps[current]]}
-      </Typography>
-      <Stack direction="row" spacing={0.6}>
+      </span>
+      <div className="p-order__bars">
         {steps.map((id, i) => (
-          <Box
-            key={id}
-            sx={{
-              flex: 1,
-              height: 4,
-              borderRadius: 2,
-              backgroundColor: i <= current ? TOKENS.primary : alpha(TOKENS.ink, 0.08),
-            }}
-          />
+          <i key={id} className={i <= current ? 'is-on' : undefined} />
         ))}
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }

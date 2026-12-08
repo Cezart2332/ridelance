@@ -1,17 +1,18 @@
-import { Avatar } from '@mui/material'
-import type { SxProps, Theme } from '@mui/material/styles'
+import type { CSSProperties } from 'react'
 
 import { uploadUrl } from '../../lib/api'
-import { AVATAR_PALETTE, DASHBOARD_TOKENS } from '../dashboard/dashboardTheme'
+import { cx } from '../dashboard/pfa-ui'
 
 /**
- * Avatarul unui proprietar — firmă sau PFA — cu logo dacă există și inițiale dacă nu.
- *
- * Există o singură dată fiindcă spec-ul îl cere în patru locuri deodată: sidebar-ul (§2.1),
- * cele trei previzualizări din Profil (§3.1) și cardul de mașină din marketplace (§4.1). Regula
- * de fallback trebuie să dea același rezultat în toate — un proprietar care apare cu alt cerc
- * colorat pe marketplace decât în dashboard arată ca doi proprietari diferiți.
+ * Avatarul unui proprietar — firmă sau PFA — cu logo dacă există și inițiale dacă nu. Aceeași regulă
+ * peste tot: un proprietar cu alt cerc colorat pe marketplace decât în dashboard arată ca doi.
  */
+
+/**
+ * Familia albastru → violet → ardezie: verdele, ambra și roșul au înțeles de stare. Toate au
+ * contrast ≥ 4.5:1 cu textul alb.
+ */
+const AVATAR_PALETTE = ['#0E7FA8', '#1D4ED8', '#4F46E5', '#6D28D9', '#9333EA', '#334155'] as const
 
 /** Maximum două litere, din primele două cuvinte care chiar sunt cuvinte. */
 function initialsFrom(name: string): string {
@@ -28,12 +29,7 @@ function initialsFrom(name: string): string {
     .join('')
 }
 
-/**
- * Culoarea de fundal, derivată determinist din nume.
- *
- * Suma codurilor de caracter, nu `charCodeAt(0)`: „TUKI GO" și „TRANS GO" ar fi primit aceeași
- * culoare, iar în sidebar-ul cuiva care jonglează cu două conturi asta e exact confuzia de evitat.
- */
+/** Culoarea de fundal, derivată determinist din suma codurilor de caracter ale numelui. */
 function avatarColorFor(name: string): string {
   const sum = [...name].reduce((acc, char) => acc + char.codePointAt(0)!, 0)
   return AVATAR_PALETTE[sum % AVATAR_PALETTE.length]
@@ -42,38 +38,31 @@ function avatarColorFor(name: string): string {
 export interface OwnerAvatarProps {
   /** Denumirea proprietarului. Sursa inițialelor și a culorii de fallback. */
   name: string
-  /**
-   * Logo-ul încărcat, ca și cale relativă întoarsă de API. Lipsa lui nu e o eroare — e cazul
-   * obișnuit. Originea o adaugă componenta: pusă direct în `src`, calea s-ar rezolva față de
-   * pagina curentă și fișierul ar fi cerut de la frontend, unde nu există.
-   */
+  /** Logo-ul încărcat, ca și cale relativă întoarsă de API; originea o adaugă componenta. */
   logoUrl?: string | null
-  /** Diametrul în px. 28 pe cardul de mașină, 32 pe pagina de detaliu (spec §4.1). */
+  /** Diametrul în px. */
   size?: number
-  sx?: SxProps<Theme>
+  style?: CSSProperties
+  className?: string
 }
 
-export function OwnerAvatar({ name, logoUrl, size = 34, sx }: OwnerAvatarProps) {
-  const initials = initialsFrom(name)
-
+export function OwnerAvatar({ name, logoUrl, size = 34, style, className }: OwnerAvatarProps) {
+  const src = uploadUrl(logoUrl) || undefined
   return (
-    <Avatar
-      src={uploadUrl(logoUrl) || undefined}
-      // Numele e mereu scris lângă avatar, deci alt-ul l-ar dubla pentru un screen reader.
-      alt=""
+    <span
       aria-hidden
-      sx={{
+      className={cx('p-owner-avatar', className)}
+      style={{
         width: size,
         height: size,
-        bgcolor: avatarColorFor(name),
-        color: DASHBOARD_TOKENS.paper,
-        fontWeight: 800,
         // Inițialele scalează cu cercul; sub ~0.4 din diametru arată pierdute în mijloc.
-        fontSize: `${Math.round(size * 0.4)}px`,
-        ...sx,
+        fontSize: Math.round(size * 0.4),
+        background: avatarColorFor(name),
+        ...style,
       }}
     >
-      {initials}
-    </Avatar>
+      {/* Numele e mereu scris lângă avatar, deci alt-ul l-ar dubla pentru un screen reader. */}
+      {src ? <img src={src} alt="" /> : initialsFrom(name)}
+    </span>
   )
 }

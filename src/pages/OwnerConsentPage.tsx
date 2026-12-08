@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import { LuCircleCheck } from 'react-icons/lu'
 import { useParams } from 'react-router-dom'
 
 import { SignaturePad, type SignatureResult } from '../components/onboarding/companyFormation/SignaturePad'
 import { api } from '../lib/axios'
-import { TOKENS } from '../constants/tokens'
+import { Button, Note, Spinner } from '../components/dashboard/pfa-ui'
 import logo from '../assets/logo.svg'
 
 interface OwnerConsentRequest {
@@ -65,89 +64,50 @@ export function OwnerConsentPage() {
     }
   }
 
-  const card = {
-    p: { xs: 2, md: 3 },
-    borderRadius: `${TOKENS.radius.lg}px`,
-    border: `1px solid ${TOKENS.border}`,
-    bgcolor: TOKENS.paper,
-  } as const
-
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: TOKENS.surface, py: { xs: 3, md: 6 } }}>
-      <Container maxWidth="sm">
-        <Stack spacing={3}>
-          <Box component="img" src={logo} alt="RIDElance" sx={{ height: 34, width: 'auto', alignSelf: 'center' }} />
+    <div className="s-sign">
+      <div className="s-sign__wrap">
+        <img className="s-sign__logo" src={logo} alt="RIDElance" />
 
-          {loading && (
-            <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>
-              <CircularProgress sx={{ color: TOKENS.primary }} />
-            </Box>
-          )}
+        {loading && (
+          <div className="s-sign__center">
+            <Spinner size="lg" />
+          </div>
+        )}
 
-          {!loading && error && !request && (
-            <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.lg}px`, fontWeight: 600 }}>
-              {error}
-            </Alert>
-          )}
+        {!loading && error && !request && <Note tone="neg">{error}</Note>}
 
-          {signed && (
-            <Stack spacing={2} sx={{ alignItems: 'center', py: 6, textAlign: 'center' }}>
-              <CheckCircleRoundedIcon sx={{ fontSize: 56, color: '#16A34A' }} />
-              <Typography sx={{ fontWeight: 850, fontSize: '1.35rem', color: TOKENS.ink }}>
-                Acordul a fost semnat
-              </Typography>
-            </Stack>
-          )}
+        {signed && (
+          <div className="s-sign__done">
+            <LuCircleCheck aria-hidden />
+            <h1>Acordul a fost semnat</h1>
+          </div>
+        )}
 
-          {!loading && request && !signed && (
-            <>
-              <Typography
-                component="h1"
-                sx={{ fontWeight: 850, fontSize: { xs: '1.3rem', md: '1.6rem' }, color: TOKENS.ink, textAlign: 'center' }}
-              >
-                Acordul proprietarului pentru sediul profesional
-              </Typography>
+        {!loading && request && !signed && (
+          <>
+            <div className="s-sign__head">
+              <h1>Acordul proprietarului pentru sediul profesional</h1>
+            </div>
 
-              <Box sx={card}>
-                <Typography sx={{ color: TOKENS.ink, lineHeight: 1.7 }}>{request.consentText}</Typography>
-              </Box>
+            <div className="s-sign__card">
+              <p className="s-sign__text">{request.consentText}</p>
+            </div>
 
-              <Box sx={card}>
-                <Typography sx={{ fontWeight: 800, color: TOKENS.ink, mb: 2 }}>
-                  Semnătura, {request.ownerName}
-                </Typography>
+            <div className="s-sign__card">
+              <strong className="s-sign__label">Semnătura, {request.ownerName}</strong>
 
-                <SignaturePad onChange={setSignature} disabled={signing} />
+              <SignaturePad onChange={setSignature} disabled={signing} />
 
-                {error && (
-                  <Alert severity="error" sx={{ mt: 2, borderRadius: `${TOKENS.radius.md}px`, fontWeight: 600 }}>
-                    {error}
-                  </Alert>
-                )}
+              {error && <Note tone="neg">{error}</Note>}
 
-                <Button
-                  fullWidth
-                  variant="contained"
-                  disableElevation
-                  onClick={() => void sign()}
-                  disabled={!signature || signing}
-                  sx={{
-                    mt: 2.5,
-                    py: 1.3,
-                    textTransform: 'none',
-                    fontWeight: 800,
-                    borderRadius: `${TOKENS.radius.md}px`,
-                    bgcolor: TOKENS.primary,
-                    '&:hover': { bgcolor: TOKENS.primaryStrong },
-                  }}
-                >
-                  {signing ? 'Se înregistrează…' : 'Semnez acordul'}
-                </Button>
-              </Box>
-            </>
-          )}
-        </Stack>
-      </Container>
-    </Box>
+              <Button variant="primary" size="lg" block onClick={() => void sign()} disabled={!signature || signing}>
+                {signing ? 'Se înregistrează…' : 'Semnez acordul'}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   )
 }

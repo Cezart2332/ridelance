@@ -1,19 +1,8 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
-import {
-  Box,
-  Button,
-  Chip,
-  IconButton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { useEffect, useState } from 'react'
+import { LuCheck, LuPencil } from 'react-icons/lu'
 
 import { documentService, type ExtractedField } from '../../../../services/document.service'
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../../../panel/tokens'
-import { fade } from '../../../panel/tokens'
+import { Badge, Button, Field, IconButton, Input } from '../../pfa-ui'
 
 const FIELD_LABELS: Record<string, string> = {
   // Buletin
@@ -87,7 +76,7 @@ function FieldRow({ field, onSaved }: { field: ExtractedField; onSaved: () => vo
   const lowConfidence = field.reviewState === 'NeedsManualReview'
   const confirmed = field.confirmedSource !== 'None'
 
-  const chipColor = confirmed ? 'var(--rl-green-text)' : lowConfidence ? 'var(--rl-yellow-text)' : TOKENS.textMuted
+  const tone = confirmed ? 'pos' : lowConfidence ? 'warn' : 'neutral'
   const chipLabel = confirmed
     ? `Confirmat (${field.confirmedSource === 'Admin' ? 'admin' : 'client'})`
     : lowConfidence
@@ -108,38 +97,43 @@ function FieldRow({ field, onSaved }: { field: ExtractedField; onSaved: () => vo
   }
 
   return (
-    <Box sx={{ py: 0.6 }}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-        <Typography variant="caption" sx={{ minWidth: 140, color: TOKENS.textMuted, fontWeight: 700 }}>
-          {fieldLabel(field.fieldKey)}
-        </Typography>
-        <Typography variant="body2" sx={{ flex: 1, fontWeight: 650, color: TOKENS.ink, wordBreak: 'break-word' }}>
-          {field.effectiveValue || '—'}
-        </Typography>
-        <Chip
-          size="small"
-          label={chipLabel}
-          sx={{ fontSize: '0.62rem', fontWeight: 700, bgcolor: fade(chipColor, 0.1), color: chipColor, flexShrink: 0 }}
-        />
+    <div className="p-xfield">
+      <div className="p-xfield__row">
+        <span className="p-xfield__key">{fieldLabel(field.fieldKey)}</span>
+        <span className="p-xfield__val">{field.effectiveValue || '—'}</span>
+        <Badge tone={tone}>{chipLabel}</Badge>
         {!field.isSensitive && !editing && (
-          <IconButton size="small" onClick={() => { setValue(field.effectiveValue ?? ''); setEditing(true) }} title="Corectează">
-            <EditRoundedIcon sx={{ fontSize: 15 }} />
-          </IconButton>
+          <IconButton
+            size="sm"
+            icon={LuPencil}
+            label="Corectează"
+            onClick={() => {
+              setValue(field.effectiveValue ?? '')
+              setEditing(true)
+            }}
+          />
         )}
-      </Stack>
+      </div>
 
       {editing && (
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 0.8, pl: { sm: '148px' } }}>
-          <TextField size="small" label="Valoare corectă" value={value} onChange={(e) => setValue(e.target.value)} sx={{ flex: 1 }} />
-          <TextField size="small" label="Motiv (obligatoriu)" value={reason} onChange={(e) => setReason(e.target.value)} sx={{ flex: 1 }} />
-          <Button size="small" variant="contained" disabled={busy || !reason.trim()} startIcon={<CheckRoundedIcon />} onClick={save}
-            sx={{ fontWeight: 700, bgcolor: 'var(--rl-green-text)', '&:hover': { bgcolor: 'var(--rl-green-text)' }, boxShadow: 'none' }}>
-            Salvează
-          </Button>
-          <Button size="small" onClick={() => setEditing(false)} sx={{ color: TOKENS.textMuted }}>Renunță</Button>
-        </Stack>
+        <div className="p-xfield__edit">
+          <Field label="Valoare corectă">
+            <Input value={value} onChange={(e) => setValue(e.target.value)} />
+          </Field>
+          <Field label="Motiv (obligatoriu)">
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <div className="p-row" style={{ gap: 6, alignSelf: 'end' }}>
+            <Button variant="primary" size="sm" icon={LuCheck} disabled={busy || !reason.trim()} loading={busy} onClick={save}>
+              Salvează
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Renunță
+            </Button>
+          </div>
+        </div>
       )}
-    </Box>
+    </div>
   )
 }
 
@@ -160,14 +154,14 @@ export default function AdminExtractedFields({ documentId }: { documentId: strin
   useEffect(load, [documentId])
 
   return (
-    <Box sx={{ px: 2, py: 1.25, borderRadius: 1.5, bgcolor: 'action.hover' }}>
+    <div className="p-xfields">
       {fields === null ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>Se încarcă…</Typography>
+        <span className="p-xs p-muted">Se încarcă…</span>
       ) : fields.length === 0 ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>Nu s-a citit nimic din document.</Typography>
+        <span className="p-xs p-muted">Nu s-a citit nimic din document.</span>
       ) : (
         fields.map((f) => <FieldRow key={f.id} field={f} onSaved={load} />)
       )}
-    </Box>
+    </div>
   )
 }

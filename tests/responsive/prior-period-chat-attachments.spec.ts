@@ -161,7 +161,7 @@ test('chatul arată pozele și fișierele și trimite un fișier atașat', async
   await expect(viewer.getByRole('img', { name: 'bon.jpg' })).toBeVisible()
   await expect(viewer.getByRole('button', { name: 'Descarcă poza' })).toBeVisible()
   // Captura după ce s-a terminat apariția (fade), ca fundalul să fie cel final.
-  await expect(page.locator('.MuiDialog-container')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.p-fullscreen')).toHaveCSS('opacity', '1')
   await page.screenshot({ path: `test-results/chat-photo-viewer-${info.project.name}.png` })
   await viewer.getByRole('button', { name: 'Închide' }).click()
   await expect(viewer).toHaveCount(0)

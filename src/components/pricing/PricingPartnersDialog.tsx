@@ -1,6 +1,4 @@
-import { Box, Dialog, DialogContent, DialogTitle, IconButton, Stack, Typography } from '@mui/material'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import { TOKENS } from '../../constants/tokens'
+import { Dialog } from '../dashboard/pfa-ui'
 import { getPartnerBenefit } from '../../data/benefits'
 import type { Audience } from '../../data/plans'
 
@@ -14,25 +12,27 @@ const benefits = [
 ]
 
 export function PricingPartnersDialog({ audience, open, onClose }: { audience: Audience; open: boolean; onClose: () => void }) {
-  return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="pricing-partners-title" slotProps={{ paper: { sx: { borderRadius: `${TOKENS.radius.xl}px` } } }}>
-    <DialogTitle id="pricing-partners-title" sx={{ pr: 7, fontWeight: 800, color: TOKENS.ink }}>
-      Beneficii prin partenerii oficiali
-      <IconButton aria-label="Închide beneficiile" onClick={onClose} sx={{ position: 'absolute', right: 12, top: 12 }}><CloseRoundedIcon /></IconButton>
-    </DialogTitle>
-    <DialogContent>
-      <Stack spacing={1.5}>
-        {benefits.filter((benefit) => benefit.audience.includes(audience)).map((benefit) => {
-          const partner = getPartnerBenefit(benefit.slug)
-          return <Box key={benefit.slug} sx={{ p: 2, border: `1px solid ${TOKENS.border}`, borderRadius: `${TOKENS.radius.lg}px`, backgroundColor: TOKENS.surface }}>
-            <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, mb: 1 }}>
-              {partner && <Box component="img" src={partner.image} alt="" sx={{ width: 42, height: 26, objectFit: 'contain' }} />}
-              <Typography sx={{ fontWeight: 800, color: TOKENS.ink }}>{partner?.name}</Typography>
-            </Stack>
-            <Typography sx={{ fontSize: '0.87rem', lineHeight: 1.65, color: TOKENS.textMuted }}>{benefit.text}</Typography>
-          </Box>
-        })}
-      </Stack>
-      <Typography sx={{ mt: 2, fontSize: '0.76rem', lineHeight: 1.6, color: TOKENS.textMuted }}>Beneficiile, valorile și condițiile comerciale pot varia în funcție de eligibilitate și de campaniile active ale partenerilor.</Typography>
-    </DialogContent>
-  </Dialog>
+  return (
+    <Dialog open={open} onClose={onClose} title="Beneficii prin partenerii oficiali" closeLabel="Închide beneficiile" width={560}>
+      <div className="p-stack p-stack--sm">
+        {benefits
+          .filter((benefit) => benefit.audience.includes(audience))
+          .map((benefit) => {
+            const partner = getPartnerBenefit(benefit.slug)
+            return (
+              <div key={`${benefit.slug}-${benefit.audience.join()}`} className="s-benefit">
+                <div className="s-benefit__head">
+                  {partner && <img src={partner.image} alt="" />}
+                  <strong>{partner?.name}</strong>
+                </div>
+                <p>{benefit.text}</p>
+              </div>
+            )
+          })}
+        <p className="p-small p-muted">
+          Beneficiile, valorile și condițiile comerciale pot varia în funcție de eligibilitate și de campaniile active ale partenerilor.
+        </p>
+      </div>
+    </Dialog>
+  )
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Box, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 
 import { authService } from '../../services/auth.service'
@@ -10,7 +9,7 @@ import { AuthFormHeader } from './shell/AuthFormHeader'
 import { AuthSwitchLink } from './shell/AuthSwitchLink'
 import { CodeInput } from './shell/CodeInput'
 import { PasswordField } from './shell/PasswordField'
-import { AUTH_COLORS, AUTH_DENSITY, authInputSx, authPrimaryButtonSx } from './shell/authShellSx'
+import { AuthButton, AuthInput } from './shell/authUi'
 import { validateEmail, validateNewPassword, validatePasswordConfirmation } from './authValidation'
 
 /** Aceleași valori ca `Domain/Users/PasswordReset.cs`. */
@@ -105,10 +104,8 @@ export default function ForgotPasswordPage() {
     return (
       <AuthLayout>
         {header}
-        <Box component="form" onSubmit={handleEmail} noValidate>
-          <TextField
-            fullWidth
-            hiddenLabel
+        <form className="a-form" onSubmit={handleEmail} noValidate>
+          <AuthInput
             autoFocus
             type="email"
             placeholder="Email"
@@ -117,15 +114,14 @@ export default function ForgotPasswordPage() {
             onChange={(event) => setEmail(event.target.value)}
             onBlur={() => setEmailTouched(true)}
             disabled={isLoading}
-            error={Boolean(emailError)}
-            helperText={emailError}
-            slotProps={{ htmlInput: { 'aria-label': 'Email', 'aria-required': true } }}
-            sx={authInputSx}
+            error={emailError}
+            aria-label="Email"
+            aria-required
           />
-          <Button type="submit" variant="contained" fullWidth loading={isLoading} sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}>
+          <AuthButton type="submit" loading={isLoading} className="a-gap-cta">
             Trimite codul
-          </Button>
-        </Box>
+          </AuthButton>
+        </form>
       </AuthLayout>
     )
   }
@@ -133,16 +129,16 @@ export default function ForgotPasswordPage() {
   return (
     <AuthLayout>
       {header}
-      <Box component="form" onSubmit={handleReset} noValidate>
+      <form className="a-form" onSubmit={handleReset} noValidate>
         {notice && (
-          <Typography variant="body2" sx={{ mb: 2, color: AUTH_COLORS.textMuted }} role="status">
+          <p className="a-status" role="status">
             {notice}
-          </Typography>
+          </p>
         )}
 
         <CodeInput digits={digits} onChange={setDigits} disabled={isLoading} autoFocus />
 
-        <Stack sx={{ mt: 2.5, ...AUTH_DENSITY.betweenFields }}>
+        <div className="a-fields a-mt">
           <PasswordField
             label="Parola nouă"
             placeholder="Parola nouă"
@@ -164,38 +160,29 @@ export default function ForgotPasswordPage() {
             disabled={isLoading}
             error={confirmationError}
           />
-        </Stack>
+        </div>
 
-        <Button type="submit" variant="contained" fullWidth loading={isLoading} sx={{ ...AUTH_DENSITY.metaToCta, ...authPrimaryButtonSx }}>
+        <AuthButton type="submit" loading={isLoading} className="a-gap-cta">
           Schimbă parola
-        </Button>
-      </Box>
+        </AuthButton>
+      </form>
 
-      <Stack direction="row" spacing={2} sx={{ mt: 2.5, justifyContent: 'center' }}>
-        <Link
-          component="button"
-          type="button"
-          underline="hover"
-          disabled={cooldown > 0 || isLoading}
-          onClick={() => void sendCode()}
-          sx={{ color: cooldown > 0 ? AUTH_COLORS.textMuted : AUTH_COLORS.primary, fontWeight: 600, fontSize: '0.9rem' }}
-        >
+      <div className="a-row a-row--center a-mt">
+        <button type="button" className="a-link a-link--sm" disabled={cooldown > 0 || isLoading} onClick={() => void sendCode()}>
           {cooldown > 0 ? `Retrimite codul în ${cooldown}s` : 'Retrimite codul'}
-        </Link>
-        <Link
-          component="button"
+        </button>
+        <button
           type="button"
-          underline="hover"
+          className="a-link a-link--sm"
           onClick={() => {
             setStep('email')
             setError(null)
             setNotice(null)
           }}
-          sx={{ color: AUTH_COLORS.primary, fontWeight: 600, fontSize: '0.9rem' }}
         >
           Altă adresă
-        </Link>
-      </Stack>
+        </button>
+      </div>
     </AuthLayout>
   )
 }

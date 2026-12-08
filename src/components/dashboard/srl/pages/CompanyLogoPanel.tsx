@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import UploadRoundedIcon from '@mui/icons-material/UploadRounded'
-import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded'
+import { LuBadgeCheck, LuUpload } from 'react-icons/lu'
 
 import { OwnerAvatar } from '../../../common/OwnerAvatar'
 import { prepareLogoImage } from '../../../../lib/imageProcessing'
 import { companyService } from '../../../../services/company.service'
-import { DASHBOARD_TOKENS } from '../../dashboardTheme'
+import { Button } from '../../pfa-ui'
 import { Panel } from '../../ui'
 
 /**
@@ -96,28 +93,14 @@ export function CompanyLogoPanel({
     }
   }
 
-
-
   return (
-    <Panel
-      title="Logo firmă"
-      subtitle="Recomandat: logo-ul firmei, nu o fotografie personală. Orice imagine — o pregătim noi pentru cele trei locuri de mai jos."
-    >
-      <Stack spacing={2.5}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1.5 }}>
+    <Panel title="Logo firmă">
+      <div className="p-stack" style={{ gap: 20 }}>
+        <div className="p-row p-row--wrap" style={{ gap: 16 }}>
           <OwnerAvatar name={companyName} logoUrl={logoUrl} size={72} />
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-            <Button
-              variant="contained"
-              disableElevation
-              disabled={uploading || !hasProfile}
-              startIcon={<UploadRoundedIcon />}
-              onClick={() => inputRef.current?.click()}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
-              {uploading ? 'Se pregătește…' : logoUrl ? 'Schimbă logo-ul' : 'Încarcă logo'}
-            </Button>
-          </Stack>
+          <Button variant="primary" icon={LuUpload} loading={uploading} disabled={uploading || !hasProfile} onClick={() => inputRef.current?.click()}>
+            {logoUrl ? 'Schimbă logo-ul' : 'Încarcă logo'}
+          </Button>
           <input
             ref={inputRef}
             type="file"
@@ -129,105 +112,75 @@ export function CompanyLogoPanel({
               event.target.value = ''
             }}
           />
-        </Stack>
+        </div>
 
-        {!hasProfile && (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem' }}>
-            Salvează întâi datele firmei — logo-ul se atașează profilului.
-          </Typography>
-        )}
+        {!hasProfile && <p className="p-small p-muted" style={{ margin: 0 }}>Salvează întâi datele firmei.</p>}
 
         {note && (
-          <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.85rem', fontWeight: 600 }}>
+          <p className="p-small p-muted" style={{ margin: 0, fontWeight: 600 }}>
             {note}
-          </Typography>
+          </p>
         )}
 
         {error && (
-          <Typography role="alert" sx={{ color: DASHBOARD_TOKENS.stateError, fontSize: '0.85rem', fontWeight: 600 }}>
+          <p role="alert" className="p-small p-neg" style={{ margin: 0, fontWeight: 600 }}>
             {error}
-          </Typography>
+          </p>
         )}
 
-        <Box>
-          <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: DASHBOARD_TOKENS.ink, mb: 1.2 }}>
+        <div>
+          <div className="p-small" style={{ fontWeight: 700, marginBottom: 10 }}>
             Cum se vede
-          </Typography>
-          <Stack
-            direction="row"
-            spacing={1.5}
-            sx={{ flexWrap: 'wrap', rowGap: 1.5, alignItems: 'stretch' }}
-          >
+          </div>
+          <div className="p-logo-previews">
             <PreviewTile label="În meniu">
-              <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center', minWidth: 0 }}>
+              <div className="p-row" style={{ gap: 10, minWidth: 0 }}>
                 <OwnerAvatar name={companyName} logoUrl={logoUrl} size={34} />
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 800, fontSize: '0.85rem' }}>
+                <div style={{ minWidth: 0 }}>
+                  <div className="p-ellipsis p-small" style={{ fontWeight: 800 }}>
                     {companyName}
-                  </Typography>
+                  </div>
                   {verified && (
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: DASHBOARD_TOKENS.textMuted }}>
+                    <div className="p-xs p-muted" style={{ fontWeight: 600 }}>
                       Flotă verificată
-                    </Typography>
+                    </div>
                   )}
-                </Box>
-              </Stack>
+                </div>
+              </div>
             </PreviewTile>
 
             <PreviewTile label="Pe cardul de mașină">
-              <Stack direction="row" spacing={0.9} sx={{ alignItems: 'center', minWidth: 0 }}>
+              <div className="p-row" style={{ gap: 7, minWidth: 0 }}>
                 <OwnerAvatar name={companyName} logoUrl={logoUrl} size={28} />
-                <Typography noWrap sx={{ fontWeight: 700, fontSize: '0.8rem', minWidth: 0 }}>
+                <span className="p-ellipsis p-xs" style={{ fontWeight: 700, minWidth: 0 }}>
                   {companyName}
-                </Typography>
-                {verified && (
-                  <VerifiedRoundedIcon sx={{ fontSize: 15, color: DASHBOARD_TOKENS.accent, flexShrink: 0 }} />
-                )}
-              </Stack>
+                </span>
+                {verified && <LuBadgeCheck aria-hidden className="p-accent" style={{ width: 15, height: 15, flexShrink: 0 }} />}
+              </div>
             </PreviewTile>
 
             <PreviewTile label="Pe mini-site">
-              <Stack spacing={1} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+              <div className="p-stack" style={{ gap: 8, alignItems: 'flex-start', minWidth: 0 }}>
                 <OwnerAvatar name={companyName} logoUrl={logoUrl} size={48} />
-                <Typography noWrap sx={{ fontWeight: 800, fontSize: '0.95rem', minWidth: 0, maxWidth: '100%' }}>
+                <span className="p-ellipsis" style={{ fontWeight: 800, maxWidth: '100%' }}>
                   {companyName}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             </PreviewTile>
-          </Stack>
-        </Box>
-
-
-      </Stack>
+          </div>
+        </div>
+      </div>
     </Panel>
   )
 }
 
 function PreviewTile({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box
-      sx={{
-        flex: '1 1 200px',
-        minWidth: 0,
-        p: 1.6,
-        borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-        border: `1px solid ${DASHBOARD_TOKENS.border}`,
-        bgcolor: alpha(DASHBOARD_TOKENS.ink, 0.015),
-      }}
-    >
-      <Typography
-        sx={{
-          fontSize: '0.68rem',
-          fontWeight: 700,
-          letterSpacing: 0.5,
-          textTransform: 'uppercase',
-          color: DASHBOARD_TOKENS.textSubtle,
-          mb: 1.2,
-        }}
-      >
+    <div className="p-logo-tile">
+      <div className="p-section-label" style={{ marginBottom: 10 }}>
         {label}
-      </Typography>
+      </div>
       {children}
-    </Box>
+    </div>
   )
 }

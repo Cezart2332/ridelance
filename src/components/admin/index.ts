@@ -1,6 +1,5 @@
 /**
- * Primitivele paginilor de admin. Fiecare e un strat subțire peste MUI — nu reimplementează
- * nimic din ce există deja — și niciuna nu conține culori: totul vine din `src/theme/adminTheme`.
+ * Primitivele paginilor de admin, construite pe kitul `pfa-ui`.
  */
 export { ActionMenu, type ActionMenuItem } from './ActionMenu'
 export { DocumentRow } from './DocumentRow'

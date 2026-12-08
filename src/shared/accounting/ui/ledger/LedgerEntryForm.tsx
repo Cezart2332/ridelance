@@ -1,5 +1,4 @@
-import { MenuItem, Stack, TextField } from '@mui/material'
-
+import { Field, Input, Select } from '../../../../components/dashboard/pfa-ui'
 import {
   LEDGER_TRANSACTION_TYPES,
   PAYMENT_METHODS,
@@ -26,47 +25,55 @@ export function LedgerEntryForm({
   const invalidAmount = values.amount.trim() !== '' && parseAmount(values.amount) === null
 
   return (
-    <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
+    <div className="ac-stack ac-full">
+      <div className="ac-fields ac-fields--2">
         <DateField label="Data" value={values.date} onChange={(value) => set('date', value)} fullWidth />
-        <TextField label="Document justificativ" value={values.documentLabel} onChange={(event) => set('documentLabel', event.target.value)} fullWidth />
-      </Stack>
-      <TextField label="Contrapartidă" value={values.counterparty} onChange={(event) => set('counterparty', event.target.value)} />
-      <TextField label="Descriere" value={values.description} onChange={(event) => set('description', event.target.value)} />
-      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
-        <TextField select label="Tip" value={values.transactionType} onChange={(event) => set('transactionType', event.target.value as LedgerTransactionType)} fullWidth>
-          {LEDGER_TRANSACTION_TYPES.map((type) => (
-            <MenuItem key={type} value={type}>
-              {LEDGER_TRANSACTION_TYPE_LABEL[type]}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField select label="Metodă" value={values.paymentMethod} onChange={(event) => set('paymentMethod', event.target.value as PaymentMethod)} fullWidth>
-          {PAYMENT_METHODS.map((method) => (
-            <MenuItem key={method} value={method}>
-              {PAYMENT_METHOD_LABEL[method]}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          label="Sumă (lei)"
-          value={values.amount}
-          onChange={(event) => set('amount', event.target.value)}
-          error={invalidAmount}
-          helperText={invalidAmount ? 'Sumă invalidă' : undefined}
-          fullWidth
-        />
-      </Stack>
+        <Field label="Document justificativ" htmlFor="le-doc">
+          <Input id="le-doc" value={values.documentLabel} onChange={(event) => set('documentLabel', event.target.value)} />
+        </Field>
+      </div>
+      <Field label="Contrapartidă" htmlFor="le-cp">
+        <Input id="le-cp" value={values.counterparty} onChange={(event) => set('counterparty', event.target.value)} />
+      </Field>
+      <Field label="Descriere" htmlFor="le-desc">
+        <Input id="le-desc" value={values.description} onChange={(event) => set('description', event.target.value)} />
+      </Field>
+      <div className="ac-fields ac-fields--3">
+        <Field label="Tip" htmlFor="le-type">
+          <Select
+            id="le-type"
+            value={values.transactionType}
+            onValueChange={(value) => set('transactionType', value as LedgerTransactionType)}
+            options={LEDGER_TRANSACTION_TYPES.map((type) => ({ value: type, label: LEDGER_TRANSACTION_TYPE_LABEL[type] }))}
+          />
+        </Field>
+        <Field label="Metodă" htmlFor="le-method">
+          <Select
+            id="le-method"
+            value={values.paymentMethod}
+            onValueChange={(value) => set('paymentMethod', value as PaymentMethod)}
+            options={PAYMENT_METHODS.map((method) => ({ value: method, label: PAYMENT_METHOD_LABEL[method] }))}
+          />
+        </Field>
+        <Field label="Sumă (lei)" htmlFor="le-amount" error={invalidAmount ? 'Sumă invalidă' : undefined}>
+          <Input id="le-amount" value={values.amount} onChange={(event) => set('amount', event.target.value)} aria-invalid={invalidAmount || undefined} />
+        </Field>
+      </div>
       {values.transactionType === 'EXPENSE' && (
-        <TextField select label="Categorie" value={values.category} onChange={(event) => set('category', event.target.value)}>
-          <MenuItem value="">Neclasificată</MenuItem>
-          {categories.filter((category) => category.category !== 'NON_RECOVERABLE_VAT' || values.category === category.category).map((category) => (
-            <MenuItem key={category.id} value={category.category}>
-              {category.label}
-            </MenuItem>
-          ))}
-        </TextField>
+        <Field label="Categorie" htmlFor="le-cat">
+          <Select
+            id="le-cat"
+            value={values.category}
+            onValueChange={(value) => set('category', value)}
+            options={[
+              { value: '', label: 'Neclasificată' },
+              ...categories
+                .filter((category) => category.category !== 'NON_RECOVERABLE_VAT' || values.category === category.category)
+                .map((category) => ({ value: category.category, label: category.label })),
+            ]}
+          />
+        </Field>
       )}
-    </Stack>
+    </div>
   )
 }

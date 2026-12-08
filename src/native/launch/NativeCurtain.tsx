@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { motion, useReducedMotion, type Transition } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -104,8 +103,7 @@ export function NativeCurtain() {
   }
 
   return (
-    <Box
-      component={motion.div}
+    <motion.div
       aria-hidden
       data-testid="native-curtain"
       data-phase={phase}
@@ -114,7 +112,7 @@ export function NativeCurtain() {
       animate={target}
       transition={transition}
       onAnimationComplete={onDone}
-      sx={{
+      style={{
         position: 'fixed',
         top: 0,
         left: 0,
@@ -125,23 +123,21 @@ export function NativeCurtain() {
         pointerEvents: 'auto',
       }}
     >
-      <Box
-        component="svg"
+      <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        sx={{ position: 'absolute', top: '100%', left: 0, width: '100%', height: CURVE_HEIGHT, display: 'block', mt: '-1px' }}
+        style={{ position: 'absolute', top: '100%', left: 0, width: '100%', height: CURVE_HEIGHT, display: 'block', marginTop: -1 }}
       >
         <path d={CURVE_PATH} fill={CURTAIN_COLOR} />
-      </Box>
+      </svg>
 
-      <Box
-        component={motion.img}
+      <motion.img
         src={logoDark}
         alt=""
         initial={false}
         animate={phase === 'boot' ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
         transition={{ duration: duration(0.28), ease: 'easeOut' }}
-        sx={{
+        style={{
           position: 'absolute',
           left: '50%',
           top: viewport / 2,
@@ -151,6 +147,6 @@ export function NativeCurtain() {
           pointerEvents: 'none',
         }}
       />
-    </Box>
+    </motion.div>
   )
 }

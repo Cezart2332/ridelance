@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Box, Button, Stack } from '@mui/material'
+
+import { Button } from '../../../../components/dashboard/pfa-ui'
 
 import { Initials, PageHeading, StatCard, StatGrid } from '../../../../components/panel/ui'
 import { ClientNotificationDialog } from '../../../../components/contabil/ClientNotificationDialog'
@@ -10,7 +11,7 @@ import { useAccountingNav, type ClientSection } from '../navigation'
 import { useNotify } from '../notify'
 import { useApi } from '../useApi'
 import { MonthSelect, Panel, SectionTitle } from './parts'
-import { currentFiscalPeriod, HAIRLINE, INK, isFinished, laggingDeclaration, type Tone } from './status'
+import { currentFiscalPeriod, isFinished, laggingDeclaration, type Tone } from './status'
 import { useClientJob } from './useClientJob'
 
 interface Task {
@@ -18,8 +19,6 @@ interface Task {
   text: string
   actions: ReactNode
 }
-
-const PRIMARY_BUTTON = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
 
 /** „Rezumat”: ce e de făcut în lună, grupat pe tip, fiecare cu butonul lui. */
 export function TodayView() {
@@ -38,7 +37,7 @@ export function TodayView() {
   const open = (row: ClientWorkspaceRow, section: ClientSection = 'luna', extra: Record<string, string> = {}) =>
     nav.openPfa(row.pfaId, section, { luna: period, ...extra })
   const primary = (label: string, onClick: () => void, key?: string) => (
-    <Button size="small" variant="contained" disabled={jobs.busy !== null} onClick={onClick} sx={PRIMARY_BUTTON}>
+    <Button size="sm" variant="ink" disabled={jobs.busy !== null} onClick={onClick}>
       {key && jobs.busy === key ? 'Se lucrează…' : label}
     </Button>
   )
@@ -50,7 +49,7 @@ export function TodayView() {
       text: row.reason ?? 'Lipsesc documente.',
       actions: (
         <>
-          <Button size="small" variant="outlined" onClick={() => setAsking(row)}>
+          <Button size="sm" onClick={() => setAsking(row)}>
             Cere clientului
           </Button>
           {primary('Încarcă', () => open(row))}
@@ -129,7 +128,7 @@ export function TodayView() {
   ]
   const processAll =
     unprocessed.length > 1 ? (
-      <Button size="small" variant="outlined" disabled={jobs.busy !== null} onClick={() => void jobs.run('process-all', () => accountingApi.months.process(period))}>
+      <Button size="sm" disabled={jobs.busy !== null} onClick={() => void jobs.run('process-all', () => accountingApi.months.process(period))}>
         {jobs.busy === 'process-all' ? 'Se lucrează…' : 'Procesează toți'}
       </Button>
     ) : null
@@ -143,18 +142,18 @@ export function TodayView() {
   const total = groups.reduce((sum, group) => sum + group.tasks.length, 0)
 
   return (
-    <Stack spacing={2.5} sx={{ minWidth: 0 }}>
-      <Box>
+    <div className="ac-stack ac-stack--lg">
+      <div>
         <PageHeading title="Rezumat" actions={<MonthSelect value={period} current={current} onChange={(value) => nav.setParam('luna', value)} />} />
         <StatGrid>
           {stats.map((stat) => (
             <StatCard key={stat.label} label={stat.label} value={stat.value} toneName={stat.value > 0 ? stat.tone : undefined} />
           ))}
         </StatGrid>
-      </Box>
+      </div>
 
       {total === 0 && (
-        <Panel sx={{ px: 2.5, py: 1 }}>
+        <Panel style={{ padding: '8px 20px' }}>
           <EmptyText>Nimic de făcut pentru luna aceasta.</EmptyText>
         </Panel>
       )}
@@ -162,44 +161,34 @@ export function TodayView() {
       {groups
         .filter((group) => group.tasks.length > 0)
         .map((group) => (
-          <Stack key={group.key} component="section" aria-label={group.title} spacing={1.25}>
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+          <section key={group.key} aria-label={group.title} className="ac-stack" style={{ gap: 10 }}>
+            <div className="ac-row ac-row--between">
               <SectionTitle tone={group.tone} title={group.title} count={group.tasks.length} />
               {group.action}
-            </Stack>
+            </div>
             <Panel>
               {group.tasks.map((task, index) => (
-                <Stack
-                  key={`${task.row.pfaId}-${index}`}
-                  direction={{ xs: 'column', sm: 'row' }}
-                  sx={{ alignItems: { sm: 'center' }, gap: 1.5, px: 2, py: 1.25, minHeight: 56, borderTop: index === 0 ? 'none' : `1px solid ${HAIRLINE}`, '&:hover': { bgcolor: 'var(--rl-hover)' } }}
-                >
-                  <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25, flexGrow: 1, minWidth: 0 }}>
+                <div key={`${task.row.pfaId}-${index}`} className="ac-task">
+                  <div className="ac-task__who">
                     <Initials name={task.row.name} />
-                    <Box sx={{ minWidth: 0, fontSize: 13, display: 'flex', flexWrap: 'wrap', columnGap: 1.25, alignItems: 'baseline' }}>
-                      <Box
-                        component="a"
+                    <div className="ac-task__text">
+                      <a
                         href="#"
                         onClick={(event) => {
                           event.preventDefault()
                           open(task.row)
                         }}
-                        sx={{ fontWeight: 600, color: INK, textDecoration: 'none', '&:hover': { color: 'var(--rl-blue-text)' } }}
                       >
                         {task.row.name}
-                      </Box>
-                      <Box component="span" sx={{ color: 'var(--rl-fg-soft)' }}>
-                        {task.text}
-                      </Box>
-                    </Box>
-                  </Stack>
-                  <Stack direction="row" sx={{ gap: 1, flexShrink: 0 }}>
-                    {task.actions}
-                  </Stack>
-                </Stack>
+                      </a>
+                      <span>{task.text}</span>
+                    </div>
+                  </div>
+                  <div className="ac-task__actions">{task.actions}</div>
+                </div>
               ))}
             </Panel>
-          </Stack>
+          </section>
         ))}
 
       {asking && (
@@ -214,6 +203,6 @@ export function TodayView() {
           }}
         />
       )}
-    </Stack>
+    </div>
   )
 }

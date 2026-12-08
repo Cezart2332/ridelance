@@ -1,25 +1,12 @@
 import { useState } from 'react'
-import {
-  Button,
-  MenuItem,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Button } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { InventoryCategory, InventoryCount, InventoryItem, InventoryReason } from '../../api/types'
 import { INVENTORY_CATEGORIES, INVENTORY_REASONS } from '../../api/types'
 import { EMPTY, formatAmount, formatDate, parseAmount } from '../../format'
 import { INVENTORY_CATEGORY_LABEL, INVENTORY_ITEM_STATUS, INVENTORY_REASON_LABEL, INVENTORY_STATUS } from '../../statusLabels'
-import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, ReasonDialog } from '../components'
+import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, ReasonDialog, SelectField, TextInput } from '../components'
 import { useAction } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { downloadBlob, useApi } from '../useApi'
@@ -49,116 +36,114 @@ export function InventoryCard({ summary, year, onChanged }: DossierTabProps & { 
   }
 
   return (
-    <Paper id="registers-inventory">
-      <Stack spacing={2} sx={{ p: 2.5 }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="h2">Registrul-inventar {year}</Typography>
-            {count && <AccountingBadge descriptor={INVENTORY_STATUS[count.status]} />}
-          </Stack>
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-            {!summary.readOnly && !count && (
-              <Button size="small" variant="contained" onClick={() => setStarting({ date: `${year}-12-31`, reason: 'YEAR_END' })}>
-                Pornește inventarierea
-              </Button>
-            )}
-            {editable && (
-              <Button size="small" variant="outlined" onClick={() => setAdding({ category: 'INVENTORY_OBJECTS', description: '', value: '' })}>
-                Adaugă element
-              </Button>
-            )}
-            {count?.status === 'AWAITING_ADMIN_REVIEW' && !summary.readOnly && (
-              <Button
-                size="small"
-                variant="contained"
-                disabled={busy !== null}
-                onClick={() => run('finalize', async () => apply(await accountingApi.inventory.finalize(summary.id, count.id)), 'Registrul-inventar e final.')}
-              >
-                Finalizează
-              </Button>
-            )}
-            <ExportButtons
-              busy={busy !== null}
-              onExport={(format) =>
-                run('inventory', async () => {
-                  const blob = await accountingApi.registers.exportInventory(summary.id, year, format)
-                  downloadBlob(blob, exportName(`Registru_inventar_${summary.cui}_${year}`, blob, format))
-                })
-              }
-            />
-          </Stack>
-        </Stack>
-      </Stack>
+    <section id="registers-inventory" className="ac-surface">
+      <div className="ac-row ac-row--between ac-row--lg" style={{ padding: 20 }}>
+        <div className="ac-row">
+          <h2 className="ac-title">Registrul-inventar {year}</h2>
+          {count && <AccountingBadge descriptor={INVENTORY_STATUS[count.status]} />}
+        </div>
+        <div className="ac-row">
+          {!summary.readOnly && !count && (
+            <Button size="sm" variant="primary" onClick={() => setStarting({ date: `${year}-12-31`, reason: 'YEAR_END' })}>
+              Pornește inventarierea
+            </Button>
+          )}
+          {editable && (
+            <Button size="sm" onClick={() => setAdding({ category: 'INVENTORY_OBJECTS', description: '', value: '' })}>
+              Adaugă element
+            </Button>
+          )}
+          {count?.status === 'AWAITING_ADMIN_REVIEW' && !summary.readOnly && (
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={busy !== null}
+              onClick={() => run('finalize', async () => apply(await accountingApi.inventory.finalize(summary.id, count.id)), 'Registrul-inventar e final.')}
+            >
+              Finalizează
+            </Button>
+          )}
+          <ExportButtons
+            busy={busy !== null}
+            onExport={(format) =>
+              run('inventory', async () => {
+                const blob = await accountingApi.registers.exportInventory(summary.id, year, format)
+                downloadBlob(blob, exportName(`Registru_inventar_${summary.cui}_${year}`, blob, format))
+              })
+            }
+          />
+        </div>
+      </div>
 
       {counts.error && <ErrorBlock message={counts.error} onRetry={counts.reload} />}
       {!counts.data && !counts.error && <LoadingBlock />}
       {counts.data && !count && (
-        <Stack sx={{ px: 2.5, pb: 2.5 }}>
+        <div style={{ padding: '0 20px 20px' }}>
           <EmptyText>Nicio inventariere în {year}.</EmptyText>
-        </Stack>
+        </div>
       )}
       {count && (
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 860 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Element</TableCell>
-                <TableCell align="right">Sistem</TableCell>
-                <TableCell align="right">Confirmat</TableCell>
-                <TableCell align="right">Diferență</TableCell>
-                <TableCell>Stare</TableCell>
-                <TableCell>Notă</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
+        <div className="ac-tablewrap ac-tablewrap--flat">
+          <table className="p-table ac-table--dense" style={{ minWidth: 860 }}>
+            <thead>
+              <tr>
+                <th>Element</th>
+                <th className="p-r">Sistem</th>
+                <th className="p-r">Confirmat</th>
+                <th className="p-r">Diferență</th>
+                <th>Stare</th>
+                <th>Notă</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
               {INVENTORY_CATEGORIES.filter((category) => count.items.some((item) => item.category === category)).flatMap((category) => [
-                <TableRow key={category} sx={{ bgcolor: 'action.hover' }}>
-                  <TableCell colSpan={7} sx={{ fontWeight: 600 }}>
+                <tr key={category} className="p-table__sub">
+                  <td colSpan={7} style={{ fontWeight: 600 }}>
                     {INVENTORY_CATEGORY_LABEL[category]}
-                  </TableCell>
-                </TableRow>,
+                  </td>
+                </tr>,
                 ...count.items
                   .filter((item) => item.category === category)
                   .map((item) => (
-                    <TableRow key={item.id} hover>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell align="right">{formatAmount(item.systemValue)}</TableCell>
-                      <TableCell align="right">{item.confirmedValue === null ? EMPTY : formatAmount(item.confirmedValue)}</TableCell>
-                      <TableCell align="right" sx={{ color: item.difference ? 'warning.main' : undefined, fontWeight: item.difference ? 600 : undefined }}>
+                    <tr key={item.id}>
+                      <td>{item.description}</td>
+                      <td className="p-r ac-num">{formatAmount(item.systemValue)}</td>
+                      <td className="p-r ac-num">{item.confirmedValue === null ? EMPTY : formatAmount(item.confirmedValue)}</td>
+                      <td className={`p-r ac-num${item.difference ? ' ac-warn' : ''}`} style={item.difference ? { fontWeight: 600 } : undefined}>
                         {item.difference ? formatAmount(item.difference) : EMPTY}
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td>
                         <AccountingBadge descriptor={INVENTORY_ITEM_STATUS[item.status]} />
-                      </TableCell>
-                      <TableCell>{item.note ?? EMPTY}</TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      </td>
+                      <td>{item.note ?? EMPTY}</td>
+                      <td className="p-r ac-nowrap">
                         {editable && (
                           <>
-                            <Button size="small" onClick={() => setEditing({ item, action: 'NOTE', value: '' })}>
+                            <Button size="sm" variant="ghost" onClick={() => setEditing({ item, action: 'NOTE', value: '' })}>
                               Notă
                             </Button>
-                            <Button size="small" onClick={() => setEditing({ item, action: 'ADJUST', value: formatAmount(item.confirmedValue ?? item.systemValue) })}>
+                            <Button size="sm" variant="ghost" onClick={() => setEditing({ item, action: 'ADJUST', value: formatAmount(item.confirmedValue ?? item.systemValue) })}>
                               Corectează
                             </Button>
                           </>
                         )}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )),
               ])}
-              <TableRow>
-                <TableCell sx={{ fontWeight: 600 }}>Total</TableCell>
-                <TableCell colSpan={2} align="right" sx={{ fontWeight: 600 }}>
+              <tr className="p-table__total">
+                <td>Total</td>
+                <td colSpan={2} className="p-r ac-num">
                   {formatAmount(count.total)}
-                </TableCell>
-                <TableCell colSpan={4}>
+                </td>
+                <td colSpan={4} style={{ fontWeight: 400 }}>
                   {count.finalizedAt && `Finalizat ${formatDate(count.finalizedAt)}${count.finalizedBy ? ` · ${count.finalizedBy.name}` : ''}`}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </TableContainer>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
 
       <ReasonDialog
@@ -176,18 +161,16 @@ export function InventoryCard({ summary, year, onChanged }: DossierTabProps & { 
         {starting && (
           <>
             <DateField
-             
               label="Data inventarului"
               value={starting.date}
               onChange={(value) => setStarting({ ...starting, date: value })}
             />
-            <TextField select label="Motiv" value={starting.reason} onChange={(event) => setStarting({ ...starting, reason: event.target.value as InventoryReason })}>
-              {INVENTORY_REASONS.map((reason) => (
-                <MenuItem key={reason} value={reason}>
-                  {INVENTORY_REASON_LABEL[reason]}
-                </MenuItem>
-              ))}
-            </TextField>
+            <SelectField
+              label="Motiv"
+              value={starting.reason}
+              onChange={(reason: InventoryReason) => setStarting({ ...starting, reason })}
+              options={INVENTORY_REASONS.map((reason) => ({ value: reason, label: INVENTORY_REASON_LABEL[reason] }))}
+            />
           </>
         )}
       </ReasonDialog>
@@ -211,7 +194,7 @@ export function InventoryCard({ summary, year, onChanged }: DossierTabProps & { 
         }}
       >
         {editing?.action === 'ADJUST' && (
-          <TextField label="Valoarea reală (lei)" value={editing.value} onChange={(event) => setEditing({ ...editing, value: event.target.value })} />
+          <TextInput label="Valoarea reală (lei)" value={editing.value} onChange={(value) => setEditing({ ...editing, value })} />
         )}
       </ReasonDialog>
 
@@ -235,18 +218,17 @@ export function InventoryCard({ summary, year, onChanged }: DossierTabProps & { 
       >
         {adding && (
           <>
-            <TextField select label="Categorie" value={adding.category} onChange={(event) => setAdding({ ...adding, category: event.target.value as InventoryCategory })}>
-              {INVENTORY_CATEGORIES.map((category) => (
-                <MenuItem key={category} value={category}>
-                  {INVENTORY_CATEGORY_LABEL[category]}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField label="Denumire" value={adding.description} onChange={(event) => setAdding({ ...adding, description: event.target.value })} />
-            <TextField label="Valoare (lei)" value={adding.value} onChange={(event) => setAdding({ ...adding, value: event.target.value })} />
+            <SelectField
+              label="Categorie"
+              value={adding.category}
+              onChange={(category: InventoryCategory) => setAdding({ ...adding, category })}
+              options={INVENTORY_CATEGORIES.map((category) => ({ value: category, label: INVENTORY_CATEGORY_LABEL[category] }))}
+            />
+            <TextInput label="Denumire" value={adding.description} onChange={(description) => setAdding({ ...adding, description })} />
+            <TextInput label="Valoare (lei)" value={adding.value} onChange={(value) => setAdding({ ...adding, value })} />
           </>
         )}
       </ReasonDialog>
-    </Paper>
+    </section>
   )
 }

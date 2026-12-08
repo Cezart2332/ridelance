@@ -1,28 +1,11 @@
 import { useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  FormControlLabel,
-  MenuItem,
-  Paper,
-  Stack,
-  Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
 
+import { Button, Note, Switch } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import { DECLARATION_TYPES, type OverviewRow, type Period, type PlatformMonthFigures } from '../../api/types'
 import { EMPTY, formatLei, formatPeriod } from '../../format'
 import { DECLARATION_STATUS, PFA_MONTH_STATUS } from '../../statusLabels'
-import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock } from '../components'
+import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, SelectField } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useAction } from '../notify'
 import { useApi } from '../useApi'
@@ -62,35 +45,27 @@ function Figures({ figures }: { figures: PlatformMonthFigures | null }) {
   if (!figures) return <>{EMPTY}</>
   return (
     <>
-      <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+      <span className="ac-nowrap" style={{ display: 'block' }}>
         {formatLei(figures.income)}
-      </Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-        comision {formatLei(figures.commission)}
-      </Typography>
+      </span>
+      <span className="ac-caption ac-nowrap">comision {formatLei(figures.commission)}</span>
     </>
   )
 }
 
 function Stat({ label, value, active, onClick }: { label: string; value: number | undefined; active?: boolean; onClick?: () => void }) {
-  return (
-    <Paper
-      component={onClick ? 'button' : 'div'}
-      onClick={onClick}
-      sx={{
-        p: 2,
-        textAlign: 'left',
-        font: 'inherit',
-        cursor: onClick ? 'pointer' : 'default',
-        borderColor: active ? 'primary.main' : 'divider',
-        bgcolor: active ? 'primary.light' : 'background.paper',
-      }}
-    >
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="h5">{value ?? EMPTY}</Typography>
-    </Paper>
+  const content = (
+    <>
+      <span className="ac-stat__label">{label}</span>
+      <span className="ac-stat__value">{value ?? EMPTY}</span>
+    </>
+  )
+  return onClick ? (
+    <button type="button" className={`ac-stat${active ? ' is-active' : ''}`} onClick={onClick} aria-pressed={active}>
+      {content}
+    </button>
+  ) : (
+    <div className="ac-stat">{content}</div>
   )
 }
 
@@ -121,96 +96,100 @@ export function MonthDashboardView() {
     nav.openPfa(row.pfaId, row.status === 'READY' ? 'declaratii' : 'documente', { luna: period })
 
   return (
-    <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
-        <Typography variant="h1">Declarații · {formatPeriod(period)}</Typography>
-        <TextField select label="Luna" value={period} onChange={(event) => nav.openMonth(event.target.value, nav.onlyExceptions)} sx={{ minWidth: 200 }}>
-          {recentPeriods(currentPeriod ?? period).map((option) => (
-            <MenuItem key={option} value={option}>
-              {formatPeriod(option)}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
+    <div className="ac-stack ac-stack--lg">
+      <div className="ac-row ac-row--between ac-row--lg" style={{ alignItems: 'flex-end' }}>
+        <h1 className="ac-pagetitle">Declarații · {formatPeriod(period)}</h1>
+        <div style={{ minWidth: 200 }}>
+          <SelectField
+            label="Luna"
+            value={period}
+            onChange={(value) => nav.openMonth(value, nav.onlyExceptions)}
+            options={recentPeriods(currentPeriod ?? period).map((option) => ({ value: option, label: formatPeriod(option) }))}
+          />
+        </div>
+      </div>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: 'repeat(5, 1fr)' } }}>
+      <div className="ac-stats">
         <Stat label="Total" value={data?.stats.total} active={statusFilter === null} onClick={() => setStatusFilter(null)} />
         <Stat label="Gata" value={data?.stats.ready} active={statusFilter === 'READY'} onClick={() => toggleStatus('READY')} />
         <Stat label="Necesită verificare" value={data?.stats.needsReview} active={statusFilter === 'NEEDS_REVIEW'} onClick={() => toggleStatus('NEEDS_REVIEW')} />
         <Stat label="Document lipsă" value={data?.stats.missingDocuments} active={statusFilter === 'MISSING_DOCUMENTS'} onClick={() => toggleStatus('MISSING_DOCUMENTS')} />
         <Stat label="Neprocesate" value={data?.stats.notProcessed} active={statusFilter === 'NOT_PROCESSED'} onClick={() => toggleStatus('NOT_PROCESSED')} />
-      </Box>
+      </div>
 
       {(data?.profileAlerts ?? []).map((alert) => (
-        <Alert key={alert.pfaId} severity="warning">
+        <Note key={alert.pfaId} tone="warn">
           {alert.pfaName || 'PFA fără nume'}: {alert.reason}
-        </Alert>
+        </Note>
       ))}
 
-      <Paper sx={{ p: 2.5 }}>
-        <Stack spacing={2}>
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-            <Button variant="contained" disabled={disabled} onClick={() => jobs.start(() => accountingApi.months.process(period))}>
+      <section className="ac-card">
+        <div className="ac-stack">
+          <div className="ac-row">
+            <Button variant="primary" disabled={disabled} onClick={() => jobs.start(() => accountingApi.months.process(period))}>
               Procesează luna
             </Button>
             <Button
-              variant="outlined"
               disabled={disabled || !data || data.stats.needsReview === 0}
               onClick={() =>
-                run('confirm', async () => {
-                  const result = await accountingApi.months.confirmCleanDocuments(period)
-                  overview.reload()
-                  return result
-                }, 'Documentele fără probleme au fost confirmate.')
+                run(
+                  'confirm',
+                  async () => {
+                    const result = await accountingApi.months.confirmCleanDocuments(period)
+                    overview.reload()
+                    return result
+                  },
+                  'Documentele fără probleme au fost confirmate.',
+                )
               }
             >
               {busy === 'confirm' ? 'Se confirmă…' : 'Confirmă documentele fără probleme'}
             </Button>
-            <Button variant="outlined" disabled={disabled || !canGenerate} onClick={() => jobs.start(() => accountingApi.months.generate(period))}>
+            <Button disabled={disabled || !canGenerate} onClick={() => jobs.start(() => accountingApi.months.generate(period))}>
               Generează declarațiile
             </Button>
-            <Button variant="outlined" disabled={disabled || !canValidate} onClick={() => jobs.start(() => accountingApi.months.validate(period))}>
+            <Button disabled={disabled || !canValidate} onClick={() => jobs.start(() => accountingApi.months.validate(period))}>
               Validează toate
             </Button>
-          </Stack>
+          </div>
           {jobs.job && <JobProgress job={jobs.job} onClose={jobs.clear} />}
-        </Stack>
-      </Paper>
+        </div>
+      </section>
 
-      <Paper>
-        <Stack direction="row" sx={{ px: 2.5, py: 1.5, justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-          <Typography variant="h2">PFA-uri</Typography>
-          <FormControlLabel
-            control={<Switch checked={nav.onlyExceptions} onChange={(event) => nav.openMonth(period, event.target.checked)} />}
-            label="Doar excepții"
-          />
-        </Stack>
+      <section className="ac-surface">
+        <div className="ac-row ac-row--between ac-row--lg" style={{ padding: '12px 20px' }}>
+          <h2 className="ac-title">PFA-uri</h2>
+          <span className="ac-switchrow">
+            <Switch label="Doar excepții" checked={nav.onlyExceptions} onChange={(checked) => nav.openMonth(period, checked)} />
+            Doar excepții
+          </span>
+        </div>
         {overview.error && <ErrorBlock message={overview.error} onRetry={overview.reload} />}
         {!data && !overview.error && <LoadingBlock />}
         {data && rows.length === 0 && (
-          <Stack sx={{ px: 2.5 }}>
+          <div style={{ padding: '0 20px' }}>
             <EmptyText>{nav.onlyExceptions || statusFilter ? 'Nicio excepție în filtrul curent.' : 'Niciun PFA activ în această lună.'}</EmptyText>
-          </Stack>
+          </div>
         )}
         {rows.length > 0 && (
-          <TableContainer sx={{ overflowX: 'auto', opacity: overview.loading ? 0.6 : 1 }}>
-            <Table sx={{ minWidth: 960 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>PFA</TableCell>
-                  <TableCell>Bolt</TableCell>
-                  <TableCell>Uber</TableCell>
+          <div className={`ac-tablewrap ac-tablewrap--flat${overview.loading ? ' ac-dim' : ''}`}>
+            <table className="p-table" style={{ minWidth: 960 }}>
+              <thead>
+                <tr>
+                  <th>PFA</th>
+                  <th>Bolt</th>
+                  <th>Uber</th>
                   {DECLARATION_TYPES.map((type) => (
-                    <TableCell key={type}>{type}</TableCell>
+                    <th key={type}>{type}</th>
                   ))}
-                  <TableCell>Status</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
                 {rows.map((row) => (
-                  <TableRow
+                  <tr
                     key={row.pfaId}
-                    hover
+                    className="ac-tr-link"
                     tabIndex={0}
                     role="link"
                     aria-label={`Deschide dosarul ${row.pfaName}`}
@@ -218,47 +197,38 @@ export function MonthDashboardView() {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') openRow(row)
                     }}
-                    sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ maxWidth: 320 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {row.pfaName}
-                      </Typography>
-                      {firstReason(row) && (
-                        <Typography variant="caption" color="text.secondary" component="div">
-                          {firstReason(row)}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
+                    <td style={{ maxWidth: 320 }}>
+                      <span className="ac-name">{row.pfaName}</span>
+                      {firstReason(row) && <span className="ac-caption">{firstReason(row)}</span>}
+                    </td>
+                    <td>
                       <Figures figures={row.bolt} />
-                    </TableCell>
-                    <TableCell>
+                    </td>
+                    <td>
                       <Figures figures={row.uber} />
-                    </TableCell>
+                    </td>
                     {DECLARATION_TYPES.map((type) => {
                       const cell = row.declarations[type]
                       return (
-                        <TableCell key={type}>
-                          <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-                            <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
-                              {cell.amount === null ? EMPTY : formatLei(cell.amount)}
-                            </Typography>
+                        <td key={type}>
+                          <div className="ac-stack" style={{ gap: 4, alignItems: 'flex-start' }}>
+                            <span className="ac-nowrap">{cell.amount === null ? EMPTY : formatLei(cell.amount)}</span>
                             <AccountingBadge descriptor={cell.status ? DECLARATION_STATUS[cell.status] : null} />
-                          </Stack>
-                        </TableCell>
+                          </div>
+                        </td>
                       )
                     })}
-                    <TableCell>
+                    <td>
                       <AccountingBadge descriptor={PFA_MONTH_STATUS[row.status]} />
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </tbody>
+            </table>
+          </div>
         )}
-      </Paper>
-    </Stack>
+      </section>
+    </div>
   )
 }

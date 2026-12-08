@@ -1,204 +1,94 @@
-import { Avatar, Box, Button, Chip, Paper, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-
 import character2 from '../../../assets/Stickers/character 2.png'
+import { Badge, Button, Card } from '../../dashboard/pfa-ui'
 import { dashboardProfileFields, dashboardRideAccounts } from '../dashboardData'
-import { DASHBOARD_TOKENS } from '../dashboardTheme'
+
+const FISCAL_PROFILE = [
+  ['Sistem de impozitare', 'Sistem real'],
+  ['TVA', 'Neplătitor TVA'],
+  ['Angajați', 'Fără angajați'],
+  ['Regim contabil', 'Partidă simplă'],
+  ['Cod special TVA', 'Da'],
+  ['Data obținerii', '12.06.2026'],
+  ['Document', 'Verificat'],
+  ['Auto folosit', 'Mașină în comodat'],
+  ['Document justificativ', 'Contract de comodat verificat'],
+] as const
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="p-demo-field">
+      <small>{label}</small>
+      <strong>{value}</strong>
+    </div>
+  )
+}
 
 export function ProfileTab() {
   const driverAccounts = dashboardRideAccounts.filter((account) => account.provider.includes('driver') || account.provider.includes('Driver'))
   const fleetAccounts = dashboardRideAccounts.filter((account) => account.provider.includes('Fleet'))
 
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(280px, 1fr))' },
-        gap: 2,
-      }}
-    >
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        }}
-      >
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <Avatar src={character2} alt="Poza profil" sx={{ width: 64, height: 64 }} />
+    <div className="p-demo-profile">
+      <Card>
+        <div className="p-demo-person">
+          <img src={character2} alt="Poza profil" />
           <div>
-            <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800 }}>Andrei Popescu</Typography>
-            <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, mt: 0.5 }}>
-              sofer.demo@ridelance.ro
-            </Typography>
+            <strong>Andrei Popescu</strong>
+            <span>sofer.demo@ridelance.ro</span>
           </div>
-        </Stack>
-
-        <Stack spacing={1.5} sx={{ mt: 3 }}>
+        </div>
+        <div className="p-demo-fields">
           {dashboardProfileFields.map((field) => (
-            <Paper
-              key={field.label}
-              elevation={0}
-              sx={{
-                p: 1.6,
-                borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                backgroundColor: DASHBOARD_TOKENS.surface,
-              }}
-            >
-              <Typography sx={{ color: DASHBOARD_TOKENS.textSubtle, fontSize: '0.8rem', mb: 0.3 }}>
-                {field.label}
-              </Typography>
-              <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700 }}>{field.value}</Typography>
-            </Paper>
+            <Field key={field.label} label={field.label} value={field.value} />
           ))}
-        </Stack>
-      </Paper>
+        </div>
+      </Card>
 
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        }}
-      >
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800 }}>Conturi de șofer</Typography>
-        <Stack spacing={1.4} sx={{ mt: 2 }}>
+      <Card title="Conturi de șofer">
+        <div className="p-demo-fields">
           {driverAccounts.map((account) => (
-            <Paper
-              key={account.provider}
-              elevation={0}
-              sx={{
-                p: 1.6,
-                borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                backgroundColor: DASHBOARD_TOKENS.surface,
-              }}
-            >
-              <Stack
-                direction="row"
-                sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}
-              >
-                <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700 }}>
-                  {account.provider}
-                </Typography>
-                <Chip
-                  label={account.status}
-                  size="small"
-                  sx={{
-                    fontWeight: 700,
-                    borderRadius: `${DASHBOARD_TOKENS.radius.full}px`,
-                    color: DASHBOARD_TOKENS.stateActive,
-                    backgroundColor: alpha(DASHBOARD_TOKENS.stateActive, 0.1),
-                  }}
-                />
-              </Stack>
-              <Typography sx={{ mt: 1, color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>
-                Email: {account.accountEmail}
-              </Typography>
-              <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>
-                Nr telefon: 0722 456 190
-              </Typography>
-              <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>
-                Nume Prenume: Andrei Popescu
-              </Typography>
-            </Paper>
+            <div key={account.provider} className="p-demo-field">
+              <div className="p-row p-row--between">
+                <strong>{account.provider}</strong>
+                <Badge tone="accent">{account.status}</Badge>
+              </div>
+              <span>Email: {account.accountEmail}</span>
+              <span>Nr telefon: 0722 456 190</span>
+              <span>Nume Prenume: Andrei Popescu</span>
+            </div>
           ))}
-        </Stack>
-      </Paper>
+        </div>
+      </Card>
 
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        }}
-      >
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800 }}>Conturi de flotă</Typography>
-        <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, mt: 1, fontSize: '0.9rem' }}>
-          Aceste conturi sunt create de RIDElance și pot fi utilizate de RIDElance suport și contabil pentru gestionarea corectă a colaborării.
-        </Typography>
-        <Stack spacing={1.4} sx={{ mt: 2 }}>
+      <Card title="Conturi de flotă">
+        <div className="p-demo-fields">
           {fleetAccounts.map((account) => (
-            <Paper
-              key={account.provider}
-              elevation={0}
-              sx={{
-                p: 1.6,
-                borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-                border: `1px solid ${DASHBOARD_TOKENS.border}`,
-                backgroundColor: DASHBOARD_TOKENS.surface,
-              }}
-            >
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700 }}>
-                  {account.provider}
-                </Typography>
-                <Chip label={account.status} size="small" sx={{ fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.full}px` }} />
-              </Stack>
-              <Typography sx={{ mt: 1, color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>
-                Email: {account.accountEmail}
-              </Typography>
-              <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>Nr telefon: 0722 000 190</Typography>
-              <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.9rem' }}>Parolă: ********</Typography>
-            </Paper>
+            <div key={account.provider} className="p-demo-field">
+              <div className="p-row p-row--between">
+                <strong>{account.provider}</strong>
+                <Badge tone="neutral">{account.status}</Badge>
+              </div>
+              <span>Email: {account.accountEmail}</span>
+              <span>Nr telefon: 0722 000 190</span>
+              <span>Parolă: ********</span>
+            </div>
           ))}
-        </Stack>
-        <Stack spacing={1.2} sx={{ mt: 2 }}>
-          <Button variant="outlined" disabled sx={{ fontWeight: 750, textTransform: 'none' }}>
+          <Button block disabled>
             Permisiune conturi fleet acceptată
           </Button>
-          <Button variant="outlined" disabled sx={{ fontWeight: 750, textTransform: 'none' }}>
+          <Button block disabled>
             Bolt Fleet API acceptat
           </Button>
-        </Stack>
-      </Paper>
+        </div>
+      </Card>
 
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.5, md: 3 },
-          borderRadius: `${DASHBOARD_TOKENS.radius.lg}px`,
-          border: `1px solid ${DASHBOARD_TOKENS.border}`,
-          boxShadow: DASHBOARD_TOKENS.shadow.sm,
-        }}
-      >
-        <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 800, mb: 2 }}>
-          Profil fiscal / Setări contabile PFA
-        </Typography>
-        {[
-          ['Sistem de impozitare', 'Sistem real'],
-          ['TVA', 'Neplătitor TVA'],
-          ['Angajați', 'Fără angajați'],
-          ['Regim contabil', 'Partidă simplă'],
-          ['Cod special TVA', 'Da'],
-          ['Data obținerii', '12.06.2026'],
-          ['Document', 'Verificat'],
-          ['Auto folosit', 'Mașină în comodat'],
-          ['Document justificativ', 'Contract de comodat verificat'],
-        ].map(([label, value]) => (
-          <Paper
-            key={label}
-            elevation={0}
-            sx={{
-              p: 1.4,
-              mb: 1,
-              borderRadius: `${DASHBOARD_TOKENS.radius.md}px`,
-              border: `1px solid ${DASHBOARD_TOKENS.border}`,
-              backgroundColor: DASHBOARD_TOKENS.surface,
-            }}
-          >
-            <Typography sx={{ color: DASHBOARD_TOKENS.textSubtle, fontSize: '0.78rem', mb: 0.3 }}>{label}</Typography>
-            <Typography sx={{ color: DASHBOARD_TOKENS.ink, fontWeight: 700 }}>{value}</Typography>
-          </Paper>
-        ))}
-      </Paper>
-    </Box>
+      <Card title="Profil fiscal / Setări contabile PFA">
+        <div className="p-demo-fields">
+          {FISCAL_PROFILE.map(([label, value]) => (
+            <Field key={label} label={label} value={value} />
+          ))}
+        </div>
+      </Card>
+    </div>
   )
 }

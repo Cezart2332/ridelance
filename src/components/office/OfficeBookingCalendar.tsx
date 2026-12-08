@@ -1,25 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  IconButton,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded';
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
-import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import { TOKENS } from '../../constants/tokens';
+import { LuArrowLeft, LuChevronLeft, LuChevronRight, LuCircleCheck, LuClock, LuMapPin, LuCalendarClock } from 'react-icons/lu';
+
+import { Badge, Button, Field, IconButton, Input, Note, Spinner, Textarea, cx } from '../dashboard/pfa-ui';
 import { ROMANIAN_MONTHS } from '../../utils/monthLabels';
 import { getErrorMessage } from '../../utils/errorHandler';
 import {
@@ -184,254 +166,137 @@ export function OfficeBookingCalendar({
   // ── Success state ──
   if (step === 'done' && selectedDate && selectedTime) {
     return (
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 3, md: 5 },
-          borderRadius: `${TOKENS.radius.xl}px`,
-          border: `1px solid ${TOKENS.border}`,
-          textAlign: 'center',
-        }}
-      >
-        <CheckCircleRoundedIcon sx={{ fontSize: 52, color: '#059669', mb: 1.5 }} />
-        <Typography sx={{ fontWeight: 850, fontSize: '1.25rem', color: TOKENS.ink }}>
-          Programare confirmată
-        </Typography>
-        <Typography sx={{ color: TOKENS.textMuted, mt: 1, maxWidth: 420, mx: 'auto', lineHeight: 1.6 }}>
-          Te așteptăm {formatSelectedDate(selectedDate)}, la ora {selectedTime}, la {OFFICE_ADDRESS}.
-          Ți-am rezervat {VISIT_MINUTES} de minute.
-        </Typography>
-        <Button variant="outlined" onClick={resetAll} sx={{ mt: 3, fontWeight: 700 }}>
+      <div className="p-office p-office--done">
+        <LuCircleCheck aria-hidden className="p-office__ok" />
+        <h3 className="p-office__title">Programare confirmată</h3>
+        <p className="p-muted">
+          Te așteptăm {formatSelectedDate(selectedDate)}, la ora {selectedTime}, la {OFFICE_ADDRESS}. Ți-am rezervat {VISIT_MINUTES} de minute.
+        </p>
+        <Button variant="secondary" onClick={resetAll}>
           Fă o altă programare
         </Button>
-      </Paper>
+      </div>
     );
   }
 
+  const chosen = selectedDate && selectedTime && (
+    <div className="p-office__chosen">
+      <span>Intervalul ales</span>
+      <strong>
+        {formatSelectedDate(selectedDate)} · {selectedTime}
+      </strong>
+    </div>
+  );
+
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        borderRadius: `${TOKENS.radius.xl}px`,
-        border: `1px solid ${TOKENS.border}`,
-        overflow: 'hidden',
-        display: 'grid',
-        gridTemplateColumns: embedded
-          ? '1fr'
-          : {
-              xs: '1fr',
-              md: step === 'form' ? 'minmax(0, 0.9fr) minmax(0, 1.4fr)' : 'minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 0.9fr)',
-            },
-      }}
-    >
+    <div className={cx('p-office', embedded && 'p-office--embedded', compact && 'p-office--compact', step === 'form' && 'p-office--form')}>
       {/* ── Info panel ── */}
       {!embedded && (
-      <Box
-        sx={{
-          p: compact ? 2.5 : { xs: 2.5, md: 3.5 },
-          borderRight: { md: `1px solid ${TOKENS.border}` },
-          borderBottom: { xs: `1px solid ${TOKENS.border}`, md: 'none' },
-          bgcolor: alpha(TOKENS.primary, 0.03),
-        }}
-      >
-        <Chip
-          label="Vizită la birou"
-          size="small"
-          sx={{
-            fontWeight: 800,
-            bgcolor: alpha(TOKENS.primary, 0.14),
-            color: TOKENS.ink,
-            borderRadius: `${TOKENS.radius.full}px`,
-            mb: 1.5,
-          }}
-        />
-        <Typography sx={{ fontWeight: 900, fontSize: '1.15rem', color: TOKENS.ink, lineHeight: 1.3 }}>
-          Programează o vizită la biroul RIDElance
-        </Typography>
-        <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.88rem', mt: 1, lineHeight: 1.6 }}>
-          Alege ziua și ora care ți se potrivesc, iar un coleg te va aștepta la birou.
-        </Typography>
-
-        <Stack spacing={1.4} sx={{ mt: 2.5 }}>
-          <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center' }}>
-            <AccessTimeRoundedIcon sx={{ fontSize: 19, color: TOKENS.textMuted }} />
-            <Typography sx={{ fontSize: '0.86rem', fontWeight: 650, color: TOKENS.ink }}>
+        <div className="p-office__pane p-office__info">
+          <Badge tone="accent">Vizită la birou</Badge>
+          <h3 className="p-office__title">Programează o vizită la biroul RIDElance</h3>
+          <p className="p-small p-muted">Alege ziua și ora care ți se potrivesc, iar un coleg te va aștepta la birou.</p>
+          <ul className="p-office__facts">
+            <li>
+              <LuClock aria-hidden />
               {VISIT_MINUTES} de minute
-            </Typography>
-          </Stack>
-          <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center' }}>
-            <PlaceRoundedIcon sx={{ fontSize: 19, color: TOKENS.textMuted }} />
-            <Typography sx={{ fontSize: '0.86rem', fontWeight: 650, color: TOKENS.ink }}>
+            </li>
+            <li>
+              <LuMapPin aria-hidden />
               {OFFICE_ADDRESS}
-            </Typography>
-          </Stack>
-          <Stack direction="row" spacing={1.2} sx={{ alignItems: 'flex-start' }}>
-            <ScheduleRoundedIcon sx={{ fontSize: 19, color: TOKENS.textMuted, mt: 0.2 }} />
-            <Box>
-              <Typography sx={{ fontSize: '0.86rem', fontWeight: 650, color: TOKENS.ink }}>
+            </li>
+            <li>
+              <LuCalendarClock aria-hidden />
+              <span>
                 Luni – Vineri, 09:00 – 17:00
-              </Typography>
-              <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted }}>
-                Intervale din 30 în 30 de minute
-              </Typography>
-            </Box>
-          </Stack>
-        </Stack>
-
-        {step === 'form' && selectedDate && selectedTime && (
-          <Box
-            sx={{
-              mt: 3,
-              p: 1.8,
-              borderRadius: `${TOKENS.radius.md}px`,
-              border: `1px solid ${alpha(TOKENS.primary, 0.35)}`,
-              bgcolor: alpha(TOKENS.primary, 0.08),
-            }}
-          >
-            <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, color: TOKENS.textMuted }}>
-              Intervalul ales
-            </Typography>
-            <Typography sx={{ fontWeight: 850, color: TOKENS.ink, mt: 0.3 }}>
-              {formatSelectedDate(selectedDate)} · {selectedTime}
-            </Typography>
-          </Box>
-        )}
-      </Box>
+                <small>Intervale din 30 în 30 de minute</small>
+              </span>
+            </li>
+          </ul>
+          {step === 'form' && chosen}
+        </div>
       )}
 
       {step === 'form' ? (
         /* ── Booking form ── */
-        <Box sx={{ p: compact ? 2.5 : { xs: 2.5, md: 3.5 } }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-            <IconButton size="small" onClick={() => { setStep('pick'); setError(null); }}>
-              <ArrowBackRoundedIcon fontSize="small" />
-            </IconButton>
-            <Typography sx={{ fontWeight: 850, color: TOKENS.ink }}>Datele tale</Typography>
-          </Stack>
-
-          {embedded && selectedDate && selectedTime && (
-            <Box
-              sx={{
-                mb: 2,
-                p: 1.8,
-                maxWidth: 460,
-                borderRadius: `${TOKENS.radius.md}px`,
-                border: `1px solid ${alpha(TOKENS.primary, 0.35)}`,
-                bgcolor: alpha(TOKENS.primary, 0.08),
+        <div className="p-office__pane">
+          <div className="p-row" style={{ marginBottom: 16 }}>
+            <IconButton
+              icon={LuArrowLeft}
+              label="Înapoi la calendar"
+              size="sm"
+              onClick={() => {
+                setStep('pick');
+                setError(null);
               }}
-            >
-              <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, color: TOKENS.textMuted }}>
-                Intervalul ales
-              </Typography>
-              <Typography sx={{ fontWeight: 850, color: TOKENS.ink, mt: 0.3 }}>
-                {formatSelectedDate(selectedDate)} · {selectedTime}
-              </Typography>
-            </Box>
-          )}
-
-          <Stack spacing={2} sx={{ maxWidth: 460 }}>
-            <TextField
-              label="Nume și prenume"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              size="small"
-              required
-              fullWidth
             />
-            <TextField
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              size="small"
-              required
-              fullWidth
-            />
-            <TextField
-              label="Număr de telefon"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              size="small"
-              required
-              fullWidth
-            />
-            <TextField
-              label="Motivul programării"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              size="small"
-              fullWidth
-              multiline
-              minRows={3}
-              placeholder="Scrie pe scurt cu ce te putem ajuta…"
-            />
-            {error && <Alert severity="error">{error}</Alert>}
-            <Button
-              variant="contained"
-              onClick={handleSubmit}
-              disabled={submitting}
-              sx={{ fontWeight: 800, py: 1.1, bgcolor: TOKENS.primary, color: '#fff' }}
-            >
+            <strong>Datele tale</strong>
+          </div>
+          {embedded && chosen}
+          <form
+            className="p-stack"
+            style={{ maxWidth: 460 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSubmit();
+            }}
+          >
+            <Field label="Nume și prenume" htmlFor="office-name">
+              <Input id="office-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" />
+            </Field>
+            <Field label="Email" htmlFor="office-email">
+              <Input id="office-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+            </Field>
+            <Field label="Număr de telefon" htmlFor="office-phone">
+              <Input id="office-phone" value={phone} onChange={(e) => setPhone(e.target.value)} required autoComplete="tel" />
+            </Field>
+            <Field label="Motivul programării" htmlFor="office-reason">
+              <Textarea id="office-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Scrie pe scurt cu ce te putem ajuta…" />
+            </Field>
+            {error && <Note tone="neg">{error}</Note>}
+            <Button type="submit" variant="primary" size="lg" loading={submitting}>
               {submitting ? 'Se trimite…' : 'Confirmă programarea'}
             </Button>
-          </Stack>
-        </Box>
+          </form>
+        </div>
       ) : (
         <>
           {/* ── Month calendar ── */}
-          <Box
-            sx={{
-              p: compact ? 2.5 : { xs: 2.5, md: 3.5 },
-              borderRight: embedded ? 'none' : { md: `1px solid ${TOKENS.border}` },
-              borderBottom: embedded
-                ? `1px solid ${TOKENS.border}`
-                : { xs: `1px solid ${TOKENS.border}`, md: 'none' },
-            }}
-          >
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-              <Typography sx={{ fontWeight: 850, color: TOKENS.ink }}>
+          <div className="p-office__pane p-office__cal">
+            <div className="p-row p-row--between" style={{ marginBottom: 14 }}>
+              <strong>
                 {ROMANIAN_MONTHS[viewMonth]} {viewYear}
-              </Typography>
-              <Stack direction="row" spacing={0.5}>
-                <IconButton size="small" onClick={handlePrevMonth} aria-label="Luna anterioară">
-                  <ChevronLeftRoundedIcon fontSize="small" />
-                </IconButton>
-                <IconButton size="small" onClick={handleNextMonth} aria-label="Luna următoare">
-                  <ChevronRightRoundedIcon fontSize="small" />
-                </IconButton>
-              </Stack>
-            </Stack>
+              </strong>
+              <div className="p-row" style={{ gap: 4 }}>
+                <IconButton icon={LuChevronLeft} size="sm" label="Luna anterioară" onClick={handlePrevMonth} />
+                <IconButton icon={LuChevronRight} size="sm" label="Luna următoare" onClick={handleNextMonth} />
+              </div>
+            </div>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0.5, mb: 0.5 }}>
+            <div className="p-office__week p-office__weekdays">
               {WEEKDAYS.map((d) => (
-                <Typography
-                  key={d}
-                  sx={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 800, color: TOKENS.textSubtle }}
-                >
-                  {d}
-                </Typography>
+                <span key={d}>{d}</span>
               ))}
-            </Box>
+            </div>
 
             {availabilityLoading ? (
-              <Stack sx={{ alignItems: 'center', py: 6 }}>
-                <CircularProgress size={26} sx={{ color: TOKENS.primary }} />
-              </Stack>
+              <div className="p-office__wait">
+                <Spinner />
+              </div>
             ) : (
-              <Stack spacing={0.5}>
+              <div className="p-stack p-stack--xs">
                 {weeks.map((week, wi) => (
-                  <Box key={wi} sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0.5 }}>
+                  <div key={wi} className="p-office__week">
                     {week.map((day, di) => {
-                      if (day === null) return <Box key={di} />;
+                      if (day === null) return <span key={di} />;
                       const dateKey = toDateKey(viewYear, viewMonth, day);
                       const info = availability.get(dateKey);
                       const status = info?.status ?? 'closed';
                       const selectable = status === 'available';
                       const isSelected = selectedDate === dateKey;
                       return (
-                        <Box
+                        <button
                           key={di}
-                          component="button"
                           type="button"
                           onClick={() => selectable && handleSelectDay(dateKey)}
                           disabled={!selectable}
@@ -444,123 +309,65 @@ export function OfficeBookingCalendar({
                                   ? undefined
                                   : 'Biroul este închis'
                           }
-                          sx={{
-                            aspectRatio: '1',
-                            display: 'grid',
-                            placeItems: 'center',
-                            borderRadius: `${TOKENS.radius.md}px`,
-                            fontSize: '0.85rem',
-                            fontFamily: 'inherit',
-                            fontWeight: isSelected ? 850 : 650,
-                            cursor: selectable ? 'pointer' : 'default',
-                            border: `1px solid ${isSelected ? TOKENS.primaryStrong : 'transparent'}`,
-                            bgcolor: isSelected
-                              ? alpha(TOKENS.primary, 0.2)
-                              : selectable
-                                ? alpha(TOKENS.primary, 0.07)
-                                : 'transparent',
-                            color: selectable || isSelected
-                              ? TOKENS.ink
-                              : status === 'full'
-                                ? alpha('#b45309', 0.75)
-                                : TOKENS.textSubtle,
-                            textDecoration: status === 'full' ? 'line-through' : 'none',
-                            transition: 'background-color 150ms ease, border-color 150ms ease',
-                            '&:hover': selectable ? { bgcolor: alpha(TOKENS.primary, 0.16) } : undefined,
-                          }}
+                          className={cx('p-office__day', `is-${status}`, isSelected && 'is-selected')}
                         >
                           {day}
-                        </Box>
+                        </button>
                       );
                     })}
-                  </Box>
+                  </div>
                 ))}
-              </Stack>
+              </div>
             )}
 
-            <Stack direction="row" spacing={2} sx={{ mt: 2, flexWrap: 'wrap', rowGap: 0.5 }}>
-              {[
-                { color: alpha(TOKENS.primary, 0.5), label: 'Zile libere' },
-                { color: alpha('#b45309', 0.55), label: 'Ocupat complet' },
-                { color: alpha(TOKENS.ink, 0.18), label: 'Închis' },
-              ].map((item) => (
-                <Stack key={item.label} direction="row" spacing={0.7} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: item.color }} />
-                  <Typography sx={{ fontSize: '0.72rem', fontWeight: 650, color: TOKENS.textMuted }}>
-                    {item.label}
-                  </Typography>
-                </Stack>
-              ))}
-            </Stack>
-          </Box>
+            <div className="p-office__legend">
+              <span className="is-available">Zile libere</span>
+              <span className="is-full">Ocupat complet</span>
+              <span className="is-closed">Închis</span>
+            </div>
+          </div>
 
           {/* ── Slots ── */}
-          <Box sx={{ p: compact ? 2.5 : { xs: 2.5, md: 3.5 }, minHeight: embedded ? undefined : { md: 380 } }}>
+          <div className="p-office__pane p-office__slots">
             {!selectedDate ? (
-              <Stack sx={{ height: '100%', alignItems: 'center', justifyContent: 'center', textAlign: 'center', py: embedded ? 2 : 6 }}>
-                <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.9rem', maxWidth: embedded ? 'none' : 220 }}>
-                  Alege o zi din calendar ca să vezi orele disponibile.
-                </Typography>
-              </Stack>
+              <p className="p-office__hint">Alege o zi din calendar ca să vezi orele disponibile.</p>
             ) : slotsLoading ? (
-              <Stack sx={{ alignItems: 'center', py: 6 }}>
-                <CircularProgress size={26} sx={{ color: TOKENS.primary }} />
-              </Stack>
+              <div className="p-office__wait">
+                <Spinner />
+              </div>
             ) : (
               <>
-                <Typography sx={{ fontWeight: 850, color: TOKENS.ink, mb: 0.5 }}>
-                  {formatSelectedDate(selectedDate)}
-                </Typography>
+                <strong>{formatSelectedDate(selectedDate)}</strong>
                 {daySlots?.openTime && (
-                  <Typography sx={{ fontSize: '0.78rem', color: TOKENS.textMuted, mb: 1.5 }}>
+                  <p className="p-small p-muted" style={{ margin: '2px 0 12px' }}>
                     Program: {daySlots.openTime} – {daySlots.closeTime}
-                  </Typography>
+                  </p>
                 )}
-                {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
+                {error && <Note tone="neg">{error}</Note>}
                 {freeSlotTimes.length === 0 ? (
-                  <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.88rem' }}>
-                    Nu mai sunt intervale libere în această zi.
-                  </Typography>
+                  <p className="p-small p-muted">Nu mai sunt intervale libere în această zi.</p>
                 ) : (
-                  <Box
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: embedded
-                        ? { xs: 'repeat(3, 1fr)', sm: 'repeat(4, 1fr)' }
-                        : { xs: 'repeat(3, 1fr)', sm: 'repeat(4, 1fr)', md: 'repeat(2, 1fr)' },
-                      gap: 1,
-                      maxHeight: { md: 340 },
-                      overflowY: 'auto',
-                      pr: 0.5,
-                    }}
-                  >
+                  <div className="p-office__times">
                     {freeSlotTimes.map((slot) => (
                       <Button
                         key={slot.time}
-                        variant={selectedTime === slot.time ? 'contained' : 'outlined'}
+                        variant={selectedTime === slot.time ? 'primary' : 'secondary'}
                         onClick={() => {
                           setSelectedTime(slot.time);
                           setStep('form');
                           setError(null);
                         }}
-                        sx={{
-                          fontWeight: 750,
-                          fontVariantNumeric: 'tabular-nums',
-                          borderColor: alpha(TOKENS.primary, 0.5),
-                          color: selectedTime === slot.time ? '#fff' : TOKENS.ink,
-                          bgcolor: selectedTime === slot.time ? TOKENS.primary : 'transparent',
-                        }}
                       >
                         {slot.time}
                       </Button>
                     ))}
-                  </Box>
+                  </div>
                 )}
               </>
             )}
-          </Box>
+          </div>
         </>
       )}
-    </Paper>
+    </div>
   );
 }

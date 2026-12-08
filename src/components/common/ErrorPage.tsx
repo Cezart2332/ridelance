@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { usePageSeo } from '../../seo/pageSeo'
-import { Box, Button, Stack, Typography } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import logo from '../../assets/logo.svg'
-import { TOKENS } from '../../constants/tokens'
+import { Button } from '../dashboard/pfa-ui'
 import { useAppSelector } from '../../store/hooks'
 import { authService } from '../../services/auth.service'
 import { ROUTES } from '../../constants/routes'
@@ -60,57 +59,45 @@ export function ErrorPage({ code, requiredRole, embedded = false, homePath }: Er
   }
 
   return (
-    <Box
-      component="main"
-      sx={{
-        minHeight: embedded ? '60vh' : '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        py: 6,
-        bgcolor: embedded ? 'transparent' : TOKENS.surface,
-      }}
-    >
-      <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', maxWidth: 460 }}>
-        {!embedded && <Box component="img" src={logo} alt="RIDElance" sx={{ height: 32, mb: 3 }} />}
-        <Typography
-          sx={{ fontSize: { xs: '4.5rem', sm: '6rem' }, fontWeight: 800, lineHeight: 1, color: TOKENS.primary, letterSpacing: '-0.04em' }}
-        >
-          {code}
-        </Typography>
-        <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.8rem' }, fontWeight: 800, color: TOKENS.ink }}>
-          {TITLES[code]}
-        </Typography>
-        <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.98rem' }}>{message}</Typography>
+    <main className={embedded ? 's-error s-error--embedded' : 's-error'}>
+      <div className="s-error__box">
+        {!embedded && <img src={logo} alt="RIDElance" className="s-error__logo" />}
+        <p className="s-error__code">{code}</p>
+        <h1 className="s-error__title">{TITLES[code]}</h1>
+        <p className="s-error__text">{message}</p>
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ pt: 2, width: { xs: '100%', sm: 'auto' } }}>
+        <div className="s-error__actions">
           {code === 500 ? (
-            <Button variant="contained" onClick={() => window.location.reload()}>
+            <Button variant="primary" size="lg" onClick={() => window.location.reload()}>
               Reîncarcă pagina
             </Button>
           ) : (
-            <Button variant="contained" onClick={() => navigate(home)}>
+            <Button variant="primary" size="lg" onClick={() => navigate(home)}>
               {loggedIn ? 'Mergi la contul tău' : 'Prima pagină'}
             </Button>
           )}
           {code === 403 && loggedIn ? (
-            <Button variant="outlined" onClick={switchAccount} disabled={leaving}>
+            <Button size="lg" onClick={switchAccount} disabled={leaving}>
               Schimbă contul
             </Button>
           ) : code === 500 ? (
-            <Button variant="outlined" onClick={() => { window.location.href = home }}>
+            <Button
+              size="lg"
+              onClick={() => {
+                window.location.href = home
+              }}
+            >
               {loggedIn ? 'Mergi la contul tău' : 'Prima pagină'}
             </Button>
           ) : (
             window.history.length > 1 && (
-              <Button variant="outlined" onClick={() => navigate(-1)}>
+              <Button size="lg" onClick={() => navigate(-1)}>
                 Înapoi
               </Button>
             )
           )}
-        </Stack>
-      </Stack>
-    </Box>
+        </div>
+      </div>
+    </main>
   )
 }

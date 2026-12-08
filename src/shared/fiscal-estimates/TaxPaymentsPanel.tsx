@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material'
+
+import { Button, Field, Input, Note, Select } from '../../components/dashboard/pfa-ui'
+import '../accounting/ui/accounting.css'
 
 import { ANNUAL_TAX_TYPES, estimatedTaxesService, type TaxPayment } from '../../services/estimatedTaxes.service'
 import { getErrorMessage } from '../../utils/errorHandler'
@@ -57,55 +59,38 @@ export function TaxPaymentsPanel({ pfaId, taxYear, onChanged }: { pfaId: string;
   }
 
   return (
-    <Box sx={{ mt: 2 }}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-        Plăți înregistrate pentru {taxYear}
-      </Typography>
-      {items?.length === 0 && (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-          Nicio plată CAS/CASS/impozit înregistrată.
-        </Typography>
-      )}
-      <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', p: 0, m: 0, mt: 0.5 }}>
-        {items?.map((item) => (
-          <Typography key={item.id} component="li" variant="body2">
-            {item.typeLabel} · {formatLei(item.amountDue)} · {new Date(item.dueDate).toLocaleDateString('ro-RO')} · {item.statusLabel}
-          </Typography>
-        ))}
-      </Stack>
-
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5 }}>
-        <TextField select size="small" label="Tip" value={type} onChange={(e) => setType(e.target.value as typeof type)} sx={{ minWidth: 170 }}>
-          {ANNUAL_TAX_TYPES.map((t) => (
-            <MenuItem key={t} value={t}>
-              {TYPE_LABEL[t]}
-            </MenuItem>
+    <div className="ac-stack ac-stack--sm" style={{ marginTop: 16 }}>
+      <h4 className="ac-subtitle">Plăți înregistrate pentru {taxYear}</h4>
+      {items?.length === 0 && <p className="ac-text ac-muted">Nicio plată CAS/CASS/impozit înregistrată.</p>}
+      {items && items.length > 0 && (
+        <ul className="ac-plainlist">
+          {items.map((item) => (
+            <li key={item.id}>
+              {item.typeLabel} · {formatLei(item.amountDue)} · {new Date(item.dueDate).toLocaleDateString('ro-RO')} · {item.statusLabel}
+            </li>
           ))}
-        </TextField>
-        <TextField
-          size="small"
-          type="number"
-          label="Sumă plătită (lei)"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          slotProps={{ htmlInput: { min: 0, step: 1 } }}
-        />
-        <DateField
-          size="small"
-         
-          label="Data plății"
-          value={paidOn}
-          onChange={(value) => setPaidOn(value)}
-        />
-        <Button variant="outlined" onClick={() => void add()} disabled={busy}>
+        </ul>
+      )}
+
+      <div className="ac-inlineform">
+        <Field label="Tip">
+          <Select
+            aria-label="Tip"
+            value={type}
+            onValueChange={(value) => setType(value as typeof type)}
+            options={ANNUAL_TAX_TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
+            style={{ width: 'auto', minWidth: 170 }}
+          />
+        </Field>
+        <Field label="Sumă plătită (lei)" htmlFor="tax-pay-amount">
+          <Input id="tax-pay-amount" type="number" min={0} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <DateField label="Data plății" value={paidOn} onChange={(value) => setPaidOn(value)} />
+        <Button onClick={() => void add()} disabled={busy}>
           Adaugă plata
         </Button>
-      </Stack>
-      {error && (
-        <Alert severity="error" sx={{ mt: 1 }}>
-          {error}
-        </Alert>
-      )}
-    </Box>
+      </div>
+      {error && <Note tone="neg">{error}</Note>}
+    </div>
   )
 }

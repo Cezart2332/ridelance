@@ -78,7 +78,7 @@ for (const role of ['Contabil'] as const) {
     await expect(rows).toHaveCount(3)
     // Bordura câmpului de căutare trebuie să rămână în pagină, chiar când filtrele se derulează.
     await expect.poll(() => page.getByLabel('Caută client').evaluate((input) =>
-      input.closest('.MuiFormControl-root')!.getBoundingClientRect().right <= innerWidth - 16,
+      input.closest('.p-pn-search')!.getBoundingClientRect().right <= innerWidth - 16,
     )).toBe(true)
     await page.getByRole('button', { name: 'Venit brut' }).click()
     await expect(rows.first()).toHaveAttribute('aria-label', 'Deschide dosarul BOGDAN MARIN PFA')
@@ -91,7 +91,7 @@ for (const role of ['Contabil'] as const) {
     await expect(page.getByRole('columnheader', { name: 'CASS', exact: true })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Impozit', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Acțiuni pentru BOGDAN MARIN PFA' }).click()
-    await expect(page.getByRole('menuitem', { name: 'Sinteză fiscală' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Situația fiscală' })).toBeVisible()
     await page.keyboard.press('Escape')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })

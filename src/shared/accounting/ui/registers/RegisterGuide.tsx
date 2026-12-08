@@ -1,4 +1,4 @@
-import { Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { Tabs } from '../../../../components/dashboard/pfa-ui'
 
 const REGISTER_GUIDE = {
   rjip: { label: 'Încasări și plăți', title: 'Registrul-jurnal de încasări și plăți (RJIP)', description: 'Arată mișcările de bani prin bancă și numerar, pe date și documente. În aplicație se formează din tranzacțiile contabile: importuri bancare, rapoarte Z, documente și operațiuni manuale. Contabilul verifică asocierile și clasificarea; un virament Uber/Bolt nu ține locul tuturor documentelor platformei.' },
@@ -12,13 +12,18 @@ export type RegisterSection = keyof typeof REGISTER_GUIDE
 /** `selfManaged`: PFAlone își ține singur registrele, deci explicațiile despre contabil nu i se aplică. */
 export function RegisterGuide({ value, onChange, selfManaged = false }: { value: RegisterSection; onChange: (value: RegisterSection) => void; selfManaged?: boolean }) {
   const guide = REGISTER_GUIDE[value]
-  return <Paper variant="outlined" sx={{ overflow: 'hidden', borderRadius: 2 }}>
-    <Tabs value={value} onChange={(_, next: RegisterSection) => onChange(next)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Tip de registru" sx={{ borderBottom: 1, borderColor: 'divider' }}>
-      {Object.entries(REGISTER_GUIDE).map(([key, item]) => <Tab key={key} value={key} label={item.label} />)}
-    </Tabs>
-    <Stack spacing={1} sx={{ p: { xs: 2, md: 2.5 } }}>
-      <Typography component="h2" sx={{ fontWeight: 700, fontSize: 16 }}>{guide.title}</Typography>
-      {!selfManaged && <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 960, lineHeight: 1.7 }}>{guide.description}</Typography>}
-    </Stack>
-  </Paper>
+  return (
+    <section className="ac-card ac-guide">
+      <Tabs
+        label="Tip de registru"
+        value={value}
+        onChange={onChange}
+        items={(Object.keys(REGISTER_GUIDE) as RegisterSection[]).map((key) => ({ value: key, label: REGISTER_GUIDE[key].label }))}
+      />
+      <div className="ac-stack ac-stack--sm" style={{ marginTop: 14 }}>
+        <h2 className="ac-subtitle">{guide.title}</h2>
+        {!selfManaged && <p className="ac-text" style={{ maxWidth: 960 }}>{guide.description}</p>}
+      </div>
+    </section>
+  )
 }

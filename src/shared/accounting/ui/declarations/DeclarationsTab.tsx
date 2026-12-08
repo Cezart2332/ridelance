@@ -1,5 +1,3 @@
-import { Stack } from '@mui/material'
-
 import { accountingApi } from '../../api/accountingApi'
 import { ErrorBlock, LoadingBlock, PeriodSelect } from '../components'
 import { useAccountingNav } from '../navigation'
@@ -19,13 +17,13 @@ export function DeclarationsTab({ summary, onSummaryChanged, periodInHeader }: D
   }
 
   return (
-    <Stack spacing={3}>
+    <div className="ac-stack ac-stack--lg">
       {!periodInHeader && <PeriodSelect pfaId={summary.id} value={period} onChange={(value) => nav.setParam('luna', value)} />}
       {declarations.error && <ErrorBlock message={declarations.error} onRetry={declarations.reload} />}
       {!declarations.data && !declarations.error && <LoadingBlock />}
       {declarations.data?.map((declaration) => (
         <DeclarationCard key={declaration.type} summary={declaration} readOnly={summary.readOnly} onChanged={changed} />
       ))}
-    </Stack>
+    </div>
   )
 }

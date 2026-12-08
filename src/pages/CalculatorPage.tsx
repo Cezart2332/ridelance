@@ -1,11 +1,8 @@
 import { useState, useCallback } from 'react'
-import { Box, Button, Container, Paper, Stack, TextField, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { TOKENS } from '../constants/tokens'
+import { Button, Field, Input } from '../components/dashboard/pfa-ui'
 import { SectionHeader } from '../components/common/SectionHeader'
 import { TaxRow } from '../components/common/TaxRow'
 import { DeductibleExpensesList } from '../components/fiscal/DeductibleExpensesList'
-import { pageFrameSx } from '../constants/layout'
 import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
 
 const TITLE = 'Calculator Fiscal'
@@ -82,139 +79,54 @@ export function CalculatorPage() {
     setNetIncomeRealSystem(roundToInt(netIncomeAfterTaxes))
   }, [anualIncome, deductibleExpenses])
 
-  const inputSx = {
-    '& .MuiOutlinedInput-root': {
-      backgroundColor: TOKENS.paper,
-      color: TOKENS.ink,
-      borderRadius: `${TOKENS.radius.lg}px`,
-      fontSize: '0.95rem',
-      transition: `all ${TOKENS.duration} ${TOKENS.easing}`,
-      '& .MuiOutlinedInput-notchedOutline': {
-        borderColor: TOKENS.border,
-        borderWidth: '1px',
-      },
-      '&:hover .MuiOutlinedInput-notchedOutline': {
-        borderColor: TOKENS.borderHover,
-      },
-      '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-        borderColor: TOKENS.primary,
-        borderWidth: '2px',
-      },
-    },
-    '& .MuiInputBase-input::placeholder': {
-      color: alpha(TOKENS.ink, 0.4),
-      opacity: 1,
-    },
-    '& .MuiInputLabel-root': {
-      color: TOKENS.textMuted,
-      fontWeight: 600,
-      fontSize: '0.9rem',
-    },
-  }
-
   return (
-    <Box sx={pageFrameSx}>
-      <Container maxWidth="xl">
-        <Stack sx={{ alignItems: "center" }} spacing={6}>
-          <SectionHeader as="h1" title={TITLE} subtitle={SUBTITLE} />
+    <section className="s-section s-page-top">
+      <div className="s-container s-calc-page">
+        <SectionHeader as="h1" title={TITLE} subtitle={SUBTITLE} />
 
-          <Paper
-            elevation={0}
-            sx={{
-              width: '100%',
-              maxWidth: 1000,
-              borderRadius: `${TOKENS.radius.xl}px`,
-              border: `1px solid ${TOKENS.border}`,
-              boxShadow: TOKENS.shadow.xl,
-              overflow: 'hidden',
-              backgroundColor: TOKENS.paper,
-            }}
-          >
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-              {/* Left Side: Inputs */}
-              <Box sx={{ p: { xs: 3, md: 5 }, borderRight: { md: `1px solid ${TOKENS.border}` } }}>
-                <Typography variant="h6" sx={{ mb: 3.5, fontWeight: 800, color: TOKENS.ink }}>
-                  Configurare Venituri
-                </Typography>
-                <Stack spacing={3}>
-                  <TextField
-                    type="number"
-                    fullWidth
-                    label="Venit anual încasat (RON)"
-                    placeholder="Ex: 80000"
-                    onChange={(e) => setAnualIncome(toNumber(e.target.value))}
-                    sx={inputSx}
-                  />
-                  <TextField
-                    type="number"
-                    fullWidth
-                    label="Cheltuieli deductibile (RON)"
-                    placeholder="Ex: 5000"
-                    onChange={(e) => setDeductibleExpenses(toNumber(e.target.value))}
-                    sx={inputSx}
-                  />
-                  <Button
-                    variant="contained"
-                    onClick={computeTaxes}
-                    size="large"
-                    sx={{
-                      mt: 1,
-                      py: 1.5,
-                      color: '#FFFFFF',
-                      backgroundColor: TOKENS.primary,
-                      borderRadius: `${TOKENS.radius.full}px`,
-                      fontWeight: 700,
-                      fontSize: '1rem',
-                      boxShadow: 'none',
-                      '&:hover': {
-                        backgroundColor: TOKENS.primaryStrong,
-                        transform: 'translateY(-2px)',
-                        boxShadow: 'none',
-                      },
-                    }}
-                  >
-                    Calculează Taxele
-                  </Button>
-                </Stack>
-              </Box>
+        <div className="s-calc">
+          <div className="s-calc__side">
+            <h2 className="s-calc__h">Configurare Venituri</h2>
+            <div className="s-calc__fields">
+              <Field label="Venit anual încasat (RON)" htmlFor="calc-income">
+                <Input
+                  id="calc-income"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="Ex: 80000"
+                  onChange={(e) => setAnualIncome(toNumber(e.target.value))}
+                />
+              </Field>
+              <Field label="Cheltuieli deductibile (RON)" htmlFor="calc-expenses">
+                <Input
+                  id="calc-expenses"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="Ex: 5000"
+                  onChange={(e) => setDeductibleExpenses(toNumber(e.target.value))}
+                />
+              </Field>
+              <Button variant="primary" size="lg" block onClick={computeTaxes}>
+                Calculează Taxele
+              </Button>
+            </div>
+          </div>
 
-              {/* Right Side: Results */}
-              <Box sx={{ p: { xs: 3, md: 5 }, bgcolor: alpha(TOKENS.surfaceAlt, 0.4) }}>
-                <Typography variant="h6" sx={{ mb: 3.5, fontWeight: 800, color: TOKENS.ink }}>
-                  Rezumat Fiscal
-                </Typography>
-                <Stack component="div" spacing={2.2}>
-                  <TaxRow
-                    label="Venit impozabil"
-                    value={`${realTaxableIncome.toLocaleString()} lei`}
-                  />
-                  <TaxRow
-                    label="Contributii CAS"
-                    value={`${realCAS.toLocaleString()} lei`}
-                  />
-                  <TaxRow
-                    label="Contributii CASS"
-                    value={`${realCASS.toLocaleString()} lei`}
-                  />
-                  <TaxRow
-                    label="Impozit venit"
-                    value={`${realIncomeTax.toLocaleString()} lei`}
-                  />
-                  <Box sx={{ my: 1, borderTop: `1px solid ${TOKENS.border}`, opacity: 0.5 }} />
-                  <TaxRow
-                    label="Venit net"
-                    value={`${netIncomeRealSystem.toLocaleString()} lei`}
-                    bold
-                    highlight
-                  />
-                </Stack>
-              </Box>
-            </Box>
-          </Paper>
+          <div className="s-calc__side s-calc__side--result">
+            <h2 className="s-calc__h">Rezumat Fiscal</h2>
+            <div className="s-calc__rows">
+              <TaxRow label="Venit impozabil" value={`${realTaxableIncome.toLocaleString()} lei`} />
+              <TaxRow label="Contributii CAS" value={`${realCAS.toLocaleString()} lei`} />
+              <TaxRow label="Contributii CASS" value={`${realCASS.toLocaleString()} lei`} />
+              <TaxRow label="Impozit venit" value={`${realIncomeTax.toLocaleString()} lei`} />
+              <hr className="s-calc__rule" />
+              <TaxRow label="Venit net" value={`${netIncomeRealSystem.toLocaleString()} lei`} bold highlight />
+            </div>
+          </div>
+        </div>
 
-          <DeductibleExpensesList />
-        </Stack>
-      </Container>
-    </Box>
+        <DeductibleExpensesList />
+      </div>
+    </section>
   )
 }

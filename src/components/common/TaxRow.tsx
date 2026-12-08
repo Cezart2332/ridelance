@@ -1,6 +1,4 @@
-import { Stack, Typography, Tooltip } from '@mui/material'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import { TOKENS } from '../../constants/tokens'
+import { Tip, cx } from '../dashboard/pfa-ui'
 
 export function TaxRow({
   label,
@@ -16,41 +14,12 @@ export function TaxRow({
   info?: string
 }) {
   return (
-    <Stack
-      component="div"
-      direction="row"
-      sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-    >
-      <Stack component="div" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Typography
-          variant="body2"
-          sx={{
-            color: bold ? TOKENS.ink : TOKENS.textMuted,
-            fontWeight: bold ? 650 : 400,
-          }}
-        >
-          {label}
-        </Typography>
-        {info && (
-          <Tooltip title={info} arrow placement="top">
-            <InfoOutlinedIcon sx={{ fontSize: 16, color: TOKENS.textSubtle, cursor: 'help' }} />
-          </Tooltip>
-        )}
-      </Stack>
-      <Typography
-        variant="body2"
-        sx={{
-          color: highlight
-            ? TOKENS.primaryStrong
-            : bold
-              ? TOKENS.ink
-              : TOKENS.textMain,
-          fontWeight: bold ? 700 : 600,
-          textAlign: 'right',
-        }}
-      >
-        {value}
-      </Typography>
-    </Stack>
+    <div className={cx('p-taxrow', bold && 'p-taxrow--bold', highlight && 'p-taxrow--hl')}>
+      <span className="p-taxrow__label">
+        {label}
+        {info && <Tip label={`Detalii ${label}`}>{info}</Tip>}
+      </span>
+      <span className="p-taxrow__value">{value}</span>
+    </div>
   )
 }

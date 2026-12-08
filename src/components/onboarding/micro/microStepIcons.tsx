@@ -1,19 +1,14 @@
-import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import DirectionsCarFilledRoundedIcon from '@mui/icons-material/DirectionsCarFilledRounded'
-import FolderRoundedIcon from '@mui/icons-material/FolderRounded'
-import PersonRoundedIcon from '@mui/icons-material/PersonRounded'
-import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded'
-import type { SvgIconComponent } from '@mui/icons-material'
+import { LuCar, LuCircleCheck, LuFolder, LuIdCard, LuShieldCheck, LuUser } from 'react-icons/lu'
 
+import type { Icon } from '../../dashboard/pfa-ui'
 import type { MicroStepIcon } from '../microStepTypes'
 
-/** Config-ul referă iconițele prin cheie, ca să nu importe MUI în fișiere de date. */
-export const ICON_MAP: Record<MicroStepIcon, SvgIconComponent> = {
-  user: PersonRoundedIcon,
-  idCard: BadgeRoundedIcon,
-  car: DirectionsCarFilledRoundedIcon,
-  shield: VerifiedUserRoundedIcon,
-  checkCircle: CheckCircleRoundedIcon,
-  folder: FolderRoundedIcon,
+/** Config-ul referă iconițele prin cheie, ca fișierele de date să nu importe componente. */
+export const ICON_MAP: Record<MicroStepIcon, Icon> = {
+  user: LuUser,
+  idCard: LuIdCard,
+  car: LuCar,
+  shield: LuShieldCheck,
+  checkCircle: LuCircleCheck,
+  folder: LuFolder,
 }

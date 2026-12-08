@@ -1,11 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
-import {
-  Alert, Box, Paper, Typography, TextField, IconButton, Stack, CircularProgress, Divider
-} from '@mui/material'
-import SendRoundedIcon from '@mui/icons-material/SendRounded'
-import InboxRoundedIcon from '@mui/icons-material/InboxRounded'
+import { LuInbox, LuSendHorizontal } from 'react-icons/lu'
 
-import { PANEL_COMPAT_TOKENS as TOKENS, fade as alpha } from '../../panel/tokens'
+import { Card, Empty, IconButton, Input, Loading, Note } from '../pfa-ui'
 import { chatService, type ChatMessageDto } from '../../../services/chat.service'
 import { getChatConnection, startChatConnection } from '../../../lib/signalr'
 import { useAppSelector } from '../../../store/hooks'
@@ -91,125 +87,89 @@ export function ProfessionalChatBox({ clientUserId, clientName }: ProfessionalCh
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2, sm: 3 },
-        height: { xs: 'min(70vh, 520px)', md: 600 },
-        minHeight: { xs: 360, md: 600 },
-        display: 'flex',
-        flexDirection: 'column',
-        borderRadius: `${TOKENS.radius.xl}px`,
-        border: `1px solid ${alpha(TOKENS.ink, 0.08)}`,
-        boxShadow: TOKENS.shadow.sm,
-      }}
-    >
-      <Typography variant="h6" sx={{ fontWeight: 650, mb: 2 }}>Mesaje · {clientName}</Typography>
-      
-      <Box sx={{ flex: 1, overflowY: 'auto', mb: 3, display: 'flex', flexDirection: 'column', pr: 1 }}>
+    <Card title={`Mesaje · ${clientName}`} className="p-pchat">
+      <div className="p-pchat__list">
         {loading ? (
-          <Stack sx={{ alignItems: 'center', justifyContent: 'center', height: '100%' }} component="div">
-            <CircularProgress size={32} sx={{ color: TOKENS.primary }} />
-          </Stack>
+          <Loading />
         ) : messages.length === 0 ? (
-          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 2 }}>
-            <InboxRoundedIcon sx={{ fontSize: 40, color: TOKENS.textSubtle }} />
-            <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>Niciun mesaj încă.</Typography>
-          </Box>
+          <div className="p-pchat__empty">
+            <Empty icon={LuInbox} title="Niciun mesaj încă." />
+          </div>
         ) : (
-          <Stack spacing={1.5}>
+          <div className="p-stack" style={{ gap: 12 }}>
             {groupMessagesByDate(messages).map((group) => (
-              <Box key={group.date}>
-                <Box sx={{ display: 'flex', alignItems: 'center', my: 2 }}>
-                  <Divider sx={{ flex: 1 }} />
-                  <Typography variant="caption" sx={{ px: 2, color: TOKENS.textSubtle, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
-                    {group.date}
-                  </Typography>
-                  <Divider sx={{ flex: 1 }} />
-                </Box>
-                <Stack spacing={1.5}>
+              <div key={group.date}>
+                <div className="p-pchat__day">
+                  <span>{group.date}</span>
+                </div>
+                <div className="p-stack" style={{ gap: 12 }}>
                   {group.messages.map((message, index) => {
                     const isMe = message.senderId.toLowerCase() === myUserId.toLowerCase()
                     return (
-                      <Box key={`${message.sentAtUtc}-${index}`} sx={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start' }}>
-                        <Paper
-                          elevation={0}
-                          sx={{
-                            p: 1.5,
-                            maxWidth: '85%',
-                            borderRadius: `${TOKENS.radius.md}px`,
-                            backgroundColor: isMe ? 'var(--rl-muted, rgba(92,203,245,0.12))' : TOKENS.surface,
-                            border: `1px solid ${isMe ? 'transparent' : alpha(TOKENS.ink, 0.08)}`,
-                          }}
-                        >
+                      <div key={`${message.sentAtUtc}-${index}`} className={isMe ? 'p-pchat__line is-mine' : 'p-pchat__line'}>
+                        <div className={isMe ? 'p-bubble p-bubble--mine' : 'p-bubble'}>
                           {message.attachment && <ChatAttachmentView messageId={message.id} attachment={message.attachment} />}
                           {message.content && (
-                            <Typography sx={{ color: TOKENS.ink, mt: message.attachment ? 0.75 : 0, mb: 0.5, fontSize: '0.85rem', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                            <div className="p-pchat__text" style={message.attachment ? { marginTop: 6 } : undefined}>
                               {message.content}
-                            </Typography>
+                            </div>
                           )}
-                          <Typography sx={{ color: TOKENS.textSubtle, fontSize: '0.7rem', fontWeight: 600, textAlign: 'right' }}>
+                          <div className="p-pchat__time">
                             {new Date(message.sentAtUtc).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
-                          </Typography>
-                        </Paper>
-                      </Box>
+                          </div>
+                        </div>
+                      </div>
                     )
                   })}
-                </Stack>
-              </Box>
+                </div>
+              </div>
             ))}
             <div ref={messagesEndRef} />
-          </Stack>
+          </div>
         )}
-      </Box>
+      </div>
 
-      {loadError && <Alert severity="error" sx={{ mb: 1.5 }}>{loadError}</Alert>}
+      {loadError && (
+        <div style={{ marginBottom: 12 }}>
+          <Note tone="neg">{loadError}</Note>
+        </div>
+      )}
       {composer.pendingFile && (
-        <Box sx={{ mt: -1.5, mb: 1.5 }}>
+        <div style={{ marginBottom: 12 }}>
           <PendingAttachment file={composer.pendingFile} progress={composer.progress} onRemove={composer.clearFile} />
-        </Box>
+        </div>
       )}
       {composer.error && (
-        <Alert severity="error" onClose={() => composer.setError(null)} sx={{ mb: 1.5 }}>
-          {composer.error}
-        </Alert>
+        <div style={{ marginBottom: 12 }}>
+          <Note tone="neg" actions={<button type="button" className="p-btn p-btn--ghost p-btn--sm" onClick={() => composer.setError(null)}>Închide</button>}>
+            {composer.error}
+          </Note>
+        </div>
       )}
 
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+      <div className="p-row" style={{ gap: 8 }}>
         <ChatAttachButton disabled={!roomId || sending} onPick={composer.pickFile} onError={composer.setError} />
-        <TextField
-          slotProps={{ htmlInput: { 'aria-label': `Mesaj pentru ${clientName}` } }}
-          fullWidth
-          size="small"
+        <Input
+          aria-label={`Mesaj pentru ${clientName}`}
+          style={{ flex: 1 }}
           placeholder={composer.pendingFile ? 'Adaugă o descriere (opțional)...' : 'Scrie un mesaj...'}
           value={chatMessage}
           onChange={(e) => setChatMessage(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') { e.preventDefault(); handleSend() }
-          }}
-          sx={{
-            '& .MuiOutlinedInput-root': {
-              borderRadius: `${TOKENS.radius.md}px`,
-              bgcolor: alpha(TOKENS.surface, 0.9),
-              '& fieldset': { borderColor: alpha(TOKENS.ink, 0.08) },
-              '&:hover fieldset': { borderColor: alpha(TOKENS.ink, 0.16) },
-              '&.Mui-focused fieldset': { borderColor: alpha(TOKENS.primary, 0.6) },
-            },
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              handleSend()
+            }
           }}
         />
-        <IconButton 
-          aria-label="Trimite mesaj"
-          onClick={handleSend} 
+        <IconButton
+          icon={LuSendHorizontal}
+          label="Trimite mesaj"
+          className="p-pchat__send"
+          onClick={handleSend}
           disabled={!roomId || !canSend || sending}
-          sx={{ 
-            bgcolor: TOKENS.primary, color: 'var(--rl-primary-fg, #fff)',
-            '&:hover': { bgcolor: TOKENS.primaryStrong },
-            '&.Mui-disabled': { bgcolor: alpha(TOKENS.ink, 0.1), color: alpha(TOKENS.ink, 0.3) }
-          }}
-        >
-          {sending ? <CircularProgress size={20} color="inherit" /> : <SendRoundedIcon fontSize="small" />}
-        </IconButton>
-      </Box>
-    </Paper>
+        />
+      </div>
+    </Card>
   )
 }

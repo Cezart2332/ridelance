@@ -1,10 +1,5 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
-import PriorityHighRoundedIcon from '@mui/icons-material/PriorityHighRounded'
-import { Box } from '@mui/material'
+import { LuCheck, LuHourglass, LuLock, LuCircleAlert } from 'react-icons/lu'
 
-import { SHELL } from '../shellTokens'
 import type { StepViewState } from '../stepModel'
 
 /**
@@ -14,15 +9,6 @@ import type { StepViewState } from '../stepModel'
  * din 6"). Se înlocuiește doar când starea contrazice numărul — finalizat, în verificare, respins,
  * blocat. Cifrele sunt scrise `01`…`06`, ca lățimea rândurilor să nu salte.
  */
-const TONE: Record<StepViewState, { fg: string; bg: string; border?: string }> = {
-  locked: { fg: SHELL.text.tertiary, bg: 'transparent', border: SHELL.border.subtle },
-  todo: { fg: SHELL.text.secondary, bg: 'transparent', border: SHELL.border.strong },
-  in_progress: { fg: SHELL.brand, bg: SHELL.brandSoft },
-  pending_review: { fg: SHELL.warn, bg: SHELL.warnSoft },
-  approved: { fg: SHELL.pos, bg: SHELL.posSoft },
-  rejected: { fg: SHELL.neg, bg: SHELL.negSoft },
-}
-
 export function StepStatusIcon({
   state,
   order,
@@ -34,44 +20,24 @@ export function StepStatusIcon({
   unchecking?: boolean
   size?: number
 }) {
-  const tone = TONE[state]
-
-  const content = () => {
+  const icon = () => {
     switch (state) {
       case 'locked':
-        return <LockRoundedIcon sx={{ fontSize: size * 0.5 }} aria-hidden />
+        return <LuLock aria-hidden />
       case 'pending_review':
-        return <HourglassTopRoundedIcon sx={{ fontSize: size * 0.5 }} aria-hidden />
+        return <LuHourglass aria-hidden />
       case 'rejected':
-        return <PriorityHighRoundedIcon sx={{ fontSize: size * 0.55 }} aria-hidden />
+        return <LuCircleAlert aria-hidden />
       case 'approved':
-        return <CheckRoundedIcon sx={{ fontSize: size * 0.58 }} aria-hidden />
+        return <LuCheck aria-hidden />
       default:
-        return (
-          <Box component="span" sx={{ ...SHELL.tabular, fontSize: 12, fontWeight: 600 }}>
-            {String(order + 1).padStart(2, '0')}
-          </Box>
-        )
+        return <span className="o-num">{String(order + 1).padStart(2, '0')}</span>
     }
   }
 
   return (
-    <Box
-      component="span"
-      sx={{
-        width: size,
-        height: size,
-        flexShrink: 0,
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: tone.fg,
-        backgroundColor: tone.bg,
-        border: tone.border ? `1px solid ${tone.border}` : 'none',
-      }}
-    >
-      {content()}
-    </Box>
+    <span className={`o-stepicon o-stepicon--${state}`} style={{ width: size, height: size }}>
+      {icon()}
+    </span>
   )
 }

@@ -1,9 +1,7 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import { Box, Stack, Typography } from '@mui/material'
 import type { KeyboardEvent } from 'react'
+import { LuCheck } from 'react-icons/lu'
 
 import type { MicroStepDef } from '../microStepTypes'
-import { TOKENS } from '../onboardingTheme'
 import { useMicroSteps } from '../useMicroSteps'
 
 /**
@@ -19,14 +17,12 @@ export function MicroMultiStep({ def }: { def: MicroStepDef }) {
   const selected = Array.isArray(stored) ? stored : []
 
   const toggle = (value: string) => {
-    const next = selected.includes(value)
-      ? selected.filter((item) => item !== value)
-      : [...selected, value]
+    const next = selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value]
     answer(def.id, next)
   }
 
   return (
-    <Stack component="ul" role="group" aria-label={def.title} sx={{ listStyle: 'none', m: 0, p: 0, gap: 1.25 }}>
+    <ul className="o-multi" role="group" aria-label={def.title}>
       {(def.choices ?? []).map((choice) => {
         const checked = selected.includes(choice.value)
 
@@ -37,54 +33,22 @@ export function MicroMultiStep({ def }: { def: MicroStepDef }) {
         }
 
         return (
-          <Stack
+          <li
             key={choice.value}
-            component="li"
-            direction="row"
             role="checkbox"
             aria-checked={checked}
             tabIndex={0}
             onClick={() => toggle(choice.value)}
             onKeyDown={onKeyDown}
-            sx={{
-              alignItems: 'center',
-              gap: 2,
-              minHeight: 56,
-              px: 2.5,
-              py: 1.5,
-              cursor: 'pointer',
-              borderRadius: `${TOKENS.radius.lg}px`,
-              border: `1.5px solid ${checked ? TOKENS.primary : TOKENS.border}`,
-              backgroundColor: checked ? TOKENS.primarySoft : TOKENS.paper,
-              transition: `border-color ${TOKENS.duration} ${TOKENS.easing}, background-color ${TOKENS.duration} ${TOKENS.easing}`,
-              '&:hover': { borderColor: checked ? TOKENS.primary : TOKENS.primaryEdge },
-              '&:focus-visible': { outline: `2px solid ${TOKENS.primary}`, outlineOffset: 2 },
-            }}
+            className={`o-choice o-choice--multi${checked ? ' is-selected' : ''}`}
           >
-            <Box
-              aria-hidden
-              sx={{
-                width: 20,
-                height: 20,
-                flexShrink: 0,
-                borderRadius: `${TOKENS.radius.xs}px`,
-                display: 'grid',
-                placeItems: 'center',
-                color: '#fff',
-                border: `1.5px solid ${checked ? TOKENS.primary : TOKENS.borderHover}`,
-                backgroundColor: checked ? TOKENS.primary : 'transparent',
-              }}
-            >
-              {checked && <CheckRoundedIcon sx={{ fontSize: 14 }} />}
-            </Box>
-
-            <Typography variant="subtitle2" sx={{ color: TOKENS.ink, fontWeight: checked ? 600 : 500 }}>
-              {choice.title}
-            </Typography>
-          </Stack>
+            <span className="o-check" aria-hidden>
+              {checked && <LuCheck strokeWidth={3} />}
+            </span>
+            <span className="o-choice__title">{choice.title}</span>
+          </li>
         )
       })}
-    </Stack>
+    </ul>
   )
 }
-

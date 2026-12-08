@@ -1,17 +1,3 @@
-import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogContent,
-  IconButton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 
 import { getChatConnection, startChatConnection, stopChatConnection } from '../../../lib/signalr'
@@ -21,7 +7,7 @@ import { getBucharestBusinessHoursStatus } from '../../../utils/businessHours'
 import { ChatAttachmentView } from '../../chat/ChatAttachmentView'
 import { ChatAttachButton, PendingAttachment } from '../../chat/ChatAttachmentPicker'
 import { useChatComposer } from '../../chat/useChatComposer'
-import { displaySx, TOKENS } from '../onboardingTheme'
+import { Button, Dialog, Input, Note, Spinner } from '../../dashboard/pfa-ui'
 
 interface SupportChatDialogProps {
   open: boolean
@@ -38,52 +24,9 @@ interface SupportChatDialogProps {
  */
 export function SupportChatDialog({ open, onClose, onEmail, stepLabel }: SupportChatDialogProps) {
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      fullWidth
-      maxWidth="sm"
-      aria-labelledby="support-chat-title"
-      slotProps={{ paper: { sx: { borderRadius: `${TOKENS.radius.xl}px` } } }}
-    >
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, px: 3, pt: 2.5 }}
-      >
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <Box
-            aria-hidden
-            sx={{
-              width: 38,
-              height: 38,
-              flexShrink: 0,
-              borderRadius: `${TOKENS.radius.md}px`,
-              display: 'grid',
-              placeItems: 'center',
-              color: TOKENS.primaryStrong,
-              backgroundColor: TOKENS.primaryTint,
-            }}
-          >
-            <ChatBubbleOutlineRoundedIcon sx={{ fontSize: 20 }} />
-          </Box>
-          <Typography
-            id="support-chat-title"
-            component="h2"
-            sx={{ ...displaySx, fontSize: '1.05rem', fontWeight: 700, color: TOKENS.ink }}
-          >
-            Scrie-ne pe chat
-          </Typography>
-        </Stack>
-
-        <IconButton onClick={onClose} aria-label="Închide" size="small">
-          <CloseRoundedIcon sx={{ fontSize: 19, color: TOKENS.textMuted }} />
-        </IconButton>
-      </Stack>
-
-      <DialogContent sx={{ px: 3, pb: 3, pt: 2 }}>
-        {/* Conexiunea se deschide doar cât dialogul e deschis. */}
-        {open && <SupportChat onEmail={onEmail} stepLabel={stepLabel} />}
-      </DialogContent>
+    <Dialog open={open} onClose={onClose} title="Scrie-ne pe chat" width={600}>
+      {/* Conexiunea se deschide doar cât dialogul e deschis. */}
+      {open && <SupportChat onEmail={onEmail} stepLabel={stepLabel} />}
     </Dialog>
   )
 }
@@ -160,116 +103,74 @@ function SupportChat({ onEmail, stepLabel }: Pick<SupportChatDialogProps, 'onEma
 
   if (loading) {
     return (
-      <Stack sx={{ alignItems: 'center', py: 4 }}>
-        <CircularProgress size={26} />
-      </Stack>
+      <div className="o-loading" style={{ padding: '32px 0' }}>
+        <Spinner />
+      </div>
     )
   }
 
   if (unavailable) {
     return (
-      <Stack spacing={2}>
-        <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>
-          Chatul nu e disponibil acum. Scrie-ne pe email și îți răspundem în maximum 24 de ore.
-        </Typography>
-        <Button variant="contained" onClick={onEmail} fullWidth>
+      <div className="o-stack" style={{ gap: 16 }}>
+        <p className="o-small">Chatul nu e disponibil acum. Scrie-ne pe email și îți răspundem în maximum 24 de ore.</p>
+        <Button variant="primary" block onClick={onEmail}>
           Trimite un email
         </Button>
-      </Stack>
+      </div>
     )
   }
 
   return (
-    <Stack spacing={1.5} data-testid="onboarding-support-chat">
-      <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>
-        Program: {hours.label}. Conversația rămâne și în contul tău, la Suport.
-      </Typography>
+    <div className="o-chat" data-testid="onboarding-support-chat">
+      <p className="o-small">Program: {hours.label}</p>
 
       {!hours.isOpen && (
-        <Alert
-          severity="info"
-          sx={{ borderRadius: `${TOKENS.radius.md}px` }}
-          action={
-            <Button size="small" onClick={onEmail} sx={{ whiteSpace: 'nowrap' }}>
+        <Note
+          actions={
+            <Button size="sm" onClick={onEmail}>
               Trimite email
             </Button>
           }
         >
           Acum ești în afara programului. Poți scrie oricând: îți răspundem în program.
-        </Alert>
+        </Note>
       )}
 
-      <Stack
-        spacing={1}
-        sx={{
-          minHeight: 160,
-          maxHeight: 340,
-          overflowY: 'auto',
-          p: 1.25,
-          borderRadius: `${TOKENS.radius.lg}px`,
-          border: `1px solid ${TOKENS.border}`,
-          backgroundColor: TOKENS.surface,
-        }}
-      >
-        {messages.length === 0 && (
-          <Typography variant="body2" sx={{ color: TOKENS.textSubtle, textAlign: 'center', my: 'auto', py: 4 }}>
-            Spune-ne unde te-ai blocat. Poți atașa și o poză cu documentul.
-          </Typography>
-        )}
+      <div className="o-chat__log">
+        {messages.length === 0 && <p className="o-chat__empty">Spune-ne unde te-ai blocat. Poți atașa și o poză cu documentul.</p>}
         {messages.map((message, index) => {
           const isMe = message.senderId.toLowerCase() === myUserId.toLowerCase()
           return (
-            <Box
-              key={`${message.sentAtUtc}-${index}`}
-              sx={{
-                alignSelf: isMe ? 'flex-end' : 'flex-start',
-                maxWidth: '85%',
-                p: 1.1,
-                borderRadius: `${TOKENS.radius.md}px`,
-                backgroundColor: isMe ? TOKENS.primarySoft : TOKENS.paper,
-                border: `1px solid ${TOKENS.border}`,
-              }}
-            >
-              <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: TOKENS.ink }}>
-                  {isMe ? 'Tu' : message.senderName}
-                </Typography>
-                <Typography sx={{ fontSize: '0.72rem', color: TOKENS.textSubtle }}>
-                  {new Date(message.sentAtUtc).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
-                </Typography>
-              </Stack>
+            <div key={`${message.sentAtUtc}-${index}`} className={`o-msg${isMe ? ' is-me' : ''}`}>
+              <div className="o-msg__head">
+                <span className="o-msg__who">{isMe ? 'Tu' : message.senderName}</span>
+                <span className="o-msg__at">{new Date(message.sentAtUtc).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}</span>
+              </div>
               {message.attachment && <ChatAttachmentView messageId={message.id} attachment={message.attachment} />}
-              {message.content && (
-                <Typography
-                  sx={{ mt: 0.4, fontSize: '0.88rem', color: TOKENS.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-                >
-                  {message.content}
-                </Typography>
-              )}
-            </Box>
+              {message.content && <p className="o-msg__text">{message.content}</p>}
+            </div>
           )
         })}
         <div ref={endRef} />
-      </Stack>
+      </div>
 
-      {composer.pendingFile && (
-        <PendingAttachment file={composer.pendingFile} progress={composer.progress} onRemove={composer.clearFile} />
-      )}
+      {composer.pendingFile && <PendingAttachment file={composer.pendingFile} progress={composer.progress} onRemove={composer.clearFile} />}
       {composer.error && (
-        <Alert severity="error" onClose={() => composer.setError(null)} sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
+        <Note
+          tone="neg"
+          actions={
+            <Button size="sm" variant="ghost" onClick={() => composer.setError(null)}>
+              Închide
+            </Button>
+          }
+        >
           {composer.error}
-        </Alert>
+        </Note>
       )}
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <ChatAttachButton
-          disabled={composer.sending}
-          onPick={composer.pickFile}
-          onError={composer.setError}
-        />
-        <TextField
-          fullWidth
-          size="small"
+      <div className="o-chat__compose">
+        <ChatAttachButton disabled={composer.sending} onPick={composer.pickFile} onError={composer.setError} />
+        <Input
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -280,12 +181,12 @@ function SupportChat({ onEmail, stepLabel }: Pick<SupportChatDialogProps, 'onEma
             }
           }}
           placeholder={composer.pendingFile ? 'Adaugă o descriere (opțional)...' : 'Scrie un mesaj...'}
-          slotProps={{ htmlInput: { 'aria-label': 'Mesaj pentru suport' } }}
+          aria-label="Mesaj pentru suport"
         />
-        <Button variant="contained" onClick={() => void send()} disabled={composer.sending || !canSend}>
-          {composer.sending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Trimite'}
+        <Button variant="primary" onClick={() => void send()} loading={composer.sending} disabled={!canSend}>
+          Trimite
         </Button>
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }

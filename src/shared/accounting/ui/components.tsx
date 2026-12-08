@@ -1,42 +1,23 @@
-import { useState, type ReactNode } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
+import { LuCheck, LuX } from 'react-icons/lu'
 
+import type { Tone } from '../../../components/dashboard/pfa-ui'
+import { Button, Dialog, Field, Input, Note, Select, Spinner, Textarea } from '../../../components/dashboard/pfa-ui'
 import { StatusBadge } from '../../../components/admin'
 import { accountingApi } from '../api/accountingApi'
 import { EMPTY, formatPeriod } from '../format'
 import type { StatusDescriptor } from '../statusLabels'
 import { errorMessage, useApi } from './useApi'
+import './accounting.css'
 
 /** Badge-ul unui status din `statusLabels`, cu explicația din spec în tooltip. */
 export function AccountingBadge({ descriptor, suffix }: { descriptor: StatusDescriptor | null | undefined; suffix?: string }) {
-  if (!descriptor) {
-    return (
-      <Typography variant="body2" color="text.secondary" component="span">
-        {EMPTY}
-      </Typography>
-    )
-  }
+  if (!descriptor) return <span className="ac-muted">{EMPTY}</span>
   const badge = <StatusBadge label={suffix ? `${descriptor.label} ${suffix}` : descriptor.label} tone={descriptor.tone} />
   return descriptor.hint ? (
-    <Tooltip title={descriptor.hint}>
-      <Box component="span" sx={{ display: 'inline-flex' }}>
-        {badge}
-      </Box>
-    </Tooltip>
+    <span title={descriptor.hint} style={{ display: 'inline-flex' }}>
+      {badge}
+    </span>
   ) : (
     badge
   )
@@ -44,35 +25,31 @@ export function AccountingBadge({ descriptor, suffix }: { descriptor: StatusDesc
 
 export function LoadingBlock() {
   return (
-    <Stack sx={{ alignItems: 'center', py: 6 }}>
-      <CircularProgress size={28} />
-    </Stack>
+    <div className="ac-loading">
+      <Spinner />
+    </div>
   )
 }
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Alert
-      severity="error"
-      action={
+    <Note
+      tone="neg"
+      actions={
         onRetry && (
-          <Button color="inherit" size="small" onClick={onRetry}>
+          <Button size="sm" onClick={onRetry}>
             Reîncearcă
           </Button>
         )
       }
     >
       {message}
-    </Alert>
+    </Note>
   )
 }
 
 export function EmptyText({ children }: { children: ReactNode }) {
-  return (
-    <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-      {children}
-    </Typography>
-  )
+  return <p className="ac-empty">{children}</p>
 }
 
 /**
@@ -137,31 +114,32 @@ export function ReasonDialog({
   const ready = canSubmit && (!requireReason || !showReason || reason.trim().length > 0)
 
   return (
-    <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {description && (typeof description === 'string' ? <Typography variant="body2">{description}</Typography> : description)}
-          {children}
-          {showReason && <TextField
-            label={requireReason ? `${reasonLabel} (obligatoriu)` : reasonLabel}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            multiline
-            minRows={2}
-            fullWidth
-          />}
-          {error && <Alert severity="error">{error}</Alert>}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={close} disabled={busy}>
-          Renunță
-        </Button>
-        <Button variant="contained" color={destructive ? 'error' : 'primary'} onClick={submit} disabled={!ready || busy}>
-          {busy ? 'Se salvează…' : confirmLabel}
-        </Button>
-      </DialogActions>
+    <Dialog
+      open={open}
+      onClose={close}
+      title={title}
+      width={560}
+      footer={
+        <>
+          <Button onClick={close} disabled={busy}>
+            Renunță
+          </Button>
+          <Button variant={destructive ? 'danger' : 'primary'} onClick={() => void submit()} disabled={!ready} loading={busy}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <div className="ac-stack ac-full">
+        {description && (typeof description === 'string' ? <p className="ac-text">{description}</p> : description)}
+        {children}
+        {showReason && (
+          <Field label={requireReason ? `${reasonLabel} (obligatoriu)` : reasonLabel} htmlFor="ac-reason">
+            <Textarea id="ac-reason" value={reason} onChange={(event) => setReason(event.target.value)} rows={2} />
+          </Field>
+        )}
+        {error && <Note tone="neg">{error}</Note>}
+      </div>
     </Dialog>
   )
 }
@@ -219,40 +197,43 @@ export function DateField({
     setText(shown)
   }
   const valid = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text)
+  const invalid = text.length > 0 && !valid
   return (
-    <TextField
-      label={label}
-      value={text}
-      placeholder="zz.ll.aaaa"
-      fullWidth={fullWidth}
-      error={text.length > 0 && !valid}
-      onChange={(event) => {
-        const next = event.target.value
-        setText(next)
-        const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(next)
-        if (match) {
-          const iso = `${match[3]}-${match[2]}-${match[1]}`
-          setLastValue(iso)
-          onChange(iso)
-        } else if (next === '') {
-          setLastValue('')
-          onChange('')
-        }
-      }}
-      slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-    />
+    <div style={fullWidth ? { width: '100%' } : undefined}>
+      <Field label={label} error={invalid ? 'Format zz.ll.aaaa' : undefined}>
+        <Input
+          value={text}
+          placeholder="zz.ll.aaaa"
+          inputMode="numeric"
+          aria-label={label}
+          aria-invalid={invalid || undefined}
+          style={fullWidth ? { width: '100%' } : undefined}
+          onChange={(event) => {
+            const next = event.target.value
+            setText(next)
+            const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(next)
+            if (match) {
+              const iso = `${match[3]}-${match[2]}-${match[1]}`
+              setLastValue(iso)
+              onChange(iso)
+            } else if (next === '') {
+              setLastValue('')
+              onChange('')
+            }
+          }}
+        />
+      </Field>
+    </div>
   )
 }
 
 /** O pereche etichetă / valoare, pentru antete și carduri. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Box sx={{ typography: 'body2', fontWeight: 500 }}>{children}</Box>
-    </Stack>
+    <div className="ac-fact">
+      <span className="ac-fact__label">{label}</span>
+      <div className="ac-fact__value">{children}</div>
+    </div>
   )
 }
 
@@ -262,12 +243,107 @@ export function PeriodSelect({ pfaId, value, onChange }: { pfaId: string; value:
   const options = (periods.data ?? []).map((item) => item.period)
   if (!options.includes(value)) options.unshift(value)
   return (
-    <TextField select label="Luna" value={value} onChange={(event) => onChange(event.target.value)} sx={{ minWidth: 220 }}>
-      {options.map((option) => (
-        <MenuItem key={option} value={option}>
-          {formatPeriod(option)}
-        </MenuItem>
-      ))}
-    </TextField>
+    <Field label="Luna">
+      <Select
+        aria-label="Luna"
+        value={value}
+        onValueChange={onChange}
+        style={{ width: 'auto', minWidth: 220 }}
+        options={options.map((option) => ({ value: option, label: formatPeriod(option) }))}
+      />
+    </Field>
   )
+}
+
+/** Insignă de stare, apăsabilă când duce undeva. `outline` = doar contur, pentru stările „în regulă”. */
+export function Chip({ label, tone = 'neutral', outline = false, onClick }: { label: ReactNode; tone?: Tone; outline?: boolean; onClick?: () => void }) {
+  const className = ['p-badge', tone !== 'neutral' && `p-badge--${tone}`, outline && 'ac-chip--outline', onClick && 'ac-chip'].filter(Boolean).join(' ')
+  return onClick ? (
+    <button type="button" className={className} onClick={onClick}>
+      {label}
+    </button>
+  ) : (
+    <span className={className}>{label}</span>
+  )
+}
+
+/** Câmp de text cu eticheta deasupra, pentru formularele din dialoguri. */
+export function TextInput({
+  label,
+  value,
+  onChange,
+  hint,
+  error,
+  ...rest
+}: { label: string; value: string; onChange: (value: string) => void; hint?: ReactNode; error?: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const id = useId()
+  return (
+    <Field label={label} htmlFor={id} hint={hint} error={error}>
+      <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error) || undefined} style={{ width: '100%' }} {...rest} />
+    </Field>
+  )
+}
+
+/** Listă de opțiuni cu eticheta deasupra. */
+export function SelectField<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  disabled,
+  style,
+}: {
+  label: string
+  value: T
+  onChange: (value: T) => void
+  options: ReadonlyArray<{ value: T; label: ReactNode; disabled?: boolean }>
+  disabled?: boolean
+  style?: CSSProperties
+}) {
+  return (
+    <Field label={label}>
+      <Select aria-label={label} value={value} onValueChange={(next) => onChange(next as T)} options={options} disabled={disabled} style={{ width: '100%', ...style }} />
+    </Field>
+  )
+}
+
+/** Buton care deschide alegerea unui fișier; arată numele fișierului ales. */
+export function FilePick({ label, file, accept, onPick }: { label: string; file: File | null; accept: string; onPick: (file: File | null) => void }) {
+  return (
+    <label className="p-btn p-btn--secondary ac-filebtn">
+      {file ? file.name : label}
+      <input type="file" accept={accept} onChange={(event) => onPick(event.target.files?.[0] ?? null)} />
+    </label>
+  )
+}
+
+export interface StepItem {
+  key: string
+  label: ReactNode
+  done?: boolean
+  active?: boolean
+  failed?: boolean
+}
+
+/** Pașii unui flux pe un rând (înlocuiește `Stepper`-ul MUI). */
+export function Steps({ steps, scroll = false }: { steps: StepItem[]; scroll?: boolean }) {
+  return (
+    <ol className={`ac-steps${scroll ? ' ac-steps--scroll' : ''}`}>
+      {steps.map((step, index) => (
+        <li key={step.key} className={step.failed ? 'is-failed' : step.done ? 'is-done' : step.active ? 'is-active' : undefined}>
+          <span className="ac-steps__dot">{step.failed ? <LuX aria-hidden /> : step.done ? <LuCheck aria-hidden /> : index + 1}</span>
+          {step.label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Căsuță de bifat fără etichetă vizibilă, pentru tabele; suportă starea „parțial”. */
+export function BoxCheck({ checked, indeterminate = false, disabled, onChange, label }: { checked: boolean; indeterminate?: boolean; disabled?: boolean; onChange: (checked: boolean) => void; label: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate
+  }, [indeterminate])
+  return <input ref={ref} type="checkbox" className="ac-boxcheck" checked={checked} disabled={disabled} aria-label={label} onChange={(event) => onChange(event.target.checked)} />
 }

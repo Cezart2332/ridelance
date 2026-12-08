@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Button, Paper, Stack, Typography } from '@mui/material'
+
+import { Button } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import { formatDateTime } from '../../format'
@@ -17,18 +18,18 @@ export function YearCard({ summary, year, onChanged }: DossierTabProps & { year:
   const closed = data?.status === 'CLOSED'
 
   return (
-    <Paper>
-      <Stack spacing={2} sx={{ p: 2.5 }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="h2">Anul {year}</Typography>
+    <section className="ac-card">
+      <div className="ac-stack">
+        <div className="ac-row ac-row--between ac-row--lg">
+          <div className="ac-row">
+            <h2 className="ac-title">Anul {year}</h2>
             {data && <AccountingBadge descriptor={closed ? { label: 'Închis', tone: 'success' } : { label: 'Deschis', tone: 'neutral' }} />}
-          </Stack>
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+          </div>
+          <div className="ac-row">
             {data && !closed && !summary.readOnly && (
               <Button
-                size="small"
-                variant="contained"
+                size="sm"
+                variant="primary"
                 disabled={busy !== null || data.missing.length > 0}
                 onClick={() =>
                   run(
@@ -47,8 +48,7 @@ export function YearCard({ summary, year, onChanged }: DossierTabProps & { year:
             )}
             {closed && data.hasPackage && (
               <Button
-                size="small"
-                variant="outlined"
+                size="sm"
                 disabled={busy !== null}
                 onClick={() => run('package', async () => downloadBlob(await accountingApi.years.package(summary.id, year), `RIDElance_Registre_${summary.cui}_${year}.zip`))}
               >
@@ -56,30 +56,28 @@ export function YearCard({ summary, year, onChanged }: DossierTabProps & { year:
               </Button>
             )}
             {closed && !summary.readOnly && (
-              <Button size="small" color="inherit" onClick={() => setReopening(true)}>
+              <Button size="sm" variant="ghost" onClick={() => setReopening(true)}>
                 Redeschide
               </Button>
             )}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
         {state.error && <ErrorBlock message={state.error} onRetry={state.reload} />}
         {!data && !state.error && <LoadingBlock />}
         {data && !closed && data.missing.length > 0 && (
-          <Stack component="ul" sx={{ m: 0, pl: 2.5 }}>
+          <ul className="ac-list">
             {data.missing.map((item) => (
-              <Typography key={item} component="li" variant="body2">
-                {item}
-              </Typography>
+              <li key={item}>{item}</li>
             ))}
-          </Stack>
+          </ul>
         )}
         {closed && data.closedAt && (
-          <Typography variant="body2">
+          <p className="ac-text">
             Închis {formatDateTime(data.closedAt)}
             {data.closedBy ? ` · ${data.closedBy.name}` : ''}
-          </Typography>
+          </p>
         )}
-      </Stack>
+      </div>
 
       <ReasonDialog
         open={reopening}
@@ -93,6 +91,6 @@ export function YearCard({ summary, year, onChanged }: DossierTabProps & { year:
           onChanged()
         }}
       />
-    </Paper>
+    </section>
   )
 }

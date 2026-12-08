@@ -1,24 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Skeleton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 
 import { BankActivityPanel } from '../../../banking/BankActivityPanel'
 import { BankConnectPanel } from '../../../banking/BankConnectPanel'
 import { bankService, type BankConnectionDto } from '../../../../services/bank.service'
 import { PARTNER_LOGO } from '../../../../data/partnerLogo'
 import eldriveLogo from '../../../../assets/partners/eldrive.png'
-import { DASHBOARD_TOKENS, dashboardInputSx } from '../../dashboardTheme'
+import { Button, Dialog, Field, Input, Note, Skeleton } from '../../pfa-ui'
 import { PageHeader, Panel, StatusChip } from '../../ui'
 import type { StatusTone } from '../../ui'
 import {
@@ -114,49 +101,40 @@ export function SrlConnectionsPage() {
 
   if (loading) {
     return (
-      <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Skeleton variant="rounded" height={72} />
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
-          <Skeleton variant="rounded" height={230} />
-          <Skeleton variant="rounded" height={230} />
-          <Skeleton variant="rounded" height={230} />
-        </Box>
-      </Stack>
+      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+        <Skeleton h={72} />
+        <div className="p-srl-stats3">
+          <Skeleton h={230} />
+          <Skeleton h={230} />
+          <Skeleton h={230} />
+        </div>
+      </div>
     )
   }
 
   if (error || !data) {
     return (
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-        <Alert severity="error" sx={{ borderRadius: `${DASHBOARD_TOKENS.radius.md}px`, fontWeight: 600 }}>
-          {error ?? 'Nu am putut încărca integrările.'}
-        </Alert>
-      </Box>
+      <div className="p-srlpage">
+        <Note tone="neg">{error ?? 'Nu am putut încărca integrările.'}</Note>
+      </div>
     )
   }
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
-      <PageHeader
-        title="Conexiuni"
-        subtitle="Serviciile externe din care RIDElance citește sau către care trimite date."
-      />
+    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+      <PageHeader title="Conexiuni" />
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
+      <div className="p-srl-stats3">
         {/* eldrive nu mai e conexiune: rămâne doar ca beneficiu „în curând", în tabul Beneficii. */}
         {data
           .filter((integration) => integration.provider === 'Bank')
           .map((integration) => (
-            <IntegrationCard
-              key={integration.provider}
-              integration={integration}
-              onConnect={() => setDialogFor(integration.provider)}
-            />
+            <IntegrationCard key={integration.provider} integration={integration} onConnect={() => setDialogFor(integration.provider)} />
           ))}
-      </Box>
+      </div>
 
       <ConnectDialog provider={dialogFor} onClose={() => setDialogFor(null)} />
-    </Stack>
+    </div>
   )
 }
 
@@ -175,99 +153,65 @@ function IntegrationCard({ integration, onConnect }: { integration: Integration;
       {/* Identitatea providerului: logo unde există, altfel numele scris. Nu amândouă — ar fi
           aceeași informație de două ori pe un card mic. */}
       {logo ? (
-        <Box
-          component="img"
-          src={logo}
-          alt={copy.name}
-          sx={{ ...PARTNER_LOGO.tab, width: 'auto', objectFit: 'contain', display: 'block', mb: 1 }}
-        />
+        <img src={logo} alt={copy.name} style={{ ...PARTNER_LOGO.tab, width: 'auto', objectFit: 'contain', display: 'block', marginBottom: 8 }} />
       ) : (
-        <Typography sx={{ fontWeight: 800, fontSize: '1rem', color: DASHBOARD_TOKENS.ink }}>
-          {copy.name}
-        </Typography>
+        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--ink)' }}>{copy.name}</div>
       )}
 
-      <Typography sx={{ color: DASHBOARD_TOKENS.textMuted, fontSize: '0.82rem', mb: 1.8, lineHeight: 1.5 }}>
+      <p className="p-small p-muted" style={{ margin: '0 0 14px', lineHeight: 1.5 }}>
         {copy.purpose}
-      </Typography>
+      </p>
       {/* `flex: 1`, nu `height: 100%`: are frați deasupra (logo, descriere), iar 100% din corp
           ar fi însemnat înălțimea întregului card pe lângă ei. */}
-      <Stack spacing={1.6} sx={{ flex: 1, minHeight: 0 }}>
+      <div className="p-stack" style={{ gap: 13, flex: 1, minHeight: 0 }}>
         {integration.errorMessage && (
-          <Typography sx={{ color: DASHBOARD_TOKENS.stateError, fontSize: '0.82rem', fontWeight: 600 }}>
+          <p className="p-small p-neg" style={{ margin: 0, fontWeight: 600 }}>
             {integration.errorMessage}
-          </Typography>
+          </p>
         )}
 
         {isConnected && (
-          <Stack spacing={0.9}>
+          <div className="p-stack" style={{ gap: 7 }}>
             {integration.details.map((detail) => (
               <DetailRow key={detail.label} label={detail.label} value={detail.value} />
             ))}
-            {integration.expiresAtUtc && (
-              <DetailRow label="Consimțământ până la" value={formatDate(integration.expiresAtUtc)} />
-            )}
+            {integration.expiresAtUtc && <DetailRow label="Consimțământ până la" value={formatDate(integration.expiresAtUtc)} />}
             <DetailRow label="Ultima sincronizare" value={formatDateTime(integration.lastSyncAtUtc)} />
-          </Stack>
+          </div>
         )}
 
-        <Box sx={{ flexGrow: 1 }} />
+        <div style={{ flexGrow: 1 }} />
 
-        {!integration.available && (
-          <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted }}>
-            Integrarea nu e disponibilă încă pentru conturile SRL.
-          </Typography>
-        )}
+        {!integration.available && <p className="p-xs p-muted" style={{ margin: 0 }}>Integrarea nu e disponibilă încă pentru conturile SRL.</p>}
 
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-          {!isConnected && integration.available && (
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={onConnect}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
-              {copy.connectLabel}
-            </Button>
-          )}
+        <div className="p-row p-row--wrap" style={{ gap: 8 }}>
+          {!isConnected && integration.available && <Button variant="primary" onClick={onConnect}>{copy.connectLabel}</Button>}
 
           {integration.status === 'expiring' && (
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={() => notifyPending('Reînnoirea consimțământului')}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
-              Reînnoiește consimțământul
-            </Button>
+            <Button variant="primary" onClick={() => notifyPending('Reînnoirea consimțământului')}>Reînnoiește consimțământul</Button>
           )}
 
           {isConnected && (
-            <Button
-              onClick={() => notifyPending('Deconectarea')}
-              sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}
-            >
+            <Button variant="ghost" onClick={() => notifyPending('Deconectarea')}>
               Deconectează
             </Button>
           )}
-        </Stack>
-      </Stack>
+        </div>
+      </div>
     </Panel>
   )
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-      <Typography sx={{ fontSize: '0.8rem', color: DASHBOARD_TOKENS.textMuted, flexShrink: 0 }}>
+    <div className="p-row p-row--between" style={{ gap: 12, alignItems: 'baseline' }}>
+      <span className="p-xs p-muted" style={{ flexShrink: 0 }}>
         {label}
-      </Typography>
-      <Typography
-        sx={{ fontSize: '0.82rem', fontWeight: 700, color: DASHBOARD_TOKENS.ink, textAlign: 'right', minWidth: 0 }}
-      >
+      </span>
+      <span className="p-small" style={{ fontWeight: 700, textAlign: 'right', minWidth: 0 }}>
         {value}
-      </Typography>
-    </Stack>
+      </span>
+    </div>
   )
 }
 
@@ -305,66 +249,62 @@ function ConnectDialog({ provider, onClose }: { provider: IntegrationProvider | 
   // are formularul real, nu câmpuri de decor peste un „în curând".
   if (provider === 'Bank') {
     return (
-      <Dialog open onClose={onClose} fullWidth maxWidth="md">
-        <DialogTitle sx={{ fontWeight: 800 }}>Conectează banca</DialogTitle>
-        <DialogContent>
-          <BankConnectPanel connection={connection} onRefresh={loadConnection} />
-          {/* Cu banca legată, dialogul nu mai e doar de conectat: aici se văd mișcările din cont,
-              pe aceleași patru trepte de perioadă ca la PFA și la contabil. */}
-          {connection?.status === 'Linked' && (
-            <Box sx={{ mt: 3 }}>
-              <BankActivityPanel />
-            </Box>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
+      <Dialog
+        open
+        onClose={onClose}
+        width={900}
+        title="Conectează banca"
+        footer={
+          <Button variant="ghost" onClick={onClose}>
             Închide
           </Button>
-        </DialogActions>
+        }
+      >
+        <BankConnectPanel connection={connection} onRefresh={loadConnection} />
+        {/* Cu banca legată, dialogul nu mai e doar de conectat: aici se văd mișcările din cont,
+            pe aceleași patru trepte de perioadă ca la PFA și la contabil. */}
+        {connection?.status === 'Linked' && (
+          <div style={{ marginTop: 24 }}>
+            <BankActivityPanel />
+          </div>
+        )}
       </Dialog>
     )
   }
 
   return (
-    <Dialog open={provider !== null} onClose={onClose} fullWidth maxWidth="xs">
-      {copy && (
+    <Dialog
+      open={provider !== null && copy !== null}
+      onClose={onClose}
+      width={440}
+      title={copy?.connectLabel}
+      footer={
         <>
-          <DialogTitle sx={{ fontWeight: 800 }}>{copy.connectLabel}</DialogTitle>
-          <DialogContent>
-            <Stack spacing={2} sx={{ pt: 0.5 }}>
-              <Typography sx={{ fontSize: '0.85rem', color: DASHBOARD_TOKENS.textMuted }}>
-                {copy.purpose}
-              </Typography>
-              {copy.fields.map((field) => (
-                <TextField
-                  key={field.name}
-                  label={field.label}
-                  type={field.type ?? 'text'}
-                  fullWidth
-                  size="small"
-                  sx={dashboardInputSx}
-                />
-              ))}
-            </Stack>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2.5 }}>
-            <Button onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700, color: DASHBOARD_TOKENS.textMuted }}>
-              Renunță
-            </Button>
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={() => {
-                notifyPending('Conectarea')
-                onClose()
-              }}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: `${DASHBOARD_TOKENS.radius.md}px` }}
-            >
-              Conectează
-            </Button>
-          </DialogActions>
+          <Button variant="ghost" onClick={onClose}>
+            Renunță
+          </Button>
+          <Button variant="primary"
+            onClick={() => {
+              notifyPending('Conectarea')
+              onClose()
+            }}
+          >
+            Conectează
+          </Button>
         </>
+      }
+    >
+      {copy && (
+        <div className="p-stack" style={{ gap: 16 }}>
+          <p className="p-small p-muted" style={{ margin: 0 }}>
+            {copy.purpose}
+          </p>
+          {copy.fields.map((field) => (
+            <Field key={field.name} label={field.label}>
+              <Input type={field.type ?? 'text'} />
+            </Field>
+          ))}
+        </div>
       )}
     </Dialog>
   )

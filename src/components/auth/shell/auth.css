@@ -1,0 +1,564 @@
+/*
+ * Ecranele de autentificare: alb, cu albastrul platformei ca accent.
+ * Variabilele stau pe :root (cu prefixul --a-), ca formularele să arate la fel și în cadrul
+ * aplicației mobile, care nu folosește `.a-shell`.
+ */
+:root {
+  --a-page: #eaf6fc;
+  --a-card: #ffffff;
+  --a-input: #f6fcfe;
+  --a-input-hover: #f1fbfe;
+  --a-border: rgba(26, 26, 46, 0.09);
+  --a-border-strong: rgba(26, 26, 46, 0.18);
+  --a-text: #1a1a2e;
+  --a-muted: rgba(26, 26, 46, 0.6);
+  --a-subtle: rgba(26, 26, 46, 0.4);
+  --a-primary: #5ccbf5;
+  --a-primary-strong: #45b8e2;
+  --a-on-primary: #ffffff;
+  --a-error: #d32f2f;
+  --a-warn: #b54708;
+  --a-ok: #2e7d32;
+  --a-radius: 8px;
+  --a-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Cadrul ── */
+.a-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+  color: var(--a-text);
+  background-color: var(--a-page);
+  background-image: radial-gradient(900px 520px at 50% 0%, rgba(92, 203, 245, 0.22) 0%, transparent 70%);
+  font-family: inherit;
+}
+.a-shell *, .a-shell *::before, .a-shell *::after { box-sizing: border-box; }
+@media (min-width: 600px) { .a-shell { padding-inline: 24px; } }
+@media (min-width: 900px) { .a-shell { padding: 32px; } }
+
+.a-shell--account {
+  --auth-header-gap: 16px;
+  --auth-field-gap: 10px;
+  --auth-meta-gap: 12px;
+  --auth-action-gap: 16px;
+  --auth-footer-gap: 12px;
+  --auth-footer-padding: 8px;
+  --auth-input-padding: 10px;
+  --auth-button-height: 44px;
+  --auth-title-size: 28px;
+  --auth-subtitle-gap: 8px;
+  --auth-slider-min-height: 0px;
+  padding-block: 8px;
+}
+@media (min-width: 900px) { .a-shell--account { padding-block: 16px; } }
+@media (max-height: 700px) {
+  .a-shell--account {
+    --auth-header-gap: 12px;
+    --auth-field-gap: 8px;
+    --auth-meta-gap: 8px;
+    --auth-action-gap: 12px;
+    --auth-title-size: 24px;
+    --auth-subtitle-gap: 4px;
+    --auth-form-padding: 8px;
+  }
+}
+@media (max-height: 650px) {
+  .a-shell--account {
+    --auth-header-gap: 8px;
+    --auth-field-gap: 6px;
+    --auth-form-padding: 4px;
+    --auth-trust-display: none;
+  }
+}
+
+.a-shell__logo { display: inline-flex; }
+.a-shell__logo img { display: block; height: auto; width: 190px; }
+@media (min-width: 900px) { .a-shell__logo img { width: 240px; } }
+.a-shell--account .a-shell__logo img { width: 120px; }
+@media (min-width: 900px) { .a-shell--account .a-shell__logo img { width: 160px; } }
+
+/* `margin: auto` în loc de centrare prin flex: un formular mai înalt decât ecranul rămâne derulabil. */
+.a-shell__frame { width: 100%; max-width: 1120px; margin-block: auto; padding-top: 24px; }
+@media (min-width: 900px) { .a-shell__frame { padding-top: 32px; } }
+.a-shell--account .a-shell__frame { max-width: 1000px; padding-top: 12px; }
+
+.a-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  border-radius: 16px;
+  background: var(--a-card);
+  border: 1px solid var(--a-border);
+  box-shadow: 0 30px 80px rgba(69, 184, 226, 0.16), 0 2px 8px rgba(26, 26, 46, 0.04);
+}
+.a-shell--account .a-card { min-height: min(584px, calc(100svh - 112px)); }
+@media (min-width: 600px) { .a-shell--account .a-card { min-height: min(540px, calc(100svh - 112px)); } }
+@media (min-width: 900px) {
+  .a-card { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border-radius: 24px; }
+}
+
+.a-main { display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+@media (min-width: 600px) { .a-main { padding-inline: 32px; } }
+@media (min-width: 900px) { .a-main { padding: 40px; } }
+@media (min-width: 1200px) { .a-main { padding-inline: 56px; } }
+.a-shell--account .a-main { padding: var(--auth-form-padding, 12px) 16px; }
+@media (min-width: 600px) { .a-shell--account .a-main { padding: var(--auth-form-padding, 16px) 24px; } }
+@media (min-width: 900px) { .a-shell--account .a-main { padding-inline: 32px; } }
+.a-main__inner { width: 100%; max-width: 440px; }
+
+.a-back { margin-top: 20px; text-align: center; font-size: 14px; }
+.a-shell--account .a-back { margin-top: 8px; }
+
+/* ── Caruselul din stânga ── */
+.a-slider {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #eef7fe;
+  min-height: var(--auth-slider-min-height, 560px);
+  height: 100%;
+}
+.a-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 700ms var(--a-ease), transform 1200ms var(--a-ease);
+}
+.a-slide.is-active { opacity: 1; transform: scale(1); }
+.a-slide__img { position: absolute; inset: 0; background-position: center top; background-size: cover; background-repeat: no-repeat; }
+.a-slide__text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 56px 28px 44px;
+  background: linear-gradient(180deg, rgba(238, 247, 254, 0) 0%, rgba(238, 247, 254, 0.94) 30%, #eef7fe 100%);
+}
+@media (min-width: 1200px) { .a-slide__text { padding-inline: 36px; } }
+.a-slide__label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #1a8fe3; }
+.a-slide__title { margin: 8px 0 0; font-size: 1.6rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; color: #0b1b4d; }
+@media (min-width: 1200px) { .a-slide__title { font-size: 1.9rem; } }
+.a-slide__body { margin: 8px 0 0; font-size: 0.9rem; line-height: 1.4; color: rgba(11, 27, 77, 0.72); }
+.a-slider__home {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--a-text);
+  text-decoration: none;
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: background-color 200ms var(--a-ease);
+}
+.a-slider__home:hover { background-color: #fff; }
+.a-slider__home svg { width: 16px; height: 16px; }
+.a-slider__dots { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 8px; }
+.a-slider__dot { padding: 8px 0; border: 0; background: none; cursor: pointer; }
+.a-slider__dot > span {
+  display: block;
+  width: 22px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: rgba(26, 26, 46, 0.15);
+  transition: all 300ms var(--a-ease);
+}
+.a-slider__dot.is-active > span { width: 36px; background-color: var(--a-primary-strong); }
+
+/* ── Antetul formularului ── */
+.a-head { margin-bottom: var(--auth-header-gap, 28px); }
+.a-head__title {
+  margin: 0;
+  font-size: var(--auth-title-size, 1.9rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--a-text);
+}
+@media (min-width: 900px) { .a-head__title { font-size: var(--auth-title-size, 2.35rem); } }
+.a-head__sub { margin-top: var(--auth-subtitle-gap, 10px); font-size: 0.875rem; line-height: 1.45; color: var(--a-muted); }
+.a-head .a-alert { margin-bottom: 24px; }
+
+/* ── Linkuri ── */
+.a-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--a-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.a-link:hover { text-decoration: underline; }
+.a-link:disabled { color: var(--a-muted); cursor: default; text-decoration: none; }
+.a-link--muted { font-weight: 400; color: var(--a-muted); }
+.a-link--underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(92, 203, 245, 0.45);
+}
+.a-link--underline:hover { text-decoration-color: var(--a-primary); }
+.a-link--sm { font-size: 0.875rem; }
+
+/* ── Câmpuri ── */
+.a-form { display: block; }
+.a-fields { display: flex; flex-direction: column; gap: var(--auth-field-gap, 14px); }
+.a-fields--pair { display: grid; grid-template-columns: 1fr; gap: var(--auth-field-gap, 14px); align-items: start; }
+@media (min-width: 600px) { .a-fields--pair { grid-template-columns: 1fr 1fr; } }
+
+.a-field { display: flex; flex-direction: column; min-width: 0; }
+.a-control {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  background-color: var(--a-input);
+  color: var(--a-text);
+  transition: background-color 200ms var(--a-ease), border-color 200ms var(--a-ease);
+}
+.a-control:hover { background-color: var(--a-input-hover); border-color: var(--a-border-strong); }
+.a-control:focus-within { border-color: var(--a-primary); background-color: var(--a-input); }
+.a-control.is-error { border-color: var(--a-error); }
+.a-control.is-disabled { opacity: 0.6; }
+/* 16px e obligatoriu: sub atât, Safari pe iOS face zoom la focus. */
+.a-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--auth-input-padding, 12px) 14px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+}
+.a-input::placeholder { color: var(--a-subtle); opacity: 1; }
+.a-input--code { text-align: center; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: 0.06em; font-size: 20px; }
+.a-control__end { display: flex; padding-right: 6px; }
+.a-iconbtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--a-subtle);
+  cursor: pointer;
+}
+.a-iconbtn:hover { background: rgba(26, 26, 46, 0.05); }
+.a-iconbtn svg { width: 19px; height: 19px; }
+.a-help { margin: 4px 2px 0; font-size: 0.75rem; line-height: 1.5; color: var(--a-muted); }
+.a-help--error { color: var(--a-error); }
+
+.a-strength { display: flex; align-items: center; gap: 8px; margin: 6px 2px 0; }
+.a-strength__bar { flex: 1; height: 4px; border-radius: 4px; background: var(--a-border); overflow: hidden; }
+.a-strength__bar > span { display: block; height: 100%; transition: width 300ms var(--a-ease); }
+.a-strength__bar--weak > span { background: var(--a-error); }
+.a-strength__bar--medium > span { background: #ed6c02; }
+.a-strength__bar--strong > span { background: var(--a-ok); }
+.a-strength__label { font-size: 0.75rem; color: var(--a-muted); }
+
+.a-code { display: flex; justify-content: space-between; gap: 10px; }
+.a-code .a-control { flex: 1; }
+.a-code .a-input { padding: 12px 0; text-align: center; font-size: 1.5rem; font-weight: 700; }
+
+.a-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--a-muted); cursor: pointer; }
+.a-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--a-primary); }
+
+/* ── Ritmul formularului ── */
+.a-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: var(--auth-meta-gap, 16px); }
+.a-gap-meta { margin-top: var(--auth-meta-gap, 16px); }
+.a-gap-cta { margin-top: var(--auth-action-gap, 24px); }
+
+/* ── Butoane ── */
+.a-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--auth-button-height, 48px);
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--a-radius);
+  background-color: var(--a-primary);
+  color: var(--a-on-primary);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 750;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(69, 184, 226, 0.25);
+  cursor: pointer;
+  transition: background-color 200ms var(--a-ease), box-shadow 200ms var(--a-ease);
+}
+.a-btn:hover { background-color: var(--a-primary-strong); box-shadow: 0 8px 20px rgba(69, 184, 226, 0.3); }
+.a-btn:focus-visible { outline: 3px solid rgba(92, 203, 245, 0.45); outline-offset: 2px; }
+.a-btn:disabled { background-color: rgba(92, 203, 245, 0.45); box-shadow: none; cursor: default; }
+.a-btn.is-loading { color: transparent; }
+.a-btn.is-loading .a-spin { position: absolute; color: var(--a-on-primary); }
+.a-btn--outline {
+  background: transparent;
+  color: var(--a-primary-strong);
+  border: 1px solid rgba(92, 203, 245, 0.55);
+  box-shadow: none;
+  font-weight: 600;
+}
+.a-btn--outline:hover { background: rgba(92, 203, 245, 0.08); box-shadow: none; }
+.a-btn--text {
+  width: auto;
+  min-height: 32px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--a-primary-strong);
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.a-btn--text:hover { background: rgba(92, 203, 245, 0.08); box-shadow: none; }
+
+.a-spin {
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: a-spin 0.7s linear infinite;
+}
+.a-spin--lg { width: 40px; height: 40px; border-width: 3px; color: var(--a-primary); }
+@keyframes a-spin { to { transform: rotate(360deg); } }
+.a-pagespin { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+/* ── Mesaje ── */
+.a-alert {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--a-radius);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.a-alert svg { flex-shrink: 0; width: 20px; height: 20px; margin-top: 0; }
+.a-alert--error { background: #fdeded; color: #5f2120; }
+.a-alert--error svg { color: var(--a-error); }
+.a-alert--success { background: #edf7ed; color: #1e4620; }
+.a-alert--success svg { color: var(--a-ok); }
+.a-alert--info { background: #e5f6fd; color: #014361; }
+.a-alert--info svg { color: #0288d1; }
+.a-alert--warning { background: #fff4e5; color: #663c00; }
+.a-alert--warning svg { color: #ed6c02; }
+.a-alert a { color: inherit; font-weight: 600; text-decoration: underline; }
+.a-gap-alert { margin-bottom: 24px; }
+
+.a-status { margin: 0 0 16px; font-size: 0.875rem; color: var(--a-muted); }
+
+/* ── Rândul de încredere ── */
+.a-trust {
+  display: var(--auth-trust-display, flex);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin-top: var(--auth-footer-gap, 24px);
+  padding-top: var(--auth-footer-padding, 20px);
+  border-top: 1px solid var(--a-border);
+}
+.a-trust > span { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--a-subtle); }
+.a-trust svg { width: 15px; height: 15px; }
+
+/* ── Tipul contului ── */
+.a-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background-color: var(--a-input);
+  border: 1px solid var(--a-border);
+}
+.a-segment button {
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--a-radius);
+  background: transparent;
+  color: var(--a-muted);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 200ms var(--a-ease);
+}
+.a-segment button:hover { color: var(--a-text); }
+.a-segment button[aria-checked='true'] { background: var(--a-primary); color: var(--a-on-primary); }
+.a-segment button:disabled { cursor: default; }
+
+/* ── 2FA ── */
+.a-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: 0.06em; }
+.a-qr { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 16px; }
+.a-qr img { width: 200px; height: 200px; border-radius: 8px; background: #fff; }
+.a-qr__hint { font-size: 0.75rem; color: var(--a-muted); }
+.a-qr__secret { font-size: 14px; word-break: break-all; text-align: center; }
+.a-codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  font-size: 15px;
+}
+.a-row { display: flex; align-items: center; gap: 8px; }
+.a-row--between { justify-content: space-between; }
+.a-row--center { justify-content: center; gap: 16px; }
+.a-mt-sm { margin-top: 12px; }
+.a-mt { margin-top: 20px; }
+
+/* ── Bannerul de impersonare ── */
+.a-imp {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + var(--sab, 0px));
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(640px, calc(100vw - 24px));
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  background: #fffbeb;
+  box-shadow: 0 12px 32px rgba(120, 53, 15, 0.25);
+}
+@media (min-width: 600px) { .a-imp { padding-inline: 20px; } }
+@media (min-width: 900px) { .a-imp { bottom: 20px; } }
+.a-imp__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.18);
+}
+.a-imp__icon svg { width: 20px; height: 20px; }
+.a-imp__text { margin: 0; min-width: 0; font-size: 0.85rem; font-weight: 700; line-height: 1.35; color: #78350f; }
+.a-imp__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #b45309;
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.a-imp__btn:hover { background: #92400e; }
+.a-imp__btn:disabled { cursor: default; }
+
+/* ── Înregistrare finalizată ── */
+.a-done { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #f6fcfe; color: var(--a-text); }
+.a-done__inner { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+.a-done__logo { height: 50px; width: auto; cursor: pointer; }
+.a-done__card {
+  width: 100%;
+  padding: 32px;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  background: #fff;
+  text-align: center;
+}
+@media (min-width: 600px) { .a-done__card { padding: 48px; } }
+.a-done__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 24px;
+  border-radius: 50%;
+  background: rgba(92, 203, 245, 0.08);
+  color: var(--a-primary);
+}
+.a-done__icon svg { width: 40px; height: 40px; }
+.a-done__title { margin: 0 0 16px; font-size: 1.5rem; font-weight: 800; color: var(--a-text); }
+.a-done__text { margin: 0 auto; max-width: 420px; font-size: 1.02rem; line-height: 1.7; color: rgba(26, 26, 46, 0.55); }
+.a-done__text strong { color: var(--a-text); }
+.a-done__cta { width: auto; padding: 0 32px; }
+
+/* ── Alegerea abonamentului ── */
+.a-plans { min-height: 100vh; padding: 40px 16px; background: #f6fcfe; color: var(--a-text); }
+@media (min-width: 600px) { .a-plans { padding-inline: 24px; } }
+.a-plans__inner { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+.a-plans__title { margin: 0; font-size: 1.6rem; font-weight: 800; text-align: center; color: var(--a-text); }
+@media (min-width: 900px) { .a-plans__title { font-size: 2rem; } }
+.a-plans__note { width: 100%; max-width: 640px; }
+.a-plans__info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(92, 203, 245, 0.06);
+  border: 1px solid rgba(92, 203, 245, 0.15);
+}
+.a-plans__info svg { flex-shrink: 0; width: 20px; height: 20px; color: var(--a-primary-strong); }
+.a-plans__info p { margin: 0; font-size: 0.88rem; line-height: 1.6; color: var(--a-text); }
+.a-plans__grid { display: grid; grid-template-columns: 1fr; gap: 24px; width: 100%; max-width: 880px; }
+@media (min-width: 900px) { .a-plans__grid { grid-template-columns: repeat(2, 1fr); } }
+.a-plans__addons { display: flex; flex-direction: column; margin-top: 8px; }
+.a-plans__addon { margin: 0; padding: 6px 0; font-size: 0.85rem; color: var(--a-text); }
+.a-plans__cta { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 400px; }
+.a-plans__go { min-height: 52px; font-size: 1.05rem; font-weight: 700; box-shadow: 0 4px 24px rgba(92, 203, 245, 0.18); }
+.a-plans__go svg { width: 20px; height: 20px; }
+.a-plans__go:not(:disabled):hover { transform: translateY(-1px); }
+.a-plans__go:disabled { background-color: rgba(92, 203, 245, 0.35); color: #fff; }
+
+/* ── Confirmarea contului ── */
+.a-steps { display: flex; align-items: center; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+.a-steps__item { display: flex; align-items: center; gap: 8px; }
+.a-steps__line { width: 28px; height: 1px; background: var(--a-border-strong); }
+.a-steps__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--a-muted);
+  background: var(--a-input);
+}
+.a-steps__pill svg { width: 15px; height: 15px; color: var(--a-primary); }
+.a-steps__item.is-current .a-steps__pill { color: var(--a-on-primary); background: var(--a-primary); }
+.a-steps__item.is-current .a-steps__pill svg { color: var(--a-on-primary); }
+.a-resend { margin: var(--auth-footer-gap, 24px) 0 0; text-align: center; font-size: 0.875rem; color: var(--a-muted); }
+.a-resend .a-link:disabled { color: var(--a-subtle); }
+.a-skip { margin-top: 12px; text-align: center; font-size: 0.875rem; }
+.a-skip .a-link { color: var(--a-subtle); }
+
+/* Inelul de focus stă pe cadrul câmpului, nu pe input-ul dinăuntru. */
+.a-input:focus, .a-input:focus-visible { outline: none; box-shadow: none; }
+.a-control:focus-within { box-shadow: 0 0 0 3px rgba(92, 203, 245, 0.18); }

@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Alert, Box, Button, ButtonBase, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
+import type { CSSProperties } from 'react'
+
+import { Button, Note } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { EFacturaMessage, EFacturaMessageKind, InvoicePaymentStatus } from '../../api/types'
@@ -12,9 +14,7 @@ import { downloadBlob, errorMessage, openBlob, useApi } from '../useApi'
 import { useAnafReturnNotice } from './anafReturn'
 import { Panel, StatusPill } from './parts'
 import { SpvSection } from './SpvSection'
-import { HAIRLINE, INK, MUTED, TONES, type Cell, type Tone } from './status'
-
-const DARK = { bgcolor: 'var(--rl-primary)', color: 'var(--rl-primary-fg)', '&:hover': { bgcolor: 'var(--rl-fg-soft)' } }
+import { TONES, type Cell, type Tone } from './status'
 
 /** Plata facturilor primite, legată din bancă (spec flux contabil R03–R04b). */
 const PAYMENT_CELL: Record<InvoicePaymentStatus, Cell> = {
@@ -50,10 +50,10 @@ const matches = (message: EFacturaMessage, filter: Filter) =>
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, py: 1, borderTop: `1px solid ${HAIRLINE}` }}>
-      <Typography sx={{ fontSize: 14, color: MUTED }}>{label}</Typography>
-      <Box sx={{ fontSize: 14, color: INK, textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{children}</Box>
-    </Stack>
+    <div className="ac-kv">
+      <span>{label}</span>
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{children}</span>
+    </div>
   )
 }
 
@@ -113,44 +113,40 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
 
   const visible = messages.filter((message) => matches(message, filter))
   const button = (key: string, label: string, onClick: () => void, primary = false) => (
-    <Button variant={primary ? 'contained' : 'outlined'} disabled={busy !== null} onClick={onClick} sx={primary ? DARK : undefined}>
+    <Button variant={primary ? 'ink' : 'secondary'} disabled={busy !== null} onClick={onClick}>
       {busy === key ? 'Se lucrează…' : label}
     </Button>
   )
 
   return (
-    <Stack spacing={3} sx={{ minWidth: 0 }}>
-      {!connection.configured && <Alert severity="warning">Conexiunea ANAF nu e configurată pe server.</Alert>}
-      {error && <Alert severity="error">{error}</Alert>}
+    <div className="ac-stack ac-stack--lg">
+      {!connection.configured && <Note tone="warn">Conexiunea ANAF nu e configurată pe server.</Note>}
+      {error && <Note tone="neg">{error}</Note>}
 
-      <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2.5, alignItems: 'stretch' }}>
-        <Panel sx={{ flex: 1, px: 2.5, py: 2 }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
-              Cont ANAF
-            </Typography>
+      <div className="ac-pair">
+        <Panel style={{ padding: '16px 20px' }}>
+          <div className="ac-row ac-row--between" style={{ marginBottom: 8 }}>
+            <h2 className="ac-cardtitle">Cont ANAF</h2>
             <StatusPill cell={accountCell} />
-          </Stack>
+          </div>
           {connection.connectedBy && <Row label="Conectat de">{connection.connectedBy}</Row>}
           {accountActive && <Row label="Valabil până la">{formatDate(connection.refreshExpiresAtUtc)}</Row>}
-          {connection.lastError && <Alert severity="warning" sx={{ mt: 1 }}>{connection.lastError}</Alert>}
+          {connection.lastError && <Note tone="warn">{connection.lastError}</Note>}
           {admin && connection.configured && !accountActive && (
-            <Box sx={{ pt: 1.5 }}>{button('account', connection.status === 'EXPIRED' ? 'Reconectează' : 'Conectează contul ANAF', nav.openAnaf, true)}</Box>
+            <div style={{ paddingTop: 12 }}>{button('account', connection.status === 'EXPIRED' ? 'Reconectează' : 'Conectează contul ANAF', nav.openAnaf, true)}</div>
           )}
         </Panel>
 
-        <Panel sx={{ flex: 1, px: 2.5, py: 2 }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
-              e-Factura
-            </Typography>
+        <Panel style={{ padding: '16px 20px' }}>
+          <div className="ac-row ac-row--between" style={{ marginBottom: 8 }}>
+            <h2 className="ac-cardtitle">e-Factura</h2>
             <StatusPill cell={linkCell} />
-          </Stack>
+          </div>
           {link?.lastSyncAtUtc && <Row label="Sincronizat">{formatDateTime(link.lastSyncAtUtc)}</Row>}
-          {link?.status === 'ACTIVE' && link.lastError && <Alert severity="warning" sx={{ mt: 1 }}>{link.lastError}</Alert>}
-          {link?.status === 'NO_ACCESS' && link.lastError && <Alert severity="error" sx={{ mt: 1 }}>{link.lastError}</Alert>}
+          {link?.status === 'ACTIVE' && link.lastError && <Note tone="warn">{link.lastError}</Note>}
+          {link?.status === 'NO_ACCESS' && link.lastError && <Note tone="neg">{link.lastError}</Note>}
           {admin && accountActive && (
-            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', pt: 1.5 }}>
+            <div className="ac-row" style={{ paddingTop: 12 }}>
               {link?.status === 'ACTIVE' ? (
                 <>
                   {button('sync', 'Sincronizează', () => void run('sync', () => accountingApi.anaf.sync(pfaId), 'Sincronizat.'), true)}
@@ -159,20 +155,17 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
               ) : (
                 button('connect', link ? 'Conectează din nou' : 'Conectează clientul', () => void run('connect', () => accountingApi.anaf.connectPfa(pfaId)), true)
               )}
-            </Stack>
+            </div>
           )}
         </Panel>
-      </Stack>
+      </div>
 
-      <Stack spacing={1.5}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: INK }}>
-            Facturi e-Factura
-          </Typography>
-          <Button component="label" variant="outlined" size="small" disabled={busy !== null}>
+      <div className="ac-stack" style={{ gap: 12 }}>
+        <div className="ac-row ac-row--between">
+          <h2 className="ac-cardtitle">Facturi e-Factura</h2>
+          <label className="p-btn p-btn--secondary p-btn--sm ac-filebtn" aria-disabled={busy !== null || undefined} style={busy !== null ? { pointerEvents: 'none', opacity: 0.6 } : undefined}>
             {busy === 'import' ? 'Se lucrează…' : 'Încarcă facturi vechi'}
             <input
-              hidden
               type="file"
               multiple
               accept=".xml,.zip"
@@ -182,69 +175,57 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
                 if (files.length) void run('import', async () => notify(importSummary(await accountingApi.anaf.importInvoices(pfaId, files)), 'success'))
               }}
             />
-          </Button>
-        </Stack>
-        <Stack direction="row" role="group" aria-label="Filtru" sx={{ gap: 1, flexWrap: 'wrap' }}>
+          </label>
+        </div>
+        <div className="ac-row" role="group" aria-label="Filtru">
           {FILTERS.map((item) => {
-            const selected = item.value === filter
             const tone = item.tone ? TONES[item.tone] : null
+            const style = tone ? ({ '--f-border': tone.border, '--f-bg': tone.bg, '--f-text': tone.text } as CSSProperties) : undefined
             return (
-              <ButtonBase
-                key={item.value}
-                aria-pressed={selected}
-                onClick={() => setFilter(item.value)}
-                sx={{
-                  height: 36,
-                  px: 1.75,
-                  borderRadius: 999,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  fontFamily: 'inherit',
-                  border: '1px solid',
-                  borderColor: selected ? 'var(--rl-border-strong)' : (tone?.border ?? 'var(--rl-border)'),
-                  bgcolor: selected ? 'var(--rl-muted)' : (tone?.bg ?? 'var(--rl-input)'),
-                  color: selected ? 'var(--rl-fg)' : (tone?.text ?? 'var(--rl-text-muted)'),
-                }}
-              >
+              <button key={item.value} type="button" className="ac-filter ac-filter--sm" style={style} aria-pressed={item.value === filter} onClick={() => setFilter(item.value)}>
                 {item.label} {messages.filter((message) => matches(message, item.value)).length}
-              </ButtonBase>
+              </button>
             )
           })}
-        </Stack>
+        </div>
 
         <Panel>
           {visible.length === 0 ? (
-            <Box sx={{ px: 2.5, py: 1 }}>
+            <div style={{ padding: '4px 20px' }}>
               <EmptyText>Nicio factură e-Factura.</EmptyText>
-            </Box>
+            </div>
           ) : (
-            <TableContainer>
-              <Table sx={{ '& td, & th': { borderColor: HAIRLINE } }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ pl: 2.5 }}>Factura</TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Data</TableCell>
-                    <TableCell align="right">Total</TableCell>
-                    <TableCell>Tip</TableCell>
-                    <TableCell align="right" sx={{ pr: 2.5 }} />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
+            <div className="ac-tablewrap ac-tablewrap--flat">
+              <table className="p-table">
+                <thead>
+                  <tr>
+                    <th>Factura</th>
+                    <th className="ac-hide-sm">Data</th>
+                    <th className="p-r">Total</th>
+                    <th>Tip</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
                   {visible.map((message) => {
                     const party = message.kind === 'SENT' ? message.customerName : message.supplierName
                     const invoice = message.kind === 'RECEIVED' || message.kind === 'SENT'
                     return (
-                      <TableRow key={message.id}>
-                        <TableCell sx={{ pl: 2.5 }}>
-                          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{party ?? message.anafType}</Typography>
-                          {message.invoiceNumber && <Typography sx={{ fontSize: 13, color: MUTED }}>{message.invoiceNumber}</Typography>}
-                        </TableCell>
-                        <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>{formatDate(message.issueDate ?? message.createdAtUtc)}</TableCell>
-                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                          {message.totalAmount !== null ? formatMoney(message.totalAmount, message.currency) : ''}
-                        </TableCell>
-                        <TableCell>
-                          <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                      <tr key={message.id}>
+                        <td>
+                          <span className="ac-name" style={{ fontSize: 14 }}>
+                            {party ?? message.anafType}
+                          </span>
+                          {message.invoiceNumber && (
+                            <span className="ac-caption" style={{ fontSize: 13 }}>
+                              {message.invoiceNumber}
+                            </span>
+                          )}
+                        </td>
+                        <td className="ac-hide-sm">{formatDate(message.issueDate ?? message.createdAtUtc)}</td>
+                        <td className="p-r ac-num ac-nowrap">{message.totalAmount !== null ? formatMoney(message.totalAmount, message.currency) : ''}</td>
+                        <td>
+                          <div className="ac-row" style={{ gap: 6 }}>
                             <StatusPill cell={{ ...KIND_CELL[message.kind], title: message.downloadError ?? undefined }} />
                             {message.isRideInvoice && <StatusPill cell={{ tone: 'gray', label: RIDE_LABEL[message.ridePlatform ?? 'NONE'] }} />}
                             {message.kind === 'RECEIVED' && message.totalAmount !== null && PAYMENT_CELL[message.paymentStatus] && (
@@ -255,41 +236,41 @@ export function AnafTab({ pfaId }: { pfaId: string }) {
                                 }}
                               />
                             )}
-                          </Stack>
-                        </TableCell>
-                        <TableCell align="right" sx={{ pr: { xs: 1, md: 2.5 }, whiteSpace: { xs: 'normal', md: 'nowrap' } }}>
+                          </div>
+                        </td>
+                        <td className="ac-cellactions">
                           {invoice && message.downloaded && (
                             <>
                               {message.kind === 'SENT' && (
                                 <Button
-                                  size="small"
-                                  color="inherit"
+                                  size="sm"
+                                  variant="ghost"
                                   disabled={busy !== null}
                                   onClick={() => void run(`ride-${message.id}`, () => accountingApi.anaf.setRide(pfaId, message.id, !message.isRideInvoice))}
                                 >
                                   {message.isRideInvoice ? 'Nu e cursă' : 'E cursă'}
                                 </Button>
                               )}
-                              <Button size="small" disabled={busy !== null} onClick={() => void file(message, 'pdf')}>
+                              <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void file(message, 'pdf')}>
                                 PDF
                               </Button>
-                              <Button size="small" disabled={busy !== null} onClick={() => void file(message, 'xml')}>
+                              <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void file(message, 'xml')}>
                                 XML
                               </Button>
                             </>
                           )}
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     )
                   })}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
-      </Stack>
+      </div>
 
       <SpvSection pfaId={pfaId} />
-    </Stack>
+    </div>
   )
 }

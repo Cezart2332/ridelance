@@ -1,18 +1,5 @@
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import { LuArrowLeft, LuHourglass } from 'react-icons/lu'
 import { ROUTES } from '../../constants/routes'
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Snackbar,
-  Stack,
-  ThemeProvider,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -26,10 +13,9 @@ import { SupportEmailDialog } from './dialogs/SupportEmailDialog'
 import { OnboardingDevTools } from './devtools/OnboardingDevTools'
 import { MicroStepProvider } from './MicroStepProvider'
 import { useMotionTokens } from './motion'
-import { onboardingMuiTheme } from './onboardingMuiTheme'
 import { OnboardingProvider } from './OnboardingProvider'
-import { TOKENS } from './onboardingTheme'
-import { SHELL } from './shellTokens'
+import { Button, Note, Spinner, useMediaQuery } from '../dashboard/pfa-ui'
+import { FloatingNotice } from './shell/FloatingNotice'
 import { RightRail } from './rail/RightRail'
 import { ReviewRail } from './review/ReviewRail'
 import { reviewDocumentsOf, reviewPlanOf } from './review/reviewModel'
@@ -92,35 +78,15 @@ function TestSkipBanner() {
   // Bandă îngustă, de tip debug — nu card, nu iconiță mare. Trebuie să fie evident că nu e
   // parte din produs, altfel arată ca o funcție pe care userul crede că o are.
   return (
-    <Box
-      role="status"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1.5,
-        px: 2,
-        py: 0.75,
-        backgroundColor: SHELL.warnSoft,
-        borderBottom: `1px solid ${SHELL.warn}`,
-        fontSize: 12,
-        color: SHELL.warn,
-      }}
-    >
-      <Box component="span" sx={{ fontWeight: 700 }}>
-        MOD DE TESTARE
-      </Box>
-      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+    <div role="status" className="o-testbar">
+      <strong>MOD DE TESTARE</strong>
+      <span>
         Pașii se pot sări fără documente și fără validare.{skipError ? ` ${skipError}` : ''}
-      </Box>
-      <Button
-        size="small"
-        disabled={skipping}
-        onClick={handleSkip}
-        sx={{ color: SHELL.warn, fontWeight: 700, textTransform: 'none', minWidth: 0, p: 0 }}
-      >
+      </span>
+      <button type="button" disabled={skipping} onClick={handleSkip}>
         {skipping ? 'Se sare…' : 'Sari peste pas'}
-      </Button>
-    </Box>
+      </button>
+    </div>
   )
 }
 
@@ -142,30 +108,12 @@ function MobileMicroBar({
   onBack: () => void
 }) {
   return (
-    <Stack
-      direction="row"
-      sx={{
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 1.5,
-        px: 2,
-        py: 1,
-        backgroundColor: TOKENS.paper,
-        borderBottom: `1px solid ${TOKENS.border}`,
-      }}
-    >
-      <Button
-        onClick={onBack}
-        disabled={!canGoBack}
-        startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
-        size="small"
-        sx={{ color: TOKENS.textMuted, flexShrink: 0 }}
-      >
+    <div className="o-microbar">
+      <Button variant="ghost" size="sm" icon={LuArrowLeft} onClick={onBack} disabled={!canGoBack}>
         Înapoi
       </Button>
-
       <StepProgressRing position={position} total={total} percent={percent} size={34} />
-    </Stack>
+    </div>
   )
 }
 
@@ -177,12 +125,11 @@ function MobileMicroBar({
 function ShellBody({ activeKey }: { activeKey: string | null }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const theme = useTheme()
   const { step: stepMotion } = useMotionTokens()
   const [searchParams, setSearchParams] = useSearchParams()
 
   // Sub 900px rail-ul stâng devine bara mobilă.
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
+  const isMobile = useMediaQuery('(max-width: 899.95px)')
   // Sub 1200px rail-ul dreapta nu mai are loc lateral: coboară sub conținut, ca secțiune normală.
   const showRightRail = useMediaQuery('(min-width:1200px)')
 
@@ -275,12 +222,12 @@ function ShellBody({ activeKey }: { activeKey: string | null }) {
 
   if (confirmingPayment) {
     return (
-      <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', backgroundColor: TOKENS.surface }}>
-        <Stack spacing={2} sx={{ alignItems: 'center' }}>
-          <CircularProgress sx={{ color: TOKENS.primary }} />
-          <Typography sx={{ color: TOKENS.textMuted, fontWeight: 600 }}>Se confirmă plata...</Typography>
-        </Stack>
-      </Box>
+      <div className="p-root o-root o-fullcenter" data-theme="light">
+        <div className="o-center">
+          <Spinner size="lg" />
+          Se confirmă plata...
+        </div>
+      </div>
     )
   }
 
@@ -370,16 +317,16 @@ function ShellBody({ activeKey }: { activeKey: string | null }) {
       >
         <>
           {error && (
-            <Alert severity="error" sx={{ mb: 2, maxWidth: 720, mx: 'auto' }}>
-              {error}
-            </Alert>
+            <div className="o-column o-gap-b">
+              <Note tone="neg" title={error} />
+            </div>
           )}
 
           {loading ? (
-            <Stack spacing={2} sx={{ alignItems: 'center', py: 8 }}>
-              <CircularProgress sx={{ color: TOKENS.primary }} />
-              <Typography sx={{ color: TOKENS.textMuted, fontWeight: 600 }}>Se încarcă...</Typography>
-            </Stack>
+            <div className="o-center">
+              <Spinner size="lg" />
+              Se încarcă...
+            </div>
           ) : (
             /* Cross-fade între pașii mari. Micro-pașii au propria tranziție, în runner. */
             <AnimatePresence mode="wait" initial={false}>
@@ -420,12 +367,11 @@ function ShellBody({ activeKey }: { activeKey: string | null }) {
                 ) : (
                   <>
                     {currentStepView?.state === 'rejected' && currentStepView.reason && (
-                      <Alert severity="error" sx={{ mb: 2, maxWidth: 720, mx: 'auto' }}>
-                        <Box component="span" sx={{ fontWeight: 700 }}>
-                          Pasul „{currentStepView.label}” are observații:
-                        </Box>{' '}
-                        {currentStepView.reason}
-                      </Alert>
+                      <div className="o-column o-gap-b">
+                        <Note tone="neg" title={`Pasul „${currentStepView.label}” are observații`}>
+                          {currentStepView.reason}
+                        </Note>
+                      </div>
                     )}
                     <StepIntroCard
                       stepKey={location.pathname === currentStepView?.path ? activeKey : null}
@@ -439,16 +385,9 @@ function ShellBody({ activeKey }: { activeKey: string | null }) {
                         rămâne pe ultimul ecran fără buton și fără să știe că așteaptă pe cineva. Sub
                         card, nu deasupra antetului: e o notă despre ce urmează, nu primul lucru citit. */}
                     {currentStepView?.state === 'pending_review' && (
-                      <Alert
-                        severity="info"
-                        icon={<HourglassTopRoundedIcon fontSize="inherit" />}
-                        sx={{ mt: 2, maxWidth: 720, mx: 'auto', alignItems: 'center' }}
-                      >
-                        <Box component="span" sx={{ fontWeight: 700 }}>
-                          Pasul „{currentStepView.label}” e în verificare.
-                        </Box>{' '}
-                        Un agent RIDElance se uită peste documente; pasul următor se deschide automat după validare.
-                      </Alert>
+                      <div className="o-column o-gap-t">
+                        <Note icon={LuHourglass} title={`Pasul „${currentStepView.label}” e în verificare.`} />
+                      </div>
                     )}
                   </>
                 )}
@@ -458,29 +397,15 @@ function ShellBody({ activeKey }: { activeKey: string | null }) {
         </>
       </OnboardingChrome>
 
-      <Snackbar
-        open={rejectionAlert !== null}
-        autoHideDuration={8000}
-        onClose={dismissRejectionAlert}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="error" onClose={dismissRejectionAlert}>
-          {rejectionAlert?.labels.length === 1
-            ? `Pasul „${rejectionAlert.labels[0]}” a fost redeschis — au apărut observații.`
-            : `${rejectionAlert?.labels.length} pași au fost redeschiși — au apărut observații.`}
-        </Alert>
-      </Snackbar>
+      <FloatingNotice open={rejectionAlert !== null} tone="neg" autoHideMs={8000} onClose={dismissRejectionAlert}>
+        {rejectionAlert?.labels.length === 1
+          ? `Pasul „${rejectionAlert.labels[0]}” a fost redeschis — au apărut observații.`
+          : `${rejectionAlert?.labels.length} pași au fost redeschiși — au apărut observații.`}
+      </FloatingNotice>
 
-      <Snackbar
-        open={lockedNotice !== null}
-        autoHideDuration={6000}
-        onClose={dismissLockedNotice}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="info" onClose={dismissLockedNotice}>
-          {lockedNotice}
-        </Alert>
-      </Snackbar>
+      <FloatingNotice open={lockedNotice !== null} tone="accent" autoHideMs={6000} onClose={dismissLockedNotice}>
+        {lockedNotice}
+      </FloatingNotice>
     </>
   )
 }
@@ -548,10 +473,8 @@ function ShellWithContexts() {
  */
 export default function OnboardingShell() {
   return (
-    <ThemeProvider theme={onboardingMuiTheme}>
-      <OnboardingProvider>
-        <ShellWithContexts />
-      </OnboardingProvider>
-    </ThemeProvider>
+    <OnboardingProvider>
+      <ShellWithContexts />
+    </OnboardingProvider>
   )
 }

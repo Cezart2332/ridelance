@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Box, CircularProgress } from '@mui/material'
+import { Spinner } from '../components/dashboard/pfa-ui'
 
 import { SRL_ROOT } from '../config/srlNavigation'
 import { ROUTES } from '../constants/routes'
@@ -31,9 +31,9 @@ export function NativeRoleRedirect() {
 
   if (sub === undefined) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-        <CircularProgress />
-      </Box>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <Spinner size="lg" />
+      </div>
     )
   }
 

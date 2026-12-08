@@ -1,42 +1,22 @@
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import { Box, Dialog, IconButton, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useCallback, useState } from 'react'
+import { LuChevronLeft, LuChevronRight, LuX } from 'react-icons/lu'
 
-import { TOKENS } from '../../../constants/tokens'
+import { FullScreen } from '../../dashboard/pfa-ui'
 import { getCarImageUrl, type CarImage } from '../../../services/cars.service'
 import { useSwipeGallery } from '../useSwipeGallery'
 import { altFor } from './galleryAlt'
 
-/**
- * Galeria pe tot ecranul (spec §3).
- *
- * `Dialog` face singur partea grea de accesibilitate: capcana de focus, `ESC` și întoarcerea
- * focusului pe imaginea din care s-a deschis. Aici rămân doar săgețile — și cele de pe tastatură,
- * pe care nimeni nu le are din oficiu.
- */
-
+/** Galeria pe tot ecranul: ESC închide, săgețile (și cele de pe tastatură) schimbă fotografia. */
 interface VehicleLightboxProps {
   images: CarImage[]
   title: string
-  /**
-   * De la ce fotografie pornește. Se citește o singură dată: părintele montează componenta abia la
-   * deschidere, deci nu are ce sincroniza mai târziu.
-   */
+  /** De la ce fotografie pornește; părintele montează componenta abia la deschidere. */
   startIndex: number
   open: boolean
   onClose: () => void
 }
 
-export default function VehicleLightbox({
-  images,
-  title,
-  startIndex,
-  open,
-  onClose,
-}: VehicleLightboxProps) {
+export default function VehicleLightbox({ images, title, startIndex, open, onClose }: VehicleLightboxProps) {
   const [index, setIndex] = useState(startIndex)
   const { swipeHandlers, goNext, goPrev } = useSwipeGallery(images.length, setIndex)
 
@@ -52,60 +32,28 @@ export default function VehicleLightbox({
   if (!image) return null
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      fullScreen
-      onKeyDown={onKeyDown}
-      aria-label={`Galerie foto — ${title}`}
-      slotProps={{ paper: { sx: { backgroundColor: alpha(TOKENS.ink, 0.97) } } }}
-    >
-      <Box sx={{ position: 'relative', height: '100%', display: 'grid', placeItems: 'center' }} {...swipeHandlers}>
-        <Box
-          component="img"
-          src={getCarImageUrl(image.imageUrl)}
-          alt={altFor(title, index, images.length)}
-          sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-        />
+    <FullScreen open={open} onClose={onClose} label={`Galerie foto — ${title}`} onKeyDown={onKeyDown} className="s-lightbox">
+      <div className="s-lightbox__stage" {...swipeHandlers}>
+        <img src={getCarImageUrl(image.imageUrl)} alt={altFor(title, index, images.length)} />
 
-        <IconButton
-          onClick={onClose}
-          aria-label="Închide galeria"
-          sx={{ position: 'absolute', top: 12, right: 12, color: '#FFFFFF' }}
-        >
-          <CloseRoundedIcon />
-        </IconButton>
+        <button type="button" className="s-lightbox__btn s-lightbox__close" onClick={onClose} aria-label="Închide galeria">
+          <LuX />
+        </button>
 
         {images.length > 1 && (
           <>
-            <IconButton
-              onClick={goPrev}
-              aria-label="Fotografia anterioară"
-              sx={{ position: 'absolute', left: 12, color: '#FFFFFF', backgroundColor: alpha('#000000', 0.3) }}
-            >
-              <ChevronLeftRoundedIcon />
-            </IconButton>
-            <IconButton
-              onClick={goNext}
-              aria-label="Fotografia următoare"
-              sx={{ position: 'absolute', right: 12, color: '#FFFFFF', backgroundColor: alpha('#000000', 0.3) }}
-            >
-              <ChevronRightRoundedIcon />
-            </IconButton>
-
-            <Typography
-              sx={{
-                position: 'absolute',
-                bottom: 20,
-                color: alpha('#FFFFFF', 0.85),
-                fontWeight: 600,
-              }}
-            >
+            <button type="button" className="s-lightbox__btn s-lightbox__prev" onClick={goPrev} aria-label="Fotografia anterioară">
+              <LuChevronLeft />
+            </button>
+            <button type="button" className="s-lightbox__btn s-lightbox__next" onClick={goNext} aria-label="Fotografia următoare">
+              <LuChevronRight />
+            </button>
+            <span className="s-lightbox__count">
               {index + 1} / {images.length}
-            </Typography>
+            </span>
           </>
         )}
-      </Box>
-    </Dialog>
+      </div>
+    </FullScreen>
   )
 }

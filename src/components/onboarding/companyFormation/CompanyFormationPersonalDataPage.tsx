@@ -1,4 +1,3 @@
-import { Alert, Stack } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -7,7 +6,7 @@ import {
 } from '../../../services/companyFormation.service'
 import { AutoContinue } from '../AutoContinue'
 import { PanelCard, PanelHeading } from '../PanelCard'
-import { TOKENS } from '../onboardingTheme'
+import { Note } from '../../dashboard/pfa-ui'
 import { useOnboarding } from '../useOnboarding'
 import { PersoanaFizicaForm } from './PersoanaFizicaForm'
 import { useCompanyFormation } from './useCompanyFormation'
@@ -63,19 +62,15 @@ export default function CompanyFormationPersonalDataPage() {
   }
 
   return (
-    <Stack spacing={3}>
+    <div className="o-stack" style={{ gap: 24 }}>
       <PanelHeading title="Datele tale" />
 
       {error && (
-        <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          {error}
-        </Alert>
+        <Note tone="neg">{error}</Note>
       )}
 
       {state.isLocked && (
-        <Alert severity="info" sx={{ borderRadius: `${TOKENS.radius.md}px` }}>
-          Dosarul a fost trimis. Datele nu mai pot fi modificate.
-        </Alert>
+        <Note>Dosarul a fost trimis. Datele nu mai pot fi modificate.</Note>
       )}
 
       <AutoContinue
@@ -98,6 +93,6 @@ export default function CompanyFormationPersonalDataPage() {
           />
         </PanelCard>
       </AutoContinue>
-    </Stack>
+    </div>
   )
 }

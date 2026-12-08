@@ -1,45 +1,20 @@
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import { Box, Button, Checkbox, FormControlLabel, LinearProgress, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
 import { useState } from 'react'
+import { LuCheck } from 'react-icons/lu'
 
 import type { LegalConsentStep } from '../../../services/companyFormation.service'
+import { Button, Check } from '../../dashboard/pfa-ui'
 import { PanelCard } from '../PanelCard'
 import { AutoAdvanceFooter } from '../micro/AutoAdvanceFooter'
-import { TOKENS } from '../onboardingTheme'
 
 function Stepper({ total, current, accepted }: { total: number; current: number; accepted: boolean[] }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} aria-hidden>
-      {Array.from({ length: total }, (_, i) => {
-        const done = accepted[i]
-        const active = i === current
-        return (
-          <Box
-            key={i}
-            sx={{
-              width: 22,
-              height: 22,
-              borderRadius: '50%',
-              display: 'grid',
-              placeItems: 'center',
-              backgroundColor: done
-                ? alpha(TOKENS.success, 0.14)
-                : active
-                  ? TOKENS.primary
-                  : 'transparent',
-              border: done
-                ? `1px solid ${alpha(TOKENS.success, 0.4)}`
-                : active
-                  ? 'none'
-                  : `1px solid ${TOKENS.border}`,
-            }}
-          >
-            {done && <CheckRoundedIcon sx={{ fontSize: 14, color: TOKENS.success }} />}
-          </Box>
-        )
-      })}
-    </Stack>
+    <div className="o-dots" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`o-dot${accepted[i] ? ' is-done' : i === current ? ' is-active' : ''}`}>
+          {accepted[i] && <LuCheck strokeWidth={3} />}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -69,79 +44,48 @@ export function ConsentWizard({ steps, onComplete, disabled }: ConsentWizardProp
     setCurrent((c) => c + 1)
   }
 
-  const toggle = (checked: boolean) =>
-    setAccepted(accepted.map((value, i) => (i === current ? checked : value)))
+  const toggle = (checked: boolean) => setAccepted(accepted.map((value, i) => (i === current ? checked : value)))
+
+  const progress = ((current + (accepted[current] ? 1 : 0)) / steps.length) * 100
 
   return (
-    <Stack spacing={2}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Typography aria-live="polite" sx={{ color: TOKENS.textMuted, fontWeight: 600, fontSize: '0.9rem' }}>
+    <div className="o-stack" style={{ gap: 16 }}>
+      <div className="o-cwhead">
+        <p aria-live="polite" className="o-cwhead__pos">
           Pasul {current + 1} din {steps.length}
-        </Typography>
+        </p>
         <Stepper total={steps.length} current={current} accepted={accepted} />
-      </Stack>
+      </div>
 
-      <LinearProgress
-        variant="determinate"
-        value={((current + (accepted[current] ? 1 : 0)) / steps.length) * 100}
-        sx={{
-          height: 4,
-          borderRadius: 2,
-          backgroundColor: alpha(TOKENS.ink, 0.07),
-          '& .MuiLinearProgress-bar': { backgroundColor: TOKENS.primary },
-        }}
-      />
+      <div className="o-linebar" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
+        <div className="o-linebar__fill" style={{ width: `${progress}%` }} />
+      </div>
 
       <PanelCard title={step.title}>
-        <Stack spacing={2}>
-          <Typography sx={{ color: TOKENS.ink, lineHeight: 1.65 }}>{step.body}</Typography>
+        <div className="o-stack" style={{ gap: 16 }}>
+          <p className="o-body">{step.body}</p>
 
-          <Box
-            sx={{
-              borderRadius: `${TOKENS.radius.md}px`,
-              border: `1px solid ${accepted[current] ? alpha(TOKENS.success, 0.45) : TOKENS.border}`,
-              backgroundColor: accepted[current] ? alpha(TOKENS.success, 0.06) : 'transparent',
-              px: 1.5,
-              py: 0.5,
-            }}
-          >
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={accepted[current]}
-                  onChange={(e) => toggle(e.target.checked)}
-                  disabled={disabled}
-                  sx={{ '&.Mui-checked': { color: TOKENS.success } }}
-                />
-              }
-              label={step.checkboxLabel}
-              sx={{ alignItems: 'flex-start', py: 1, '& .MuiCheckbox-root': { pt: 0 } }}
-            />
-          </Box>
-        </Stack>
+          <div className={`o-accept${accepted[current] ? ' is-on' : ''}`}>
+            <Check checked={accepted[current]} onChange={toggle} disabled={disabled}>
+              {step.checkboxLabel}
+            </Check>
+          </div>
+        </div>
       </PanelCard>
 
-      <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'space-between' }}>
-        <Button
-          onClick={() => setCurrent((c) => Math.max(0, c - 1))}
-          disabled={disabled || current === 0}
-          sx={{ textTransform: 'none', fontWeight: 700, color: TOKENS.textMuted }}
-        >
+      <div>
+        <Button variant="ghost" onClick={() => setCurrent((c) => Math.max(0, c - 1))} disabled={disabled || current === 0}>
           Înapoi
         </Button>
-      </Stack>
+      </div>
 
       {/* Bifa nu mai trece singură mai departe: declarația se acceptă cu „Continuă”. */}
       <AutoAdvanceFooter
         manual
-        countdown={
-          accepted[current] && !disabled && !(isLast && !allAccepted)
-            ? { delayMs: 0, restartKey: String(current), paused: false }
-            : null
-        }
+        countdown={accepted[current] && !disabled && !(isLast && !allAccepted) ? { delayMs: 0, restartKey: String(current), paused: false } : null}
         onDone={advance}
         onStay={() => undefined}
       />
-    </Stack>
+    </div>
   )
 }

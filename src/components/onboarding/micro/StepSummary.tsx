@@ -1,10 +1,8 @@
-import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import { Box, Button, Chip, Stack, Typography } from '@mui/material'
+import { LuCircleCheck, LuRefreshCw } from 'react-icons/lu'
 
 import { isAiPending, type DocumentSummary } from '../../../services/document.service'
+import { Badge, Button } from '../../dashboard/pfa-ui'
 import type { MicroStepAnswers, MicroStepView } from '../microStepTypes'
-import { TOKENS } from '../onboardingTheme'
 
 const byNewest = (a: DocumentSummary, b: DocumentSummary) =>
   new Date(b.uploadedAtUtc).getTime() - new Date(a.uploadedAtUtc).getTime()
@@ -44,9 +42,7 @@ export function StepSummary({ steps, answers, documents, onEdit }: StepSummaryPr
 
     // Bifuri multiple: se listează ce s-a ales, nu doar prima variantă.
     if (Array.isArray(answer)) {
-      const titles = answer
-        .map((value) => def.choices?.find((c) => c.value === value)?.title ?? value)
-        .join(', ')
+      const titles = answer.map((value) => def.choices?.find((c) => c.value === value)?.title ?? value).join(', ')
       return { id: def.id, label: def.railLabel, value: titles || 'Nimic ales', pending: false }
     }
 
@@ -64,60 +60,33 @@ export function StepSummary({ steps, answers, documents, onEdit }: StepSummaryPr
     }
 
     const choice = def.choices?.find((c) => c.value === answer)
-    return {
-      id: def.id,
-      label: def.railLabel,
-      value: choice?.title ?? 'Confirmat din documente',
-      pending: false,
-    }
+    return { id: def.id, label: def.railLabel, value: choice?.title ?? 'Confirmat din documente', pending: false }
   })
 
   return (
-    <Stack spacing={2.5}>
-      <Box component="dl" sx={{ m: 0, display: 'grid', gap: 0 }}>
-        {rows.map((row, index) => (
-          <Stack
-            key={row.id}
-            direction="row"
-            sx={{
-              alignItems: 'center',
-              gap: 2,
-              py: 1.75,
-              borderTop: index === 0 ? 'none' : `1px solid ${TOKENS.border}`,
-            }}
-          >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography component="dt" variant="caption" sx={{ color: TOKENS.textMuted }}>
-                {row.label}
-              </Typography>
-              <Typography
-                component="dd"
-                variant="body2"
-                noWrap
-                sx={{ m: 0, color: TOKENS.ink, fontWeight: 600 }}
-              >
-                {row.value}
-              </Typography>
-            </Box>
+    <dl className="o-summary">
+      {rows.map((row) => (
+        <div key={row.id} className="o-summary__row">
+          <div className="o-summary__text">
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
 
-            {row.pending ? (
-              <Chip size="small" icon={<AutorenewRoundedIcon />} label="Se citește" />
-            ) : (
-              <Chip
-                size="small"
-                icon={<CheckCircleRoundedIcon />}
-                label="Gata"
-                color="success"
-                variant="outlined"
-              />
-            )}
+          {row.pending ? (
+            <Badge tone="neutral" icon={LuRefreshCw}>
+              Se citește
+            </Badge>
+          ) : (
+            <Badge tone="pos" icon={LuCircleCheck}>
+              Gata
+            </Badge>
+          )}
 
-            <Button size="small" onClick={() => onEdit(row.id)} sx={{ color: TOKENS.textMuted }}>
-              Modifică
-            </Button>
-          </Stack>
-        ))}
-      </Box>
-    </Stack>
+          <Button variant="ghost" size="sm" onClick={() => onEdit(row.id)}>
+            Modifică
+          </Button>
+        </div>
+      ))}
+    </dl>
   )
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material'
-import { userService } from '../../../services/user.service'
+
 import type { FleetState } from '../../../services/fleetOnboarding.service'
+import { userService } from '../../../services/user.service'
 import { getErrorMessage } from '../../../utils/errorHandler'
+import { Button, Field, Input, Note } from '../../dashboard/pfa-ui'
 
 /**
  * Datele de contact ale administratorului.
@@ -14,13 +15,7 @@ import { getErrorMessage } from '../../../utils/errorHandler'
  * Rămâne telefonul, care chiar e nou față de cont — și acela opțional cât timp furnizorul de SMS
  * nu e configurat.
  */
-export function FleetContactVerification({
-  state,
-  refresh,
-}: {
-  state: FleetState
-  refresh: () => Promise<void>
-}) {
+export function FleetContactVerification({ state, refresh }: { state: FleetState; refresh: () => Promise<void> }) {
   const [phoneCode, setPhoneCode] = useState('')
   const [phone, setPhone] = useState(state.phone ?? '')
   const [busy, setBusy] = useState(false)
@@ -44,74 +39,45 @@ export function FleetContactVerification({
   const optional = !state.contactVerificationRequired
 
   return (
-    <Stack spacing={2}>
-      {optional && (
-        <Alert severity="info">
-          Confirmarea telefonului e opțională deocamdată — poți continua fără ea.
-        </Alert>
-      )}
+    <div className="o-stack" style={{ gap: 16 }}>
+      {optional && <Note>Confirmarea telefonului e opțională deocamdată — poți continua fără ea.</Note>}
 
       {/* `disabled` pe lângă `readOnly`: fără el câmpul arată exact ca unul editabil și invită
           la tastat, deși nu primește nimic. */}
-      <TextField
-        label="Email"
-        value={state.email}
-        disabled
-        slotProps={{ input: { readOnly: true } }}
-        helperText="Adresa contului. Se schimbă prin suport."
-      />
+      <Field label="Email" htmlFor="fleet-email" hint="Se schimbă prin suport.">
+        <Input id="fleet-email" value={state.email} disabled readOnly />
+      </Field>
 
-      <TextField
-        label="Telefon"
-        value={state.phoneVerified ? (state.phone ?? '') : phone}
-        onChange={(e) => setPhone(e.target.value)}
-        slotProps={{ input: { readOnly: state.phoneVerified } }}
-        helperText={
-          state.phoneVerified
-            ? '✓ Verificat'
-            : optional
-              ? 'Confirmarea e opțională'
-              : 'Confirmă numărul prin SMS'
-        }
-      />
+      <Field label="Telefon" htmlFor="fleet-phone" hint={state.phoneVerified ? '✓ Verificat' : undefined}>
+        <Input
+          id="fleet-phone"
+          value={state.phoneVerified ? (state.phone ?? '') : phone}
+          onChange={(e) => setPhone(e.target.value)}
+          readOnly={state.phoneVerified}
+        />
+      </Field>
       {!state.phoneVerified && (
-        <Stack spacing={1}>
+        <div className="o-stack" style={{ gap: 8 }}>
           <Button
             disabled={busy || !phone.trim()}
-            onClick={() =>
-              void run(
-                () => userService.sendPhoneCode(phone),
-                'Codul a fost trimis prin SMS.',
-              )
-            }
+            onClick={() => void run(() => userService.sendPhoneCode(phone), 'Codul a fost trimis prin SMS.')}
           >
             Trimite codul prin SMS
           </Button>
-          <TextField
-            label="Cod SMS"
-            value={phoneCode}
-            onChange={(e) => setPhoneCode(e.target.value)}
-            autoComplete="one-time-code"
-          />
-          <Button
-            disabled={busy || phoneCode.length !== 6}
-            onClick={() =>
-              void run(
-                () => userService.confirmPhone(phoneCode),
-                'Telefon verificat.',
-              )
-            }
-          >
+          <Field label="Cod SMS" htmlFor="fleet-sms">
+            <Input id="fleet-sms" value={phoneCode} onChange={(e) => setPhoneCode(e.target.value)} autoComplete="one-time-code" />
+          </Field>
+          <Button disabled={busy || phoneCode.length !== 6} onClick={() => void run(() => userService.confirmPhone(phoneCode), 'Telefon verificat.')}>
             Confirmă telefonul
           </Button>
-        </Stack>
+        </div>
       )}
       {message && (
-        <Typography role="status" color="success.main">
+        <p role="status" className="o-okline">
           {message}
-        </Typography>
+        </p>
       )}
-      {error && <Alert severity="error">{error}</Alert>}
-    </Stack>
+      {error && <Note tone="neg">{error}</Note>}
+    </div>
   )
 }

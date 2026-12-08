@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import { LuCircleCheck } from 'react-icons/lu'
 import { useParams } from 'react-router-dom'
 
 import { SignaturePad, type SignatureResult } from '../components/onboarding/companyFormation/SignaturePad'
 import { signingService, type SignatureRequest } from '../services/signing.service'
-import { TOKENS } from '../constants/tokens'
+import { Button, Note, Spinner } from '../components/dashboard/pfa-ui'
 import logo from '../assets/logo.svg'
 
 /**
@@ -74,117 +73,66 @@ export function SignDocumentPage() {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: TOKENS.surface, py: { xs: 3, md: 6 } }}>
-      <Container maxWidth="md">
-        <Stack spacing={3}>
-          <Box component="img" src={logo} alt="RIDElance" sx={{ height: 34, width: 'auto', alignSelf: 'center' }} />
+    <div className="s-sign">
+      <div className="s-sign__wrap s-sign__wrap--md">
+        <img className="s-sign__logo" src={logo} alt="RIDElance" />
 
-          {loading && (
-            <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>
-              <CircularProgress sx={{ color: TOKENS.primary }} />
-            </Box>
-          )}
+        {loading && (
+          <div className="s-sign__center">
+            <Spinner size="lg" />
+          </div>
+        )}
 
-          {!loading && error && !request && (
-            <Alert severity="error" sx={{ borderRadius: `${TOKENS.radius.lg}px`, fontWeight: 600 }}>
-              {error}
-            </Alert>
-          )}
+        {!loading && error && !request && <Note tone="neg">{error}</Note>}
 
-          {signed && (
-            <Stack spacing={2} sx={{ alignItems: 'center', py: 6, textAlign: 'center' }}>
-              <CheckCircleRoundedIcon sx={{ fontSize: 56, color: '#16A34A' }} />
-              <Typography sx={{ fontWeight: 850, fontSize: '1.35rem', color: TOKENS.ink }}>
-                Documentul a fost semnat
-              </Typography>
-              <Typography sx={{ color: TOKENS.textMuted, maxWidth: 420 }}>
-                Proprietarul a primit versiunea semnată. Poți închide pagina — linkul nu mai poate
-                fi folosit a doua oară.
-              </Typography>
-            </Stack>
-          )}
+        {signed && (
+          <div className="s-sign__done">
+            <LuCircleCheck aria-hidden />
+            <h1>Documentul a fost semnat</h1>
+            <p>
+              Proprietarul a primit versiunea semnată. Poți închide pagina — linkul nu mai poate
+              fi folosit a doua oară.
+            </p>
+          </div>
+        )}
 
-          {!loading && request && !signed && (
-            <>
-              <Box sx={{ textAlign: 'center' }}>
-                <Typography sx={{ fontWeight: 850, fontSize: { xs: '1.3rem', md: '1.6rem' }, color: TOKENS.ink }}>
-                  {request.documentTitle}
-                </Typography>
-                <Typography sx={{ color: TOKENS.textMuted, mt: 0.5 }}>
-                  {request.companyName} · {request.rentalCode}
-                </Typography>
-              </Box>
+        {!loading && request && !signed && (
+          <>
+            <div className="s-sign__head">
+              <h1>{request.documentTitle}</h1>
+              <p>
+                {request.companyName} · {request.rentalCode}
+              </p>
+            </div>
 
-              <Box
-                sx={{
-                  height: { xs: 380, md: 560 },
-                  borderRadius: `${TOKENS.radius.lg}px`,
-                  border: `1px solid ${TOKENS.border}`,
-                  overflow: 'hidden',
-                  bgcolor: TOKENS.paper,
-                }}
-              >
-                {fileUrl ? (
-                  <Box
-                    component="iframe"
-                    src={fileUrl}
-                    title={request.documentTitle}
-                    sx={{ width: '100%', height: '100%', border: 'none' }}
-                  />
-                ) : (
-                  <Box sx={{ display: 'grid', placeItems: 'center', height: '100%' }}>
-                    <CircularProgress sx={{ color: TOKENS.primary }} />
-                  </Box>
-                )}
-              </Box>
+            <div className="s-sign__doc">
+              {fileUrl ? (
+                <iframe src={fileUrl} title={request.documentTitle} />
+              ) : (
+                <div className="s-sign__center">
+                  <Spinner size="lg" />
+                </div>
+              )}
+            </div>
 
-              <Box
-                sx={{
-                  p: { xs: 2, md: 3 },
-                  borderRadius: `${TOKENS.radius.lg}px`,
-                  border: `1px solid ${TOKENS.border}`,
-                  bgcolor: TOKENS.paper,
-                }}
-              >
-                <Typography sx={{ fontWeight: 800, color: TOKENS.ink, mb: 0.5 }}>
-                  Semnătura, {request.tenantName}
-                </Typography>
-                <Typography sx={{ fontSize: '0.85rem', color: TOKENS.textMuted, mb: 2 }}>
-                  Semnează cu degetul sau cu mouse-ul. Se înregistrează momentul, adresa IP și
-                  dispozitivul, ca dovadă a semnării.
-                </Typography>
+            <div className="s-sign__card">
+              <strong className="s-sign__label">Semnătura, {request.tenantName}</strong>
+              <p className="s-sign__hint">
+                Semnează cu degetul sau cu mouse-ul. Se înregistrează momentul, adresa IP și
+                dispozitivul, ca dovadă a semnării.
+              </p>
 
-                <SignaturePad onChange={setSignature} disabled={signing} />
+              <SignaturePad onChange={setSignature} disabled={signing} />
 
-                {error && (
-                  <Alert severity="error" sx={{ mt: 2, borderRadius: `${TOKENS.radius.md}px`, fontWeight: 600 }}>
-                    {error}
-                  </Alert>
-                )}
+              {error && <Note tone="neg">{error}</Note>}
 
-                <Button
-                  fullWidth
-                  variant="contained"
-                  disableElevation
-                  onClick={() => void sign()}
-                  disabled={!signature || signing}
-                  sx={{
-                    mt: 2.5,
-                    py: 1.3,
-                    textTransform: 'none',
-                    fontWeight: 800,
-                    borderRadius: `${TOKENS.radius.md}px`,
-                    bgcolor: TOKENS.primary,
-                    '&:hover': { bgcolor: TOKENS.primaryStrong },
-                  }}
-                >
-                  {signing ? 'Se înregistrează…' : 'Semnez documentul'}
-                </Button>
-              </Box>
-            </>
-          )}
-        </Stack>
-      </Container>
-    </Box>
+              <Button variant="primary" size="lg" block onClick={() => void sign()} disabled={!signature || signing}>
+                {signing ? 'Se înregistrează…' : 'Semnez documentul'}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Alert, Box, Button, CircularProgress } from '@mui/material'
+import { Button, Loading, Note } from '../dashboard/pfa-ui'
 import { notificationService } from '../../services/notification.service'
 import { useAppSelector } from '../../store/hooks'
 import { notificationDestination } from './notificationDestination'
@@ -28,5 +28,15 @@ export default function NotificationOpenPage() {
     })
     return () => { cancelled = true }
   }, [id, role, navigate])
-  return <Box sx={{ p: 3 }}>{error ? <Alert severity="info" action={<Button onClick={() => navigate('/app')}>Înapoi</Button>}>{error}</Alert> : <CircularProgress aria-label="Se deschide notificarea" />}</Box>
+  return (
+    <div className="p-root" style={{ padding: 24 }}>
+      {error ? (
+        <Note tone="neutral" actions={<Button onClick={() => navigate('/app')}>Înapoi</Button>}>
+          {error}
+        </Note>
+      ) : (
+        <Loading label="Se deschide notificarea" />
+      )}
+    </div>
+  )
 }

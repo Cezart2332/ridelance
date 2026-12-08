@@ -1,23 +1,7 @@
 import { useState } from 'react'
-import {
-  Alert,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { isAxiosError } from 'axios'
 
-import { PANEL_COMPAT_TOKENS as TOKENS } from '../panel/tokens'
+import { Button, Dialog, Field, Note, Select, Textarea } from '../dashboard/pfa-ui'
 import { pfaService, type ClientNotificationDestination } from '../../services/pfa.service'
 import {
   formatAccountingDeadline,
@@ -104,71 +88,56 @@ export function ClientNotificationDialog({ open, pfaId, clientName, onClose, onS
   const trimmed = text.trim()
 
   return (
-    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 800 }}>Trimite notificare</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
-          <Typography variant="body2" sx={{ color: TOKENS.textMuted }}>
-            {clientName} o primește în aplicație și pe telefon, dacă are notificările activate.
-          </Typography>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      width={600}
+      title="Trimite notificare"
+      footer={
+        <>
+          <Button onClick={handleClose} disabled={sending}>
+            Anulează
+          </Button>
+          <Button variant="primary" onClick={() => void handleSend()} disabled={sending || trimmed.length === 0} loading={sending}>
+            Trimite
+          </Button>
+        </>
+      }
+    >
+      <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-2)' }}>
+        {clientName} o primește în aplicație și pe telefon, dacă are notificările activate.
+      </p>
 
-          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-            {templates().map((template) => (
-              <Chip
-                key={template.label}
-                label={template.label}
-                variant="outlined"
-                onClick={() => {
-                  setText(template.text)
-                  setDestination(template.destination)
-                }}
-                sx={{ fontWeight: 600 }}
-              />
-            ))}
-          </Stack>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {templates().map((template) => (
+          <button
+            key={template.label}
+            type="button"
+            className="p-chip-btn"
+            onClick={() => {
+              setText(template.text)
+              setDestination(template.destination)
+            }}
+          >
+            {template.label}
+          </button>
+        ))}
+      </div>
 
-          <TextField
-            label="Mesaj"
-            value={text}
-            onChange={(e) => setText(e.target.value.slice(0, MAX_LENGTH))}
-            multiline
-            minRows={4}
-            fullWidth
-            autoFocus
-            helperText={`${text.length}/${MAX_LENGTH}`}
-          />
+      <Field label="Mesaj" htmlFor="client-notification-text" hint={`${text.length}/${MAX_LENGTH}`}>
+        <Textarea id="client-notification-text" rows={4} value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_LENGTH))} />
+      </Field>
 
-          <FormControl size="small" fullWidth>
-            <InputLabel>Duce clientul la</InputLabel>
-            <Select
-              label="Duce clientul la"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value as ClientNotificationDestination | '')}
-            >
-              {DESTINATIONS.map((option) => (
-                <MenuItem key={option.value || 'none'} value={option.value}>
-                  {option.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+      <Field label="Duce clientul la">
+        <Select
+          value={destination}
+          onValueChange={(value) => setDestination(value as ClientNotificationDestination | '')}
+          options={DESTINATIONS.map((option) => ({ value: option.value, label: option.label }))}
+          aria-label="Duce clientul la"
+        />
+      </Field>
 
-          {error && <Alert severity="error">{error}</Alert>}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} disabled={sending} sx={{ textTransform: 'none', fontWeight: 700 }}>
-          Anulează
-        </Button>
-        <Button
-          variant="contained"
-          onClick={() => void handleSend()}
-          disabled={sending || trimmed.length === 0}
-          sx={{ textTransform: 'none', fontWeight: 700 }}
-        >
-          {sending ? 'Se trimite…' : 'Trimite'}
-        </Button>
-      </DialogActions>
+      {error && <Note tone="neg">{error}</Note>}
     </Dialog>
   )
 }

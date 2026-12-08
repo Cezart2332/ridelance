@@ -1,7 +1,6 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { TOKENS } from '../onboardingTheme'
+import { Button } from '../../dashboard/pfa-ui'
 
 export interface SignaturePoint {
   x: number
@@ -252,10 +251,9 @@ export function SignaturePad({ onChange, disabled }: SignaturePadProps) {
   }
 
   return (
-    <Stack spacing={1.5}>
-      <Box sx={{ position: 'relative' }}>
-        <Box
-          component="canvas"
+    <div className="o-stack" style={{ gap: 12 }}>
+      <div className={`o-sig${disabled ? ' is-disabled' : ''}`}>
+        <canvas
           ref={canvasRef}
           role="img"
           aria-label="Zonă de semnătură"
@@ -263,73 +261,36 @@ export function SignaturePad({ onChange, disabled }: SignaturePadProps) {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          sx={{
-            display: 'block',
-            width: '100%',
-            height: { xs: 180, sm: 200 },
-            borderRadius: `${TOKENS.radius.md}px`,
-            border: `1px solid ${TOKENS.border}`,
-            backgroundColor: '#fff',
-            // Fără asta, degetul derulează pagina în loc să deseneze.
-            touchAction: 'none',
-            cursor: disabled ? 'not-allowed' : 'crosshair',
-          }}
         />
 
         {/* Linia de bază și îndemnul dispar la prima atingere, ca să nu stea peste semnătură. */}
         {!hasInk && (
-          <Box
-            aria-hidden
-            sx={{
-              position: 'absolute',
-              left: 24,
-              right: 24,
-              bottom: 48,
-              pointerEvents: 'none',
-              textAlign: 'center',
-            }}
-          >
-            <Box sx={{ borderBottom: `1px dashed ${TOKENS.border}`, mb: 1 }} />
-            <Typography sx={{ color: TOKENS.textMuted, fontSize: '0.85rem' }}>
-              Semnează deasupra liniei
-            </Typography>
-          </Box>
+          <div aria-hidden className="o-sig__guide">
+            Semnează deasupra liniei
+          </div>
         )}
-      </Box>
+      </div>
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <div className="o-sig__tools">
         {COLORS.map((option) => (
-          <Box
+          <button
             key={option.value}
-            component="button"
             type="button"
+            className="o-swatch"
             aria-label={option.label}
             aria-pressed={color === option.value}
             onClick={() => setColor(option.value)}
             disabled={disabled}
-            sx={{
-              width: 24,
-              height: 24,
-              p: 0,
-              borderRadius: '50%',
-              cursor: 'pointer',
-              backgroundColor: option.value,
-              border: color === option.value ? `2px solid ${TOKENS.ink}` : `1px solid ${TOKENS.border}`,
-              outlineOffset: 2,
-            }}
+            style={{ backgroundColor: option.value }}
           />
         ))}
 
-        <Box sx={{ flex: 1 }} />
+        <span style={{ flex: 1 }} />
 
-        <Button
-          onClick={clear}
-          disabled={disabled || !hasInk}
-          sx={{ textTransform: 'none', fontWeight: 700, color: TOKENS.textMuted }}
-        >
+        <Button variant="ghost" onClick={clear} disabled={disabled || !hasInk}>
           Șterge
         </Button>
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }

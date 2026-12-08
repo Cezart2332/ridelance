@@ -1,5 +1,3 @@
-import { TOKENS } from '../onboardingTheme'
-
 /**
  * Puterea unei parole, ca indicator vizual. Nu e o regulă de validare — aceea trăiește în
  * `field.validate` din config și e cea care blochează „Continuă". Aici doar spunem cât de ușor
@@ -15,7 +13,7 @@ export function passwordStrength(value: string): { score: number; label: string;
   if (/\d/.test(value)) points++
   if (/[^\w\s]/.test(value)) points++
 
-  if (points <= 2) return { score: 33, label: 'Parolă slabă', color: TOKENS.dangerBase }
-  if (points === 3) return { score: 66, label: 'Parolă acceptabilă', color: TOKENS.pendingBase }
-  return { score: 100, label: 'Parolă puternică', color: TOKENS.success }
+  if (points <= 2) return { score: 33, label: 'Parolă slabă', color: 'var(--neg)' }
+  if (points === 3) return { score: 66, label: 'Parolă acceptabilă', color: 'var(--warn)' }
+  return { score: 100, label: 'Parolă puternică', color: 'var(--pos)' }
 }

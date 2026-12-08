@@ -1,14 +1,8 @@
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded'
-import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
-import { Box, Button, IconButton, Stack, Typography, useMediaQuery } from '@mui/material'
-import { alpha } from '@mui/material/styles'
-import { visuallyHidden } from '@mui/utils'
+import { LuCamera, LuFileText, LuFileUp, LuX } from 'react-icons/lu'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { ACCEPTED_TYPES } from '../../utils/uploadValidation'
-import { TOKENS } from './onboardingTheme'
+import { IconButton, useMediaQuery } from '../dashboard/pfa-ui'
 import { MAX_UPLOAD_MB } from '../../utils/uploadValidation'
 
 const isPdf = (f: File) => f.type === 'application/pdf'
@@ -38,52 +32,19 @@ function FilePreview({
   }, [url])
 
   return (
-    <Stack
-      direction="row"
-      sx={{
-        alignItems: 'center',
-        gap: 1.5,
-        p: 1,
-        borderRadius: `${TOKENS.radius.md}px`,
-        border: `1px solid ${TOKENS.border}`,
-        backgroundColor: TOKENS.paper,
-      }}
-    >
-      <Box
-        sx={{
-          width: 52,
-          height: 52,
-          flexShrink: 0,
-          borderRadius: `${TOKENS.radius.sm}px`,
-          overflow: 'hidden',
-          display: 'grid',
-          placeItems: 'center',
-          backgroundColor: alpha(TOKENS.ink, 0.04),
-        }}
-      >
-        {url ? (
-          <Box component="img" src={url} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        ) : (
-          <DescriptionRoundedIcon sx={{ color: TOKENS.textMuted }} />
-        )}
-      </Box>
+    <div className="o-file">
+      <div className="o-file__thumb">{url ? <img src={url} alt="" /> : <LuFileText aria-hidden />}</div>
 
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontSize: '0.85rem', fontWeight: 600, color: TOKENS.ink }}>
-          {file.name}
-        </Typography>
-        <Typography sx={{ fontSize: '0.75rem', color: TOKENS.textMuted, fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p className="o-file__name">{file.name}</p>
+        <p className="o-file__meta">
           {total > 1 ? `Pagina ${index + 1} · ` : ''}
           {formatSize(file.size)}
-        </Typography>
-      </Box>
+        </p>
+      </div>
 
-      {!disabled && (
-        <IconButton size="small" onClick={onRemove} aria-label={`Șterge ${file.name}`}>
-          <CloseRoundedIcon sx={{ fontSize: 17, color: TOKENS.textMuted }} />
-        </IconButton>
-      )}
-    </Stack>
+      {!disabled && <IconButton size="sm" icon={LuX} label={`Șterge ${file.name}`} onClick={onRemove} />}
+    </div>
   )
 }
 
@@ -101,19 +62,6 @@ function FilePreview({
  * - **amânat** (`files` + `onFilesChange`): fișierul rămâne aici, cu previzualizare, până când
  *   formularul din jur e trimis (ex. certificatul PFA, care merge împreună cu numele și telefonul).
  */
-/** Butoanele din zona de încărcare: pastile albe peste fundalul colorat, nu text plutind. */
-const pickButtonSx = {
-  flex: 1,
-  py: 1,
-  fontWeight: 650,
-  color: TOKENS.ink,
-  justifyContent: 'center',
-  borderRadius: `${TOKENS.radius.full}px`,
-  backgroundColor: TOKENS.paper,
-  border: `1px solid ${TOKENS.border}`,
-  '&:hover': { backgroundColor: TOKENS.paper, borderColor: TOKENS.primaryEdge },
-} as const
-
 export function UploadField({
   label,
   files,
@@ -177,21 +125,22 @@ export function UploadField({
 
   const hasFiles = selected.length > 0
 
-  return (
-    <Box>
-      <Typography
-        component="label"
-        htmlFor={inputId}
-        sx={
-          hideLabel
-            ? visuallyHidden
-            : { display: 'block', mb: 0.8, fontWeight: 650, fontSize: '0.9rem', color: TOKENS.ink }
-        }
-      >
-        {label}
-      </Typography>
+  const zoneClass = [
+    'o-up',
+    spacious && 'o-up--spacious',
+    dragging ? 'is-drag' : hasFiles && 'is-active',
+    disabled && 'is-disabled',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
-      <Box
+  return (
+    <div>
+      <label htmlFor={inputId} className={hideLabel ? 'o-sr' : 'o-up__label'}>
+        {label}
+      </label>
+
+      <div
         onDragOver={(e) => {
           if (disabled) return
           e.preventDefault()
@@ -204,64 +153,26 @@ export function UploadField({
           setDragging(false)
           handlePick(Array.from(e.dataTransfer.files))
         }}
-        sx={{
-          borderRadius: `${spacious ? TOKENS.radius.lg : TOKENS.radius.md}px`,
-          border: `1.5px dashed ${dragging || hasFiles ? TOKENS.primary : TOKENS.borderHover}`,
-          backgroundColor: dragging ? alpha(TOKENS.primary, 0.08) : alpha(TOKENS.primary, 0.03),
-          transition: `border-color ${TOKENS.duration}, background-color ${TOKENS.duration}`,
-          opacity: disabled ? 0.6 : 1,
-          p: spacious ? { xs: 3, sm: 5 } : 1.5,
-          '&:hover': spacious && !disabled
-            ? { borderColor: TOKENS.primary, backgroundColor: alpha(TOKENS.primary, 0.05) }
-            : undefined,
-        }}
+        className={zoneClass}
       >
         {spacious && (
-          <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center', mb: 2.5 }}>
-            <Box
-              aria-hidden
-              sx={{
-                width: 56,
-                height: 56,
-                borderRadius: '50%',
-                display: 'grid',
-                placeItems: 'center',
-                backgroundColor: TOKENS.paper,
-                boxShadow: TOKENS.shadow.md,
-                mb: 0.5,
-              }}
-            >
-              <UploadFileRoundedIcon sx={{ fontSize: 28, color: TOKENS.primary }} />
-            </Box>
-            {hint && (
-              <Typography variant="body2" sx={{ color: TOKENS.ink, fontWeight: 600 }}>
-                {hint}
-              </Typography>
-            )}
-            <Typography variant="caption" sx={{ color: TOKENS.textMuted }}>
-              JPG, PNG sau PDF · maximum {MAX_UPLOAD_MB} MB
-            </Typography>
-          </Stack>
+          <div className="o-up__intro">
+            <div className="o-up__icon" aria-hidden>
+              <LuFileUp />
+            </div>
+            {hint && <p className="o-up__hint">{hint}</p>}
+            <p className="o-tiny">JPG, PNG sau PDF · maximum {MAX_UPLOAD_MB} MB</p>
+          </div>
         )}
 
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
-          sx={{ alignItems: 'stretch', ...(spacious ? { maxWidth: 380, mx: 'auto' } : {}) }}
-        >
+        <div className="o-up__btns">
           {/* Butonul de fișiere e un <label> peste un input real — rămâne accesibil din tastatură. */}
-          <Button
-            component="label"
-            htmlFor={inputId}
-            disabled={disabled}
-            startIcon={<UploadFileRoundedIcon sx={{ fontSize: 18 }} />}
-            sx={pickButtonSx}
-          >
+          <label className={`o-pick${disabled ? ' is-disabled' : ''}`}>
+            <LuFileUp aria-hidden />
             Alege fișier
             <input
               id={inputId}
               type="file"
-              hidden
               multiple
               accept={ACCEPTED_TYPES.join(',')}
               disabled={disabled}
@@ -270,21 +181,17 @@ export function UploadField({
                 e.target.value = ''
               }}
             />
-          </Button>
+          </label>
 
           {/* „Fă poză" are sens doar unde există o cameră de fotografiat un act. Pe desktop
               `capture` e ignorat de browser și butonul deschide același selector de fișiere,
               deci nu ar face decât să dubleze butonul de alături. */}
           {hasCamera && (
             <>
-              <Button
-                onClick={() => cameraRef.current?.click()}
-                disabled={disabled}
-                startIcon={<PhotoCameraRoundedIcon sx={{ fontSize: 18 }} />}
-                sx={pickButtonSx}
-              >
+              <button type="button" className={`o-pick${disabled ? ' is-disabled' : ''}`} onClick={() => cameraRef.current?.click()} disabled={disabled}>
+                <LuCamera aria-hidden />
                 Fă poză
-              </Button>
+              </button>
               <input
                 ref={cameraRef}
                 type="file"
@@ -299,12 +206,11 @@ export function UploadField({
               />
             </>
           )}
-        </Stack>
-
-      </Box>
+        </div>
+      </div>
 
       {hasFiles && (
-        <Stack spacing={0.8} sx={{ mt: 1 }}>
+        <div className="o-files">
           {selected.map((file, index) => (
             <FilePreview
               key={`${file.name}-${index}`}
@@ -315,8 +221,8 @@ export function UploadField({
               onRemove={() => onFilesChange?.(selected.filter((_, i) => i !== index))}
             />
           ))}
-        </Stack>
+        </div>
       )}
-    </Box>
+    </div>
   )
 }

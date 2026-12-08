@@ -1,5 +1,6 @@
-import { Button, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
+
+import { Button, Field, Select } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
 import type { CategoryDeductibility, DeductibilityChoice, OwnDeductibility } from '../../api/types'
@@ -53,27 +54,27 @@ export function CategoryDeductibilitySection({
   if (categories.length === 0) return null
 
   return (
-    <Paper sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Typography variant="h2">Cheltuieli deductibile</Typography>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Categorie</TableCell>
-              <TableCell>Global</TableCell>
-              <TableCell>Pentru acest client</TableCell>
-              <TableCell />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {categories.map((category) => {
-              const editable = !readOnly && (category.source === 'Global' || category.source === 'Client')
-              return (
-                <TableRow key={category.category}>
-                  <TableCell>{category.label}</TableCell>
-                  <TableCell sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{LABEL[category.global]}</TableCell>
-                  <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    <Typography variant="body2" sx={{ fontWeight: category.source === 'Client' ? 700 : 400 }}>
+    <section className="ac-card">
+      <div className="ac-stack">
+        <h2 className="ac-title">Cheltuieli deductibile</h2>
+        <div className="ac-tablewrap ac-tablewrap--flat">
+          <table className="p-table ac-table--dense">
+            <thead>
+              <tr>
+                <th>Categorie</th>
+                <th>Global</th>
+                <th>Pentru acest client</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {categories.map((category) => {
+                const editable = !readOnly && (category.source === 'Global' || category.source === 'Client')
+                return (
+                  <tr key={category.category}>
+                    <td>{category.label}</td>
+                    <td className="ac-num ac-muted">{LABEL[category.global]}</td>
+                    <td className="ac-num" style={{ fontWeight: category.source === 'Client' ? 700 : 400 }}>
                       {category.source === 'Client'
                         ? `${LABEL[category.effective]} · din ${formatDate(category.ownFrom)}`
                         : category.source === 'Vehicle'
@@ -81,21 +82,21 @@ export function CategoryDeductibilitySection({
                           : category.source === 'Special'
                             ? 'Regim special'
                             : 'Ca global'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    {editable && (
-                      <Button size="small" variant="outlined" onClick={() => open(category)}>
-                        Modifică
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </Stack>
+                    </td>
+                    <td className="p-r">
+                      {editable && (
+                        <Button size="sm" onClick={() => open(category)}>
+                          Modifică
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       <ReasonDialog
         open={editing !== null}
@@ -117,20 +118,26 @@ export function CategoryDeductibilitySection({
         }}
       >
         {editing && (
-          <TextField select label="Deductibil" value={choice} onChange={(event) => setChoice(event.target.value as Choice)}>
-            <MenuItem value="GLOBAL">Ca global ({LABEL[editing.global]})</MenuItem>
-            <MenuItem value="100_PERCENT">100%</MenuItem>
-            <MenuItem value="50_PERCENT">50%</MenuItem>
-            <MenuItem value="NON_DEDUCTIBLE">Nedeductibil</MenuItem>
-          </TextField>
+          <Field label="Deductibil">
+            <Select
+              aria-label="Deductibil"
+              value={choice}
+              onValueChange={(value) => setChoice(value as Choice)}
+              options={[
+                { value: 'GLOBAL', label: `Ca global (${LABEL[editing.global]})` },
+                { value: '100_PERCENT', label: '100%' },
+                { value: '50_PERCENT', label: '50%' },
+                { value: 'NON_DEDUCTIBLE', label: 'Nedeductibil' },
+              ]}
+            />
+          </Field>
         )}
         <DateField
-         
           label="Valabil de la"
           value={validFrom}
           onChange={(value) => setValidFrom(value)}
         />
       </ReasonDialog>
-    </Paper>
+    </section>
   )
 }
