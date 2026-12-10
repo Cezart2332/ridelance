@@ -2,6 +2,8 @@ import { BANK_CLASSIFICATION_LABEL } from '../../statusLabels'
 import type {
   BankClassification,
   ClassificationOption,
+  EFacturaMessage,
+  InvoiceOption,
   LedgerEntry,
   LedgerTransactionType,
   RegisterExceptionGroup,
@@ -17,6 +19,7 @@ import { BANK_CLASSIFICATIONS } from '../types'
 export const BANK_FEE_CATEGORY = 'BANK_FEES'
 
 const GROUPS: { kind: RegisterExceptionKind; label: string }[] = [
+  { kind: 'INVOICE_TO_CHOOSE', label: 'Factură de ales' },
   { kind: 'UNIDENTIFIED_INCOME', label: 'Încasări neidentificate' },
   { kind: 'UNCLASSIFIED_PAYMENT', label: 'Plăți neclasificate' },
   { kind: 'TRANSFER_TO_CONFIRM', label: 'Transferuri de confirmat' },
@@ -44,16 +47,84 @@ export function exceptionOf(entry: LedgerEntry): RegisterExceptionKind | null {
   return entry.reconciliationStatus === 'UNMATCHED' ? 'MISSING_DOCUMENT' : null
 }
 
-export function exceptionGroups(entries: LedgerEntry[]): RegisterExceptionGroup[] {
+const lei = (value: number) => value.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const day = (iso: string) => iso.split('-').reverse().join('.')
+const supplierKey = (name: string | null | undefined) =>
+  (name ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ')
+    .split(' ')
+    .filter((word) => word && !['SRL', 'SA', 'ROMANIA'].includes(word))
+    .join(' ')
+
+/**
+ * Facturile primite posibile pentru o plată din bancă fără document (ca `InvoiceMatching` din backend, pe
+ * scurt: același furnizor după nume, restul de plată cel puțin cât plata). Facturile curselor nu intră.
+ */
+export function invoiceChoices(entry: LedgerEntry, invoices: EFacturaMessage[]): EFacturaMessage[] {
+  // Fixture-urile marchează plățile clasificate „MATCHED” și fără document; în backend sunt „UNMATCHED”.
+  if (entry.source !== 'BANK' || entry.amount >= 0 || entry.eFacturaMessageId || entry.sourceDocumentId || entry.closedPeriodFlag) return []
+  if (entry.reconciliationStatus !== 'UNMATCHED' && entry.reconciliationStatus !== 'MATCHED') return []
+  const payee = supplierKey(entry.counterparty)
+  return invoices.filter(
+    (invoice) =>
+      invoice.kind === 'RECEIVED' &&
+      !invoice.isRideInvoice &&
+      invoice.paymentStatus !== 'PAID' &&
+      (invoice.issueDate ?? '9999') <= entry.date &&
+      (invoice.totalAmount ?? 0) - invoice.paidAmount >= -entry.amount &&
+      payee.length >= 3 &&
+      (supplierKey(invoice.supplierName).includes(payee) || payee.includes(supplierKey(invoice.supplierName) || '#')),
+  )
+}
+
+function reason(entry: LedgerEntry, kind: RegisterExceptionKind, choices: EFacturaMessage[]): string {
+  const who = entry.counterparty?.trim() || null
+  const quoted = entry.description.trim() ? ` „${entry.description.trim()}”` : ''
+  switch (kind) {
+    case 'INVOICE_TO_CHOOSE':
+      return `Plata de ${lei(-entry.amount)} lei din ${day(entry.date)} către ${choices[0]?.supplierName ?? who ?? 'furnizor'}: ${choices.length} facturi posibile. Care factură a fost plătită?`
+    case 'UNIDENTIFIED_INCOME':
+      return who
+        ? `Încasare de la ${who}: nu e platformă, titular sau client cunoscut. Ce fel de încasare e?`
+        : `Încasare${quoted} fără plătitor în extras. Ce fel de încasare e?`
+    case 'UNCLASSIFIED_PAYMENT':
+      return who ? `Furnizor necunoscut (${who}): alege categoria plății.` : `Plată${quoted} fără beneficiar în extras: alege categoria.`
+    case 'TRANSFER_TO_CONFIRM':
+      return `Transfer propus${quoted}: confirmă că e transfer, nu cheltuială.`
+    case 'MISSING_DOCUMENT':
+      return who
+        ? `Plată fără document către ${who}: nicio factură e-Factura sau bon nu se potrivește.`
+        : `Plată${quoted} fără document: nicio factură e-Factura sau bon nu se potrivește.`
+    default:
+      return 'Payout vechi rămas de reconciliat într-un rând blocat.'
+  }
+}
+
+const invoiceOption = (invoice: EFacturaMessage): InvoiceOption => ({
+  eFacturaMessageId: invoice.id,
+  number: invoice.invoiceNumber,
+  issueDate: invoice.issueDate,
+  supplier: invoice.supplierName,
+  total: invoice.totalAmount ?? 0,
+  due: (invoice.totalAmount ?? 0) - invoice.paidAmount,
+})
+
+export function exceptionGroups(entries: LedgerEntry[], invoices: EFacturaMessage[] = []): RegisterExceptionGroup[] {
   const items = entries
-    .map((entry) => ({ entry, kind: exceptionOf(entry) }))
-    .filter((item): item is { entry: LedgerEntry; kind: RegisterExceptionKind } => item.kind !== null)
+    .map((entry) => {
+      const choices = invoiceChoices(entry, invoices)
+      return { entry, choices, kind: choices.length > 1 ? ('INVOICE_TO_CHOOSE' as const) : exceptionOf(entry) }
+    })
+    .filter((item): item is { entry: LedgerEntry; choices: EFacturaMessage[]; kind: RegisterExceptionKind } => item.kind !== null)
     .sort((a, b) => a.entry.date.localeCompare(b.entry.date))
   return GROUPS.map((group) => ({
     ...group,
     items: items
       .filter((item) => item.kind === group.kind)
-      .map(({ entry }) => {
+      .map(({ entry, choices, kind }) => {
         const bank = entry.source === 'BANK'
         return {
           ledgerEntryId: entry.id,
@@ -63,6 +134,8 @@ export function exceptionGroups(entries: LedgerEntry[]): RegisterExceptionGroup[
           proposal: entry.proposedClassification ? option(entry.proposedClassification) : null,
           options: bank ? BANK_CLASSIFICATIONS.filter((value) => fits(value, entry.amount)).map(option) : [],
           canApplyToSimilar: bank && nameKey(entry).length >= 3,
+          reason: reason(entry, kind, choices),
+          invoices: kind === 'INVOICE_TO_CHOOSE' ? choices.map(invoiceOption) : null,
         }
       }),
   })).filter((group) => group.items.length > 0)

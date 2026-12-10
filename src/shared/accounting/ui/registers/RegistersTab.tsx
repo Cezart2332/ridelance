@@ -122,18 +122,19 @@ function RjipCard({ summary, year, version }: DossierTabProps & { year: number; 
                         <tr key={`${row.ledgerEntryId}-${index}`} className={row.exception ? 'ac-row-exc' : undefined}>
                           <td className="ac-muted">{row.no ?? ''}</td>
                           <td className="ac-nowrap">{formatDate(row.date)}</td>
-                          <td className="ac-ellipsis" title={row.document}>
-                            {row.source && (
-                              <IconButton
-                                size="sm"
-                                icon={LuFileText}
-                                label="Deschide documentul"
-                                disabled={busy !== null}
-                                style={{ marginRight: 4, verticalAlign: 'middle' }}
-                                onClick={() => run(`doc-${row.ledgerEntryId}`, async () => openBlob(await accountingApi.registers.sourceFile(row.source!)))}
-                              />
-                            )}
-                            {row.document}
+                          <td title={row.document}>
+                            <div className="ac-rjip__doc">
+                              {row.source && (
+                                <IconButton
+                                  size="sm"
+                                  icon={LuFileText}
+                                  label="Deschide documentul"
+                                  disabled={busy !== null}
+                                  onClick={() => run(`doc-${row.ledgerEntryId}`, async () => openBlob(await accountingApi.registers.sourceFile(row.source!)))}
+                                />
+                              )}
+                              <span className="ac-ellipsis">{row.document}</span>
+                            </div>
                           </td>
                           <td>
                             <div className="ac-rjip__op" title={[row.operation, row.bankDetails].filter(Boolean).join(' · ')}>

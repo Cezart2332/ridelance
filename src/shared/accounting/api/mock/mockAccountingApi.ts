@@ -219,6 +219,22 @@ function mockEFactura(pfaId: string): EFacturaMessage[] {
       totalAmount: 363,
       vatAmount: 63,
     },
+    // Două facturi de 45 lei de la același furnizor: plata Orange din 18.09 devine „Factură de ales”.
+    ...['08', '09'].map((month, index) => ({
+      ...base,
+      id: `ef-${pfaId}-orange-${index + 1}`,
+      kind: 'RECEIVED' as const,
+      anafType: 'FACTURA PRIMITA',
+      createdAtUtc: nowIso(),
+      invoiceNumber: `ORA-2026-${month}`,
+      issueDate: `2026-${month}-05`,
+      supplierName: 'ORANGE ROMANIA SA',
+      supplierCif: 'RO9010105',
+      customerName: pfa?.name ?? null,
+      customerCif: pfa?.cui ?? null,
+      totalAmount: 45,
+      vatAmount: 7.18,
+    })),
     {
       ...base,
       id: `ef-${pfaId}-2`,
@@ -2581,15 +2597,28 @@ export function createMockAccountingApi(): AccountingApi {
       exceptions: (pfaId, year) =>
         respond(() => {
           findPfa(pfaId)
-          const groups = bankMock.exceptionGroups(db.ledger.filter((entry) => entry.pfaId === pfaId && entry.date.startsWith(String(year))))
+          const groups = bankMock.exceptionGroups(
+            db.ledger.filter((entry) => entry.pfaId === pfaId && entry.date.startsWith(String(year))),
+            anafLinks[pfaId]?.messages ?? [],
+          )
           return { pfaId, year, total: groups.reduce((sum, group) => sum + group.items.length, 0), groups }
         }),
 
-      linkInvoice: (ledgerEntryId) =>
+      linkInvoice: (ledgerEntryId, eFacturaMessageId) =>
         respond(() => {
           const entry = db.ledger.find((item) => item.id === ledgerEntryId)
           if (!entry) throw notFound('Înregistrarea')
-          entry.reconciliationStatus = 'MATCHED'
+          const invoice = anafLinks[entry.pfaId]?.messages.find((message) => message.id === eFacturaMessageId)
+          if (!invoice || !bankMock.invoiceChoices(entry, [invoice]).length) {
+            throw badRequest('INVOICE_LINK_NOT_OPEN', 'Factura nu e o factură primită cu rest de plată.')
+          }
+          const due = (invoice.totalAmount ?? 0) - invoice.paidAmount
+          entry.eFacturaMessageId = invoice.id
+          entry.reconciliationStatus = -entry.amount < due ? 'PARTIAL' : 'MATCHED'
+          entry.description = `Plata facturii ${invoice.invoiceNumber ?? ''} ${invoice.supplierName ?? ''}`.trim()
+          invoice.paidAmount += -entry.amount
+          invoice.paymentStatus = invoice.paidAmount >= (invoice.totalAmount ?? 0) ? 'PAID' : 'PARTIALLY_PAID'
+          audit(entry.pfaId, 'LedgerEntry', entry.id, 'LINK_INVOICE', null, { eFacturaMessageId }, 'Factura aleasă de admin.')
           return entry
         }),
 
@@ -2645,6 +2674,11 @@ export function createMockAccountingApi(): AccountingApi {
               exception: bankMock.exceptionOf(entry),
               bankDetails: entry.source === 'BANK' ? [entry.counterparty, entry.description].filter(Boolean).join(' · ') : null,
               proposal: entry.proposedClassification ?? null,
+              source: entry.eFacturaMessageId
+                ? { kind: 'E_FACTURA' as const, id: entry.eFacturaMessageId }
+                : entry.sourceDocumentId
+                  ? { kind: 'DOCUMENT' as const, id: entry.sourceDocumentId }
+                  : null,
             }
           })
           const counters = new Map<string, number>()
