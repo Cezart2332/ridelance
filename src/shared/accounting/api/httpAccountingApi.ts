@@ -265,6 +265,11 @@ export function createHttpAccountingApi(): AccountingApi {
       status: (pfaId, year) => get(`pfas/${pfaId}/registers/status`, { year }),
       exceptions: (pfaId, year) => get(`pfas/${pfaId}/registers/exceptions`, { year }),
       classify: (ledgerEntryId, request) => post(`ledger-entries/${ledgerEntryId}/classify`, request),
+      linkInvoice: (ledgerEntryId, eFacturaMessageId) => post(`ledger-entries/${ledgerEntryId}/invoice`, { eFacturaMessageId }),
+      sourceFile: (source) =>
+        source.kind === 'E_FACTURA'
+          ? blob(`efactura/${source.id}/pdf`)
+          : call<Blob>({ method: 'GET', url: `${source.id}/download`, responseType: 'blob' }, 'documents'),
       getRjip: (pfaId, range, regenerate) => get(`pfas/${pfaId}/registers/rjip`, { ...range, regenerate: regenerate || undefined }),
       exportRjip: (pfaId, range, format) => blob(`pfas/${pfaId}/registers/rjip/export`, { ...range, format }),
       getRef: (pfaId, year) => get(`pfas/${pfaId}/registers/ref`, { year }),

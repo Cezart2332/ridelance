@@ -2585,6 +2585,16 @@ export function createMockAccountingApi(): AccountingApi {
           return { pfaId, year, total: groups.reduce((sum, group) => sum + group.items.length, 0), groups }
         }),
 
+      linkInvoice: (ledgerEntryId) =>
+        respond(() => {
+          const entry = db.ledger.find((item) => item.id === ledgerEntryId)
+          if (!entry) throw notFound('Înregistrarea')
+          entry.reconciliationStatus = 'MATCHED'
+          return entry
+        }),
+
+      sourceFile: () => respond(() => new Blob(['%PDF-1.4 mock'], { type: 'application/pdf' })),
+
       classify: (ledgerEntryId, request) =>
         respond(() => {
           const entry = db.ledger.find((item) => item.id === ledgerEntryId)

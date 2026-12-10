@@ -1394,6 +1394,13 @@ export interface RjipRow {
   bankDetails?: string | null
   /** Clasificarea propusă, încă neconfirmată. */
   proposal?: BankClassification | null
+  /** Documentul care justifică rândul: factura e-Factura sau fișierul încărcat (bon, raport Z). */
+  source?: RjipDocumentRef | null
+}
+
+export interface RjipDocumentRef {
+  kind: 'E_FACTURA' | 'DOCUMENT'
+  id: string
 }
 
 /** Ce este o tranzacție bancară pentru contabilitate (spec flux contabil §6). */
@@ -1402,7 +1409,24 @@ export const BANK_CLASSIFICATIONS = [
 ] as const
 export type BankClassification = (typeof BANK_CLASSIFICATIONS)[number]
 
-export type RegisterExceptionKind = 'UNIDENTIFIED_INCOME' | 'UNCLASSIFIED_PAYMENT' | 'MISSING_DOCUMENT' | 'TRANSFER_TO_CONFIRM' | 'UNRECONCILED_PAYOUT'
+export type RegisterExceptionKind =
+  | 'UNIDENTIFIED_INCOME'
+  | 'UNCLASSIFIED_PAYMENT'
+  | 'MISSING_DOCUMENT'
+  | 'TRANSFER_TO_CONFIRM'
+  | 'UNRECONCILED_PAYOUT'
+  | 'INVOICE_TO_CHOOSE'
+
+/** O factură e-Factura care poate fi cea plătită. */
+export interface InvoiceOption {
+  eFacturaMessageId: string
+  number: string | null
+  issueDate: IsoDate | null
+  supplier: string | null
+  total: number
+  /** Cât mai era de plată din ea. */
+  due: number
+}
 
 export interface ClassificationOption {
   classification: BankClassification
@@ -1418,6 +1442,10 @@ export interface RegisterExceptionItem {
   options: ClassificationOption[]
   /** Are contrapartidă recunoscută: se poate salva regula „Aplică la toate similare”. */
   canApplyToSimilar: boolean
+  /** De ce n-a putut fi rezolvat automat. */
+  reason?: string
+  /** La `INVOICE_TO_CHOOSE`: facturile dintre care se alege. */
+  invoices?: InvoiceOption[] | null
 }
 
 export interface RegisterExceptionGroup {

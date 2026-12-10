@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { LuChevronDown, LuChevronUp, LuTriangleAlert } from 'react-icons/lu'
+import { LuChevronDown, LuChevronUp, LuFileText, LuTriangleAlert } from 'react-icons/lu'
 
 import { IconButton, Switch } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
@@ -9,7 +9,7 @@ import { BANK_CLASSIFICATION_LABEL, REF_STATUS, REGISTER_EXCEPTION_LABEL } from 
 import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, SelectField } from '../components'
 import { useAction } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
-import { downloadBlob, useApi } from '../useApi'
+import { downloadBlob, openBlob, useApi } from '../useApi'
 import { AssetsCard } from './AssetsCard'
 import { InventoryCard } from './InventoryCard'
 import { RegisterStatusBar } from './RegisterStatusBar'
@@ -123,6 +123,16 @@ function RjipCard({ summary, year, version }: DossierTabProps & { year: number; 
                           <td className="ac-muted">{row.no ?? ''}</td>
                           <td className="ac-nowrap">{formatDate(row.date)}</td>
                           <td className="ac-ellipsis" title={row.document}>
+                            {row.source && (
+                              <IconButton
+                                size="sm"
+                                icon={LuFileText}
+                                label="Deschide documentul"
+                                disabled={busy !== null}
+                                style={{ marginRight: 4, verticalAlign: 'middle' }}
+                                onClick={() => run(`doc-${row.ledgerEntryId}`, async () => openBlob(await accountingApi.registers.sourceFile(row.source!)))}
+                              />
+                            )}
                             {row.document}
                           </td>
                           <td>

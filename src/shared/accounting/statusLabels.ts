@@ -301,4 +301,5 @@ export const REGISTER_EXCEPTION_LABEL: Readonly<Record<RegisterExceptionKind, st
   MISSING_DOCUMENT: 'fără document',
   TRANSFER_TO_CONFIRM: 'transfer de confirmat',
   UNRECONCILED_PAYOUT: 'payout nereconciliat',
+  INVOICE_TO_CHOOSE: 'factură de ales',
 }
