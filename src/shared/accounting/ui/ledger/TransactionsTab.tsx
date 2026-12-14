@@ -61,6 +61,8 @@ function EntryDetails({ entry, categoryLabel }: { entry: LedgerEntry; categoryLa
         <h4 className="ac-subtitle">Deductibilitate</h4>
         {entry.transactionType !== 'EXPENSE' ? (
           <span className="ac-muted">Nu e cheltuială.</span>
+        ) : entry.refDeductibleAmount === 0 && (entry.deductibleAmount ?? 0) !== 0 ? (
+          <span className="ac-muted">0 lei în REF: lipsește documentul justificativ.</span>
         ) : entry.deductiblePercent !== null && entry.deductibleAmount !== null ? (
           <>
             <span className="ac-num">

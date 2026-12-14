@@ -123,11 +123,21 @@ La prețul lui Haiku 5.5 (0,10 $ / 0,50 $, cu imagini) sunt pe OpenRouter trei m
 | `meta/muse-ember` | 0,10 / 0,50 | Citește PDF nativ. Cel mai bun pe PerceptionBench (80,6, cifră raportată de Meta) și pe pagini scanate grele (47,1). |
 | `openai/gpt-6-luna` | 0,10 / 0,50 | Cel mai slab la imagini dintre cele trei (62,8 PerceptionBench, 38,2 pe scanări grele). |
 
-Propunerea: un test pe documentele noastre reale (bonuri fotografiate, facturi PDF, Z-uri, rapoarte Bolt/Uber,
-capturi de ecran). Măsurăm acuratețea pe câmp (CUI, total, dată, număr, metoda de plată) pentru Haiku 5.5 și Muse
-Ember, alegem câștigătorul și îl punem în `OPENROUTER_MODEL`. Dacă validările din 3.1 pică, documentul se trimite o
-dată, automat, la un model mai scump. Până la test, Haiku 5.5 e alegerea implicită: cel mai bun pe pagini curate și
-citește PDF direct.
+**Decizia (14.12.2026): `google/gemini-4-hydrogen`** (1,5 $ / 7,5 $; batch 0,75 / 3,75), implicit în cod și în
+`docker-compose.hub.yml`. Se schimbă doar din `OPENROUTER_MODEL`, fără cod.
+
+## 4.1 Ce s-a implementat
+
+- Potrivirea document ↔ plată (`DocumentPayments`): un bon trecut „numerar” sau „card neconectat” se leagă de plata din
+  bancă cu aceeași sumă, ± 3 zile, același comerciant, doar când perechea e unică; plata „inventată” se anulează (suma 0,
+  cu audit). Același bon încărcat de două ori rămâne o singură plată.
+- Taxele la instituții (A.R.R., R.A.R., primărie, ONRC) plătite prin Trezorerie nu mai sunt „impozit ANAF”; categorie
+  nouă „Taxe și tarife”. Comisioanele BCR („Comision …”) sunt sigur comision bancar. Banii de la o rudă devin propunere
+  de aport, nu venit neidentificat.
+- Bolt/Uber în RJIP: „Încasare Bolt din curse, ref. PIDnnn”.
+- Refacere la deploy (`LedgerRebuildJob`, versiunea `registre-ca-la-carte-v1`): o singură dată pe PFA, doar lunile
+  deschise; ce e verificat de om, blocat sau asociat cu documente rămâne neatins.
+- Rămâne deschis: venitul ridesharing brut vs net (acum net).
 
 ## 5. Etape
 

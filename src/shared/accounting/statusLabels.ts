@@ -288,7 +288,7 @@ export const BANK_CLASSIFICATION_LABEL: Readonly<Record<BankClassification, stri
   OWNER_WITHDRAWAL: 'Transfer către titular',
   INTERNAL_TRANSFER: 'Transfer între conturile PFA',
   TAX_PAYMENT: 'Plată impozite/contribuții ANAF',
-  BANK_FEE: 'Comision administrare cont bancar',
+  BANK_FEE: 'Comision bancar',
   ACTIVITY_INCOME: 'Încasare venit din activitate',
   NON_TAXABLE: 'Încasare neimpozabilă',
   EXPENSE: 'Cheltuială din activitate',
