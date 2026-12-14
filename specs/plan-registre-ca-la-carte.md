@@ -162,8 +162,10 @@ La prețul lui Haiku 5.5 (0,10 $ / 0,50 $, cu imagini) sunt pe OpenRouter trei m
 - Versiunea refacerii la deploy: `registre-ca-la-carte-v3`.
 - Teste: bonul înaintea plății și plata înaintea bonului dau aceeași legătură; ordinea sosirii nu schimbă perechile;
   reimportul lasă totul identic; „Cum a fost plătit?” cu fiecare răspuns; canalul; regulile învățate; migrația.
-- Rămâne deschis: venitul ridesharing brut vs net (acum net); parserele de comerciant pentru ING, BT, Raiffeisen și
-  Revolut (fără extrase reale nu le scriem din ghicit); curățenia din etapa 0 pe datele reale (cere acordul tău).
+- Comerciantul la celelalte bănci (BT, ING, Raiffeisen, Revolut): fără să presupunem formatul detaliilor, se caută în
+  text numele întregi din dicționar, ca cuvinte; se acceptă doar un singur comerciant cunoscut.
+- Rămâne deschis: venitul ridesharing brut vs net (acum net); curățenia din etapa 0 pe datele reale (cere acordul tău);
+  testul e2e pe Postgres (Docker cere hypervisorul Windows pornit).
 
 ## 5. Etape
 
