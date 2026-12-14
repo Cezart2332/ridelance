@@ -10,6 +10,7 @@ import { createMockAccountingApi, resetMockAccountingDb } from '../../src/shared
 import { validateRomanianCIF } from '../../src/utils/validation'
 import { formatLei, formatDate, formatValidity } from '../../src/shared/accounting/format'
 import { availableOperations } from '../../src/shared/accounting/declarationWorkflow'
+import { emptyLedgerForm } from '../../src/shared/accounting/ui/ledger/ledgerForm'
 
 const api = createMockAccountingApi()
 const P = '2026-08'
@@ -282,6 +283,32 @@ async function main() {
   expect('D100 neconfirmat blochează', [blocked.status, blocked.blockingReasons[0]], ['NEEDS_REVIEW', 'Cota D100 pentru Uber B.V. nu e confirmată.'])
   const boltOnly = (await api.months.getOverview(P)).rows.find((row) => row.pfaName === 'Adrian Stoica')!
   expect('PFA doar Bolt neafectat', boltOnly.status, 'READY')
+
+  // Plan registre §3.4: bonul fără plată întreabă „Cum a fost plătit?”; „Bancă” nu e implicit la o tranzacție manuală.
+  resetMockAccountingDb()
+  expect('tranzacția manuală pornește de la numerar', emptyLedgerForm('2026-10-10').paymentMethod, 'CASH')
+  const payer = (await api.pfas.list()).find((p) => p.name === 'Andrei Dumitrescu')!
+  const receipt = await api.ledger.uploadExpenseDocument(payer.id, new File(['bon necunoscut'], 'bon.jpg'))
+  const receiptYear = Number((receipt.extracted.date ?? '2026').slice(0, 4))
+  const unknown = (await api.registers.exceptions(payer.id, receiptYear)).groups.find((group) => group.kind === 'PAYMENT_UNKNOWN')
+  expect('„Cum a fost plătit?” pentru bonul încărcat', [unknown?.label, unknown?.items.length, unknown?.items[0].expenseDocumentId], [
+    'Cum a fost plătit?',
+    1,
+    receipt.expenseDocumentId,
+  ])
+  expect('plata din bancă de aceeași sumă e variantă', (unknown?.items[0].payments ?? []).some((option) => option.ledgerEntryId === receipt.proposedMatch?.id), true)
+  const paidCash = await api.ledger.confirmExpenseDocument(payer.id, receipt.expenseDocumentId, {
+    payment: 'CASH',
+    ledgerEntryId: null,
+    personalAmount: null,
+    category: null,
+  })
+  expect('răspunsul „numerar”', [paidCash.paymentMethod, paidCash.amount, paidCash.source], ['CASH', receipt.proposedMatch!.amount, 'UPLOAD'])
+  expect(
+    'întrebarea dispare după răspuns',
+    (await api.registers.exceptions(payer.id, receiptYear)).groups.some((group) => group.kind === 'PAYMENT_UNKNOWN'),
+    false,
+  )
 
   console.log(failures === 0 ? '\nTOATE VERIFICĂRILE AU TRECUT' : `\n${failures} VERIFICĂRI PICATE`)
   process.exit(failures === 0 ? 0 : 1)

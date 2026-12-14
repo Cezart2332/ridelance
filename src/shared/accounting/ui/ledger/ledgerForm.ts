@@ -19,7 +19,8 @@ export function emptyLedgerForm(date: string): LedgerFormValues {
     counterparty: '',
     description: '',
     transactionType: 'EXPENSE',
-    paymentMethod: 'BANK',
+    // „Bancă” vine doar din extras: o tranzacție adăugată de mână e numerar sau card / cont neconectat.
+    paymentMethod: 'CASH',
     amount: '',
     category: '',
   }

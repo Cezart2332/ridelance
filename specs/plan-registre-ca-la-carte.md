@@ -135,7 +135,7 @@ La prețul lui Haiku 5.5 (0,10 $ / 0,50 $, cu imagini) sunt pe OpenRouter trei m
   nouă „Taxe și tarife”. Comisioanele BCR („Comision …”) sunt sigur comision bancar. Banii de la o rudă devin propunere
   de aport, nu venit neidentificat.
 - Bolt/Uber în RJIP: „Încasare Bolt din curse, ref. PIDnnn”.
-- Refacere la deploy (`LedgerRebuildJob`, versiunea `registre-ca-la-carte-v1`): o singură dată pe PFA, doar lunile
+- Refacere la deploy (`LedgerRebuildJob`, inițial versiunea `registre-ca-la-carte-v1`): o singură dată pe PFA, doar lunile
   deschise; ce e verificat de om, blocat sau asociat cu documente rămâne neatins.
 - Din tieout: scor pe fiecare pereche bon ↔ plată (zile, cât de sigur e comerciantul, ce scrie pe bon); se leagă doar
   perechea cea mai bună pentru ambele; egalitățile devin „Bon de ales” în „De rezolvat”; explicația concretă a fiecărei
@@ -146,8 +146,24 @@ La prețul lui Haiku 5.5 (0,10 $ / 0,50 $, cu imagini) sunt pe OpenRouter trei m
   încărcare; „CARD” / „NUMERAR” citit de pe bon (preselectează „Cum ai plătit?”; pe NUMERAR nu se leagă nicio plată din
   bancă); același fișier (SHA-256) sau același bon (CUI + număr + dată + total) nu intră de două ori.
 - Comerciantul plăților cu cardul BCR din „Locatie … RO …”, completat din dicționar când e tăiat.
-- Versiunea refacerii la deploy: `registre-ca-la-carte-v2`.
-- Rămâne deschis: venitul ridesharing brut vs net (acum net).
+- Canalul de plată (3.4): „Bancă” doar cu o tranzacție din extras (manual: refuzat; modificare: refuzată; o tranzacție
+  din extras rămâne „Bancă”); stornările și corecțiile sunt exceptate. Formularul manual pornește de la numerar.
+  Plățile vechi „Bancă” fără tranzacție își caută plata la import, iar controlul lunii le arată până atunci.
+- „Necunoscut” (3.4): documentul încărcat fără răspuns intră în aceeași potrivire cu scor și se leagă singur de plata
+  din extras, oricare a venit prima. După 5 zile fără pereche (`UnpaidDocumentDays`) apare „Cum a fost plătit?” în
+  „De rezolvat”, cu plățile de aceeași sumă, numerar și card / cont neconectat. Documentul necitit întreabă imediat;
+  data și totalul se completează la răspuns, fără să rescrie ce s-a citit.
+- Controlul invariantului rulează și după fiecare import (notele „Control: …”), nu doar la închiderea lunii.
+- Tabelul de clasificare (3.5): fiecare categorie are temeiul legal (Cod fiscal art. 68, verificat pe textul ANAF) și
+  documentul cerut, afișate în „Reguli fiscale”. Plata personală apare „Plată personală a titularului (prelevare)”,
+  nedeductibilă (alin. 7 lit. a).
+- Reguli învățate (D4): categoria aleasă de om rămâne a furnizorului și se aplică plăților lui fără categorie, acum și
+  la importurile următoare; ultima alegere câștigă; plata personală nu se învață.
+- Versiunea refacerii la deploy: `registre-ca-la-carte-v3`.
+- Teste: bonul înaintea plății și plata înaintea bonului dau aceeași legătură; ordinea sosirii nu schimbă perechile;
+  reimportul lasă totul identic; „Cum a fost plătit?” cu fiecare răspuns; canalul; regulile învățate; migrația.
+- Rămâne deschis: venitul ridesharing brut vs net (acum net); parserele de comerciant pentru ING, BT, Raiffeisen și
+  Revolut (fără extrase reale nu le scriem din ghicit); curățenia din etapa 0 pe datele reale (cere acordul tău).
 
 ## 5. Etape
 

@@ -1012,6 +1012,10 @@ export interface ExpenseCategoryRule extends Validity {
   defaultDeductibility: DeductibilityType
   /** Regula deterministă de clasificare (contrapartidă sau MCC). */
   counterpartyPattern: string | null
+  /** Temeiul legal (articolul din Codul fiscal). */
+  legalBasis?: string | null
+  /** Documentul justificativ cerut; fără el, în REF intră 0. */
+  requiredDocument?: string | null
 }
 
 export interface ExchangeRate {
@@ -1165,6 +1169,10 @@ export interface ConfirmExpenseDocumentRequest {
   ledgerEntryId: string | null
   personalAmount: number | null
   category: string | null
+  /** Data, doar când nu s-a putut citi de pe document. */
+  date?: IsoDate | null
+  /** Totalul, doar când nu s-a putut citi de pe document. */
+  total?: number | null
 }
 
 /** „Am găsit plata acestui bon în cont. Asociază?” (R36). */
@@ -1421,6 +1429,15 @@ export type RegisterExceptionKind =
   | 'UNRECONCILED_PAYOUT'
   | 'INVOICE_TO_CHOOSE'
   | 'DOCUMENT_TO_CHOOSE'
+  | 'PAYMENT_UNKNOWN'
+
+/** O plată din bancă de aceeași sumă care poate fi cea a documentului (`PAYMENT_UNKNOWN`). */
+export interface PaymentOption {
+  ledgerEntryId: string
+  date: IsoDate
+  counterparty: string | null
+  amount: number
+}
 
 /** Un bon încărcat care poate fi justificativul plății. */
 export interface DocumentOption {
@@ -1465,6 +1482,10 @@ export interface RegisterExceptionItem {
   invoices?: InvoiceOption[] | null
   /** La `DOCUMENT_TO_CHOOSE`: bonurile dintre care se alege. */
   documents?: DocumentOption[] | null
+  /** La `PAYMENT_UNKNOWN`: documentul încărcat care își așteaptă plata. */
+  expenseDocumentId?: string | null
+  /** La `PAYMENT_UNKNOWN`: plățile din bancă de aceeași sumă. */
+  payments?: PaymentOption[] | null
 }
 
 export interface RegisterExceptionGroup {

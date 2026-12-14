@@ -304,4 +304,5 @@ export const REGISTER_EXCEPTION_LABEL: Readonly<Record<RegisterExceptionKind, st
   UNRECONCILED_PAYOUT: 'payout nereconciliat',
   INVOICE_TO_CHOOSE: 'factură de ales',
   DOCUMENT_TO_CHOOSE: 'bon de ales',
+  PAYMENT_UNKNOWN: 'plată necunoscută',
 }

@@ -192,7 +192,10 @@ function mockSpvMessages(pfaId: string): SpvMessage[] {
 /** e-Factura în mock: conexiunea „se face” direct, iar un client conectat primește două facturi. */
 let anafConnection: AnafConnection | null = null
 /** Bonurile încărcate în mock, până la confirmare. */
-const mockExpenseDocuments = new Map<string, { pfaId: string; documentId: string; total: number | null; date: string | null; merchant: string | null }>()
+const mockExpenseDocuments = new Map<
+  string,
+  { pfaId: string; documentId: string; total: number | null; date: string | null; merchant: string | null; confirmed?: boolean }
+>()
 
 let anafLinks: Record<string, { link: AnafPfaLink; messages: EFacturaMessage[] }> = {}
 
@@ -1279,7 +1282,7 @@ async function exportRows(title: string, format: ExportFormat, header: string[],
 // ---------------------------------------------------------------------------------------------
 
 export function createMockAccountingApi(): AccountingApi {
-  return {
+  const api: AccountingApi = {
     pfas: {
       list: (query) =>
         respond((): PfaListItem[] => {
@@ -2316,15 +2319,34 @@ export function createMockAccountingApi(): AccountingApi {
         respond(async () => {
           const document = mockExpenseDocuments.get(expenseDocumentId)
           if (!document || document.pfaId !== pfaId) throw conflict('EXPENSE_DOCUMENT_NOT_FOUND', 'Documentul de cheltuială nu există.')
+          if (document.confirmed) throw conflict('EXPENSE_DOCUMENT_CONFIRMED', 'Documentul e deja confirmat.')
+          const total = document.total ?? request.total ?? null
+          const date = document.date ?? request.date ?? null
+          if (!total || !date) throw badRequest('EXPENSE_DOCUMENT_UNREAD', 'Completează data și totalul documentului.')
           if (request.payment === 'BANK') {
             const entry = db.ledger.find((item) => item.id === request.ledgerEntryId)
             if (!entry) throw conflict('LEDGER_ENTRY_NOT_FOUND', 'Înregistrarea nu există.')
             entry.sourceDocumentId = document.documentId
             entry.personalAmount = request.personalAmount ?? 0
             entry.reconciliationStatus = 'MATCHED'
+            document.confirmed = true
             return entry
           }
-          throw conflict('NOT_SUPPORTED', 'Mock-ul confirmă doar plăți din bancă.')
+          const entry = await api.ledger.createManual(pfaId, {
+            date,
+            documentLabel: 'Bon fiscal',
+            counterparty: document.merchant,
+            description: document.merchant ? `Cheltuială ${document.merchant}` : 'Cheltuială',
+            transactionType: 'EXPENSE',
+            paymentMethod: request.payment === 'CASH' ? 'CASH' : 'MANUAL',
+            amount: -total,
+            category: request.category,
+            reason: 'Plata documentului, aleasă de admin.',
+          })
+          entry.source = 'UPLOAD'
+          entry.sourceDocumentId = document.documentId
+          document.confirmed = true
+          return entry
         }),
 
       matchProposals: () => respond(async () => []),
@@ -2573,7 +2595,11 @@ export function createMockAccountingApi(): AccountingApi {
               entry.pfaId === pfaId &&
               entry.date.startsWith(String(year)) &&
               (entry.reconciliationStatus === 'UNMATCHED' || entry.reconciliationStatus === 'NEEDS_REVIEW' || entry.transactionType === 'PLATFORM_SETTLEMENT'),
-          ).length
+          ).length +
+            // Documentele încărcate care își așteaptă plata: „Cum a fost plătit?”.
+            [...mockExpenseDocuments.values()].filter(
+              (document) => document.pfaId === pfaId && !document.confirmed && (document.date ?? todayIso()).startsWith(String(year)),
+            ).length
           const openCount = db.inventoryCounts.filter((count) => count.pfaId === pfaId && count.status !== 'FINAL').sort((a, b) => b.date.localeCompare(a.date))[0]
           const net = ref.rows[ref.rows.length - 1]
           const unclassified = db.ledger.filter(
@@ -2601,6 +2627,35 @@ export function createMockAccountingApi(): AccountingApi {
             db.ledger.filter((entry) => entry.pfaId === pfaId && entry.date.startsWith(String(year))),
             anafLinks[pfaId]?.messages ?? [],
           )
+          // „Cum a fost plătit?”: documentele încărcate, neconfirmate, cu plățile din bancă de aceeași sumă.
+          const unpaid = [...mockExpenseDocuments.entries()]
+            .filter(([, document]) => document.pfaId === pfaId && !document.confirmed && (document.date ?? todayIso()).startsWith(String(year)))
+            .map(([id, document]) => {
+              const merchant = document.merchant ?? 'comerciant necitit'
+              const payments = db.ledger
+                .filter(
+                  (entry) =>
+                    entry.pfaId === pfaId && entry.source === 'BANK' && entry.transactionType === 'EXPENSE' && !entry.sourceDocumentId &&
+                    document.total !== null && entry.amount === -document.total,
+                )
+                .map((entry) => ({ ledgerEntryId: entry.id, date: entry.date, counterparty: entry.counterparty, amount: entry.amount }))
+              let reason = `Bonul de la ${merchant} n-are plată în extras. Cum a fost plătit?`
+              if (!document.total || !document.date) reason = 'Documentul nu s-a putut citi complet: completează data și totalul, apoi alege cum a fost plătit.'
+              else if (payments.length > 0) reason = `Bonul de la ${merchant} n-are plata la același comerciant. E una dintre plățile de mai jos?`
+              return {
+                ledgerEntryId: id,
+                date: document.date ?? todayIso(),
+                amount: -(document.total ?? 0),
+                bankDetails: merchant,
+                proposal: null,
+                options: [],
+                canApplyToSimilar: false,
+                reason,
+                expenseDocumentId: id,
+                payments,
+              }
+            })
+          if (unpaid.length > 0) groups.push({ kind: 'PAYMENT_UNKNOWN', label: 'Cum a fost plătit?', items: unpaid })
           return { pfaId, year, total: groups.reduce((sum, group) => sum + group.items.length, 0), groups }
         }),
 
@@ -3075,4 +3130,5 @@ export function createMockAccountingApi(): AccountingApi {
         }),
     },
   }
+  return api
 }

@@ -1,10 +1,20 @@
 import { useState, type MouseEvent } from 'react'
 
-import { Button, Check, Dialog, MenuItem, Note, Popover } from '../../../../components/dashboard/pfa-ui'
+import { Button, Check, Dialog, Input, MenuItem, Note, Popover } from '../../../../components/dashboard/pfa-ui'
+import { DateField } from '../../../../components/common/DateField'
 
 import { accountingApi } from '../../api/accountingApi'
-import type { BankClassification, DocumentOption, InvoiceOption, RegisterExceptionItem, RegisterExceptionKind, RegisterExceptions } from '../../api/types'
-import { formatAmount, formatDate } from '../../format'
+import type {
+  BankClassification,
+  DocumentOption,
+  ExpensePaymentChoice,
+  InvoiceOption,
+  PaymentOption,
+  RegisterExceptionItem,
+  RegisterExceptionKind,
+  RegisterExceptions,
+} from '../../api/types'
+import { formatAmount, formatDate, parseAmount } from '../../format'
 import { EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useAccountingNav } from '../navigation'
 import { useAction } from '../notify'
@@ -18,6 +28,60 @@ function without(data: RegisterExceptions, ids: Set<string>): RegisterExceptions
   return { ...data, groups, total: groups.reduce((sum, group) => sum + group.items.length, 0) }
 }
 
+/** Răspunsul la „Cum a fost plătit?”: una dintre plățile din bancă, numerar sau card / cont neconectat. */
+export interface PaymentAnswer {
+  payment: ExpensePaymentChoice
+  ledgerEntryId: string | null
+  date: string | null
+  total: number | null
+}
+
+function PaymentUnknownActions({
+  item,
+  busy,
+  onAnswer,
+}: {
+  item: RegisterExceptionItem
+  busy: boolean
+  onAnswer: (item: RegisterExceptionItem, answer: PaymentAnswer) => void
+}) {
+  // Documentul necitit (total 0) cere data și totalul înainte de răspuns.
+  const unread = item.amount === 0
+  const [date, setDate] = useState('')
+  const [total, setTotal] = useState('')
+  const parsed = parseAmount(total)
+  const ready = !unread || (date !== '' && parsed !== null && parsed > 0)
+  const answer = (payment: ExpensePaymentChoice, option?: PaymentOption) =>
+    onAnswer(item, {
+      payment,
+      ledgerEntryId: option?.ledgerEntryId ?? null,
+      date: unread ? date : null,
+      total: unread && parsed !== null ? Math.abs(parsed) : null,
+    })
+
+  return (
+    <>
+      {unread && (
+        <>
+          <DateField label="Data" value={date} onChange={setDate} ariaLabel="Data documentului" />
+          <Input aria-label="Totalul documentului" placeholder="Total (lei)" value={total} onChange={(event) => setTotal(event.target.value)} style={{ width: 120 }} />
+        </>
+      )}
+      {item.payments?.map((option) => (
+        <Button key={option.ledgerEntryId} size="sm" variant="secondary" disabled={busy || !ready} onClick={() => answer('BANK', option)}>
+          {['Din bancă', formatDate(option.date), option.counterparty].filter(Boolean).join(' · ')}
+        </Button>
+      ))}
+      <Button size="sm" variant="secondary" disabled={busy || !ready} onClick={() => answer('CASH')}>
+        Numerar
+      </Button>
+      <Button size="sm" variant="secondary" disabled={busy || !ready} onClick={() => answer('MANUAL')}>
+        Card / cont neconectat
+      </Button>
+    </>
+  )
+}
+
 function ExceptionRow({
   item,
   kind,
@@ -26,6 +90,7 @@ function ExceptionRow({
   onDocument,
   onInvoice,
   onReceipt,
+  onPayment,
 }: {
   item: RegisterExceptionItem
   kind: RegisterExceptionKind
@@ -34,8 +99,9 @@ function ExceptionRow({
   onDocument: (item: RegisterExceptionItem) => void
   onInvoice: (item: RegisterExceptionItem, invoice: InvoiceOption) => void
   onReceipt: (item: RegisterExceptionItem, document: DocumentOption) => void
+  onPayment: (item: RegisterExceptionItem, answer: PaymentAnswer) => void
 }) {
-  const choosing = kind === 'INVOICE_TO_CHOOSE' || kind === 'DOCUMENT_TO_CHOOSE'
+  const choosing = kind === 'INVOICE_TO_CHOOSE' || kind === 'DOCUMENT_TO_CHOOSE' || kind === 'PAYMENT_UNKNOWN'
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [similar, setSimilar] = useState(false)
   const open = (event: MouseEvent<HTMLElement>) => setAnchor(event.currentTarget)
@@ -69,6 +135,7 @@ function ExceptionRow({
               {[document.merchant ?? document.label, formatDate(document.date)].join(' · ')}
             </Button>
           ))}
+        {kind === 'PAYMENT_UNKNOWN' && <PaymentUnknownActions item={item} busy={busy} onAnswer={onPayment} />}
         {kind !== 'UNRECONCILED_PAYOUT' && kind !== 'MISSING_DOCUMENT' && !choosing && (
           <span className={item.proposal ? 'ac-text' : 'ac-text ac-muted'} style={{ marginRight: 8 }}>
             {item.proposal ? `Propunere: ${item.proposal.label}` : 'Fără propunere'}
@@ -181,6 +248,26 @@ export function RegisterExceptionsDialog({
       'Plata a fost legată de bon.',
     )
 
+  const answerPayment = (item: RegisterExceptionItem, answer: PaymentAnswer) =>
+    run(
+      item.ledgerEntryId,
+      async () => {
+        await accountingApi.ledger.confirmExpenseDocument(pfaId, item.expenseDocumentId ?? item.ledgerEntryId, {
+          payment: answer.payment,
+          ledgerEntryId: answer.ledgerEntryId,
+          personalAmount: null,
+          category: null,
+          date: answer.date,
+          total: answer.total,
+        })
+        setResolved((current) => new Set([...current, item.ledgerEntryId]))
+        onChanged()
+        // Plata aleasă nu mai e posibilă pentru celelalte documente: lista se reîncarcă.
+        if (answer.payment === 'BANK') exceptions.reload()
+      },
+      answer.payment === 'BANK' ? 'Documentul a fost legat de plata din bancă.' : 'Plata documentului a fost trecută în registru.',
+    )
+
   return (
     <Dialog open={open} onClose={onClose} title={data ? `RJIP ${year}: ${data.total} de rezolvat` : `RJIP ${year}`} width={900} footer={<Button onClick={onClose}>Închide</Button>}>
       <div className="ac-stack">
@@ -205,6 +292,7 @@ export function RegisterExceptionsDialog({
                 onClassify={classify}
                 onInvoice={linkInvoice}
                 onReceipt={linkReceipt}
+                onPayment={answerPayment}
                 onDocument={() => {
                   onClose()
                   nav.openPfa(pfaId, 'banca')

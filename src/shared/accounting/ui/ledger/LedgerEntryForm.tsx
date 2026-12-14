@@ -16,10 +16,13 @@ export function LedgerEntryForm({
   values,
   categories,
   onChange,
+  allowBank = false,
 }: {
   values: LedgerFormValues
   categories: ExpenseCategoryRule[]
   onChange: (values: LedgerFormValues) => void
+  /** „Bancă” doar pentru o tranzacție din extras (sau corecția ei). */
+  allowBank?: boolean
 }) {
   const set = <K extends keyof LedgerFormValues>(key: K, value: LedgerFormValues[K]) => onChange({ ...values, [key]: value })
   const invalidAmount = values.amount.trim() !== '' && parseAmount(values.amount) === null
@@ -52,7 +55,10 @@ export function LedgerEntryForm({
             id="le-method"
             value={values.paymentMethod}
             onValueChange={(value) => set('paymentMethod', value as PaymentMethod)}
-            options={PAYMENT_METHODS.map((method) => ({ value: method, label: PAYMENT_METHOD_LABEL[method] }))}
+            options={PAYMENT_METHODS.filter((method) => allowBank || method !== 'BANK' || values.paymentMethod === 'BANK').map((method) => ({
+              value: method,
+              label: PAYMENT_METHOD_LABEL[method],
+            }))}
           />
         </Field>
         <Field label="Sumă (lei)" htmlFor="le-amount" error={invalidAmount ? 'Sumă invalidă' : undefined}>

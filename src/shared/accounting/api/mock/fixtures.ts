@@ -107,9 +107,13 @@ function expenseCategories(): ExpenseCategoryRule[] {
     vehicleRelated: boolean,
     defaultDeductibility: ExpenseCategoryRule['defaultDeductibility'],
     counterpartyPattern: string | null,
+    legalBasis: string | null = 'Cod fiscal art. 68 alin. (4) lit. a)',
+    requiredDocument: string | null = 'Factură pe PFA',
   ): ExpenseCategoryRule => ({
     id: `category-${category.toLowerCase()}`,
     category,
+    legalBasis,
+    requiredDocument,
     label,
     vehicleRelated,
     defaultDeductibility,
@@ -128,7 +132,7 @@ function expenseCategories(): ExpenseCategoryRule[] {
     rule('NON_RECOVERABLE_VAT', 'TVA nerecuperabil (D301)', false, '100_PERCENT', null),
     // DE CONFIRMAT (§6 pct. 9): amortizarea nu se deduce prin procentul auto.
     rule('DEPRECIATION', 'Amortizare', true, 'SPECIAL_RULE', null),
-    rule('PERSONAL', 'Cheltuieli personale', false, 'NON_DEDUCTIBLE', null),
+    rule('PERSONAL', 'Plată personală a titularului (prelevare)', false, 'NON_DEDUCTIBLE', null, 'Cod fiscal art. 68 alin. (7) lit. a): uz personal, nedeductibil', null),
   ]
 }
 

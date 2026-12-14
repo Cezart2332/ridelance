@@ -242,14 +242,28 @@ export function TaxRulesView() {
               options: DEDUCTIBILITY_TYPES.map((type) => ({ value: type, label: DEDUCTIBILITY_TYPE_LABEL[type] })),
             },
             { key: 'counterpartyPattern', label: 'Contrapartidă (regex)', kind: 'text', nullable: true, helperText: 'De ex. OMV|PETROM|MOL' },
+            { key: 'legalBasis', label: 'Temei legal', kind: 'text', nullable: true },
+            { key: 'requiredDocument', label: 'Document cerut', kind: 'text', nullable: true },
             ...validityFields<ExpenseCategoryRule>(),
           ]}
-          empty={{ category: '', label: '', vehicleRelated: false, defaultDeductibility: '100_PERCENT', counterpartyPattern: null, validFrom: today(), validTo: null }}
+          empty={{
+            category: '',
+            label: '',
+            vehicleRelated: false,
+            defaultDeductibility: '100_PERCENT',
+            counterpartyPattern: null,
+            legalBasis: null,
+            requiredDocument: null,
+            validFrom: today(),
+            validTo: null,
+          }}
           columns={[
             { label: 'Categorie', render: (item) => `${item.label} (${item.category})` },
             { label: 'Auto', render: (item) => (item.vehicleRelated ? 'Da' : 'Nu') },
             { label: 'Deductibilitate implicită', render: (item) => DEDUCTIBILITY_TYPE_LABEL[item.defaultDeductibility] },
             { label: 'Contrapartidă', render: (item) => item.counterpartyPattern ?? '—' },
+            { label: 'Temei legal', render: (item) => item.legalBasis ?? '—' },
+            { label: 'Document cerut', render: (item) => item.requiredDocument ?? '—' },
           ]}
         />
       )}

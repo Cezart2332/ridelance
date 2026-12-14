@@ -465,7 +465,12 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
         onClose={() => setDialog(null)}
         onSubmit={submitDialog}
       >
-        <LedgerEntryForm values={form} categories={categories.data ?? []} onChange={setForm} />
+        <LedgerEntryForm
+          values={form}
+          categories={categories.data ?? []}
+          onChange={setForm}
+          allowBank={dialog !== null && 'entry' in dialog && dialog.entry.source === 'BANK'}
+        />
       </ReasonDialog>
 
       <Dialog
