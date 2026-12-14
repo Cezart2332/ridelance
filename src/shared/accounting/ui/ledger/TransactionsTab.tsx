@@ -510,8 +510,10 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
             <p className="ac-text">
               RIDElance a citit: {expense.extracted.merchant ?? 'comerciant necunoscut'}
               {expense.extracted.merchantCui ? ` (CUI ${expense.extracted.merchantCui})` : ''}, {formatDate(expense.extracted.date)}, {formatLei(expense.extracted.total)}
-              {expense.extracted.items.length > 0 ? ` · ${expense.extracted.items.join(', ')}` : ''}.
+              {expense.extracted.items.length > 0 ? ` · ${expense.extracted.items.join(', ')}` : ''}
+              {expense.extracted.paymentOnReceipt ? ` · pe bon: ${expense.extracted.paymentOnReceipt === 'CARD' ? 'card' : 'numerar'}` : ''}.
             </p>
+            {(expense.extracted.issues?.length ?? 0) > 0 && <Note tone="warn">{expense.extracted.issues!.join(' ')}</Note>}
             {expense.proposedMatch ? (
               <Note tone="accent">
                 Potrivire propusă: {formatDate(expense.proposedMatch.date)} · {expense.proposedMatch.counterparty ?? expense.proposedMatch.description} ·{' '}

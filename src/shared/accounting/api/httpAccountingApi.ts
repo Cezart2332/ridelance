@@ -266,6 +266,7 @@ export function createHttpAccountingApi(): AccountingApi {
       exceptions: (pfaId, year) => get(`pfas/${pfaId}/registers/exceptions`, { year }),
       classify: (ledgerEntryId, request) => post(`ledger-entries/${ledgerEntryId}/classify`, request),
       linkInvoice: (ledgerEntryId, eFacturaMessageId) => post(`ledger-entries/${ledgerEntryId}/invoice`, { eFacturaMessageId }),
+      linkDocument: (ledgerEntryId, documentEntryId) => post(`ledger-entries/${ledgerEntryId}/document`, { documentEntryId }),
       sourceFile: (source) =>
         source.kind === 'E_FACTURA'
           ? blob(`efactura/${source.id}/pdf`)

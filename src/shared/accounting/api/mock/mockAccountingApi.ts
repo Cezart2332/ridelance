@@ -2604,6 +2604,13 @@ export function createMockAccountingApi(): AccountingApi {
           return { pfaId, year, total: groups.reduce((sum, group) => sum + group.items.length, 0), groups }
         }),
 
+      linkDocument: (ledgerEntryId) =>
+        respond(() => {
+          const entry = db.ledger.find((item) => item.id === ledgerEntryId)
+          if (!entry) throw notFound('Înregistrarea')
+          throw badRequest('DOCUMENT_LINK_NOT_A_MATCH', 'Bonul nu se potrivește cu plata.')
+        }),
+
       linkInvoice: (ledgerEntryId, eFacturaMessageId) =>
         respond(() => {
           const entry = db.ledger.find((item) => item.id === ledgerEntryId)
@@ -2951,6 +2958,7 @@ export function createMockAccountingApi(): AccountingApi {
               return { control: 'FIXED_ASSETS_CLASSIFIED' as const, passed: pending === 0, applicable: true, detail: pending === 0 ? 'Nicio achiziție de clasificat.' : `${pending} posibile mijloace fixe fără decizie.` }
             })(),
             { control: 'DEPRECIATION' as const, passed: true, applicable: db.assets.some((asset) => asset.pfaId === pfaId && asset.kind === 'FIXED_ASSET'), detail: 'Amortizarea lunii e calculată.' },
+            { control: 'CONSISTENCY' as const, passed: true, applicable: true, detail: 'Fiecare tranzacție și fiecare document sunt în registru o singură dată.' },
           ].map((control) => {
             const explanation = db.explanations.filter((item) => item.pfaId === pfaId && item.period === period && item.control === control.control).at(-1)
             return !control.passed && explanation ? { ...control, passed: true, detail: `${control.detail} Explicat: ${explanation.note}` } : control

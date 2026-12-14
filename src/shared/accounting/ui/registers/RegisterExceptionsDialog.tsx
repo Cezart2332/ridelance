@@ -3,7 +3,7 @@ import { useState, type MouseEvent } from 'react'
 import { Button, Check, Dialog, MenuItem, Note, Popover } from '../../../../components/dashboard/pfa-ui'
 
 import { accountingApi } from '../../api/accountingApi'
-import type { BankClassification, InvoiceOption, RegisterExceptionItem, RegisterExceptionKind, RegisterExceptions } from '../../api/types'
+import type { BankClassification, DocumentOption, InvoiceOption, RegisterExceptionItem, RegisterExceptionKind, RegisterExceptions } from '../../api/types'
 import { formatAmount, formatDate } from '../../format'
 import { EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useAccountingNav } from '../navigation'
@@ -25,6 +25,7 @@ function ExceptionRow({
   onClassify,
   onDocument,
   onInvoice,
+  onReceipt,
 }: {
   item: RegisterExceptionItem
   kind: RegisterExceptionKind
@@ -32,7 +33,9 @@ function ExceptionRow({
   onClassify: (item: RegisterExceptionItem, classification: BankClassification, applyToSimilar: boolean) => void
   onDocument: (item: RegisterExceptionItem) => void
   onInvoice: (item: RegisterExceptionItem, invoice: InvoiceOption) => void
+  onReceipt: (item: RegisterExceptionItem, document: DocumentOption) => void
 }) {
+  const choosing = kind === 'INVOICE_TO_CHOOSE' || kind === 'DOCUMENT_TO_CHOOSE'
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [similar, setSimilar] = useState(false)
   const open = (event: MouseEvent<HTMLElement>) => setAnchor(event.currentTarget)
@@ -60,7 +63,13 @@ function ExceptionRow({
               {[invoice.number, invoice.issueDate ? formatDate(invoice.issueDate) : null, formatAmount(invoice.due)].filter(Boolean).join(' · ')}
             </Button>
           ))}
-        {kind !== 'UNRECONCILED_PAYOUT' && kind !== 'MISSING_DOCUMENT' && kind !== 'INVOICE_TO_CHOOSE' && (
+        {kind === 'DOCUMENT_TO_CHOOSE' &&
+          item.documents?.map((document) => (
+            <Button key={document.ledgerEntryId} size="sm" variant="secondary" title={document.why} disabled={busy} onClick={() => onReceipt(item, document)}>
+              {[document.merchant ?? document.label, formatDate(document.date)].join(' · ')}
+            </Button>
+          ))}
+        {kind !== 'UNRECONCILED_PAYOUT' && kind !== 'MISSING_DOCUMENT' && !choosing && (
           <span className={item.proposal ? 'ac-text' : 'ac-text ac-muted'} style={{ marginRight: 8 }}>
             {item.proposal ? `Propunere: ${item.proposal.label}` : 'Fără propunere'}
           </span>
@@ -75,7 +84,7 @@ function ExceptionRow({
             Aplică la toate similare
           </Button>
         )}
-        {item.options.length > 0 && kind !== 'INVOICE_TO_CHOOSE' && (
+        {item.options.length > 0 && !choosing && (
           <Button size="sm" variant={item.proposal ? 'ghost' : 'secondary'} disabled={busy} onClick={open}>
             {item.proposal ? 'Schimbă' : 'Clasifică'}
           </Button>
@@ -159,6 +168,19 @@ export function RegisterExceptionsDialog({
       invoice.number ? `Plata a fost legată de factura ${invoice.number}.` : 'Plata a fost legată de factură.',
     )
 
+  const linkReceipt = (item: RegisterExceptionItem, document: DocumentOption) =>
+    run(
+      item.ledgerEntryId,
+      async () => {
+        await accountingApi.registers.linkDocument(item.ledgerEntryId, document.ledgerEntryId)
+        setResolved((current) => new Set([...current, item.ledgerEntryId]))
+        onChanged()
+        // Bonul ales nu mai e posibil pentru celelalte plăți: lista se reîncarcă.
+        exceptions.reload()
+      },
+      'Plata a fost legată de bon.',
+    )
+
   return (
     <Dialog open={open} onClose={onClose} title={data ? `RJIP ${year}: ${data.total} de rezolvat` : `RJIP ${year}`} width={900} footer={<Button onClick={onClose}>Închide</Button>}>
       <div className="ac-stack">
@@ -182,6 +204,7 @@ export function RegisterExceptionsDialog({
                 busy={busy !== null || readOnly}
                 onClassify={classify}
                 onInvoice={linkInvoice}
+                onReceipt={linkReceipt}
                 onDocument={() => {
                   onClose()
                   nav.openPfa(pfaId, 'banca')

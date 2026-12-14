@@ -137,6 +137,16 @@ La prețul lui Haiku 5.5 (0,10 $ / 0,50 $, cu imagini) sunt pe OpenRouter trei m
 - Bolt/Uber în RJIP: „Încasare Bolt din curse, ref. PIDnnn”.
 - Refacere la deploy (`LedgerRebuildJob`, versiunea `registre-ca-la-carte-v1`): o singură dată pe PFA, doar lunile
   deschise; ce e verificat de om, blocat sau asociat cu documente rămâne neatins.
+- Din tieout: scor pe fiecare pereche bon ↔ plată (zile, cât de sigur e comerciantul, ce scrie pe bon); se leagă doar
+  perechea cea mai bună pentru ambele; egalitățile devin „Bon de ales” în „De rezolvat”; explicația concretă a fiecărei
+  legături în audit („Aceeași sumă (250,00 lei), aceeași zi, OMV PETROM SA în extras, pe bon scrie CARD.”).
+- Invariantul: controlul „Fiecare tranzacție și document o singură dată” la închiderea lunii (tranzacții lipsă, sume
+  care nu se pupă, bonuri fără plată, un document pe două plăți).
+- Din pfasimplu: validări după citire (CUI cu cifră de control, total = suma liniilor, data, câmpuri lipsă), afișate la
+  încărcare; „CARD” / „NUMERAR” citit de pe bon (preselectează „Cum ai plătit?”; pe NUMERAR nu se leagă nicio plată din
+  bancă); același fișier (SHA-256) sau același bon (CUI + număr + dată + total) nu intră de două ori.
+- Comerciantul plăților cu cardul BCR din „Locatie … RO …”, completat din dicționar când e tăiat.
+- Versiunea refacerii la deploy: `registre-ca-la-carte-v2`.
 - Rămâne deschis: venitul ridesharing brut vs net (acum net).
 
 ## 5. Etape

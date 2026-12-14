@@ -314,6 +314,8 @@ export interface AccountingApi {
     classify(ledgerEntryId: string, request: ClassifyRequest): Promise<ClassificationResult>
     /** Răspunsul la „Care factură a fost plătită?”: plata se leagă de factura aleasă. */
     linkInvoice(ledgerEntryId: string, eFacturaMessageId: string): Promise<LedgerEntry>
+    /** Răspunsul la „Bon de ales”: bonul ales devine justificativul plății. */
+    linkDocument(ledgerEntryId: string, documentEntryId: string): Promise<LedgerEntry>
     /** Documentul care justifică un rând RJIP. */
     sourceFile(source: RjipDocumentRef): Promise<Blob>
     getRjip(pfaId: string, range: RangeQuery, regenerate?: boolean): Promise<RjipView>

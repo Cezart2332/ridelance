@@ -1145,6 +1145,10 @@ export interface ExpenseDocumentUploadResult {
     /** CUI-ul cumpărătorului de pe bon (R31–R33). */
     beneficiaryCui: string | null
     lines: ExpenseLine[] | null
+    /** Ce n-a trecut validările după citire (CUI, total, dată). */
+    issues?: string[] | null
+    /** Ce scrie pe bon despre plată. */
+    paymentOnReceipt?: 'CARD' | 'NUMERAR' | null
   }
   /** Tranzacția propusă pentru potrivire; utilizatorul confirmă. */
   proposedMatch: LedgerEntry | null
@@ -1416,6 +1420,19 @@ export type RegisterExceptionKind =
   | 'TRANSFER_TO_CONFIRM'
   | 'UNRECONCILED_PAYOUT'
   | 'INVOICE_TO_CHOOSE'
+  | 'DOCUMENT_TO_CHOOSE'
+
+/** Un bon încărcat care poate fi justificativul plății. */
+export interface DocumentOption {
+  /** Înregistrarea bonului (plata „numerar” sau „card neconectat”). */
+  ledgerEntryId: string
+  date: IsoDate
+  merchant: string | null
+  label: string
+  amount: number
+  /** De ce se potrivește. */
+  why: string
+}
 
 /** O factură e-Factura care poate fi cea plătită. */
 export interface InvoiceOption {
@@ -1446,6 +1463,8 @@ export interface RegisterExceptionItem {
   reason?: string
   /** La `INVOICE_TO_CHOOSE`: facturile dintre care se alege. */
   invoices?: InvoiceOption[] | null
+  /** La `DOCUMENT_TO_CHOOSE`: bonurile dintre care se alege. */
+  documents?: DocumentOption[] | null
 }
 
 export interface RegisterExceptionGroup {
@@ -1537,7 +1556,7 @@ export interface AccountingPeriod {
 export const RECONCILIATION_CONTROLS = [
   'OPEN_BANKING', 'E_FACTURA', 'CASH_REGISTER', 'BOLT_DOCUMENTS', 'UBER_DOCUMENTS',
   'UNRECONCILED_PAYOUTS', 'OPEN_TRANSACTIONS', 'PLATFORM_CASH_VS_Z', 'BANK_BALANCE',
-  'FIXED_ASSETS_CLASSIFIED', 'DEPRECIATION',
+  'FIXED_ASSETS_CLASSIFIED', 'DEPRECIATION', 'CONSISTENCY',
 ] as const
 
 /** Controalele pe care Adminul le poate explica (registre §7). */

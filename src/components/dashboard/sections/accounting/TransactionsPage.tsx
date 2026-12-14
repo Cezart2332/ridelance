@@ -246,7 +246,10 @@ function TransactionRow({ row, onAttach, busy }: { row: ClientTransaction; onAtt
 function ReceiptDialog({ upload, ledgerEntryId, onClose, onSaved }: { upload: ExpenseDocumentUploadResult; ledgerEntryId: string | null; onClose: () => void; onSaved: () => void }) {
   const { extracted, proposedMatch } = upload
   const [lines, setLines] = useState(extracted.lines ?? [])
-  const [payment, setPayment] = useState<ExpensePaymentChoice | ''>(ledgerEntryId ? 'BANK' : '')
+  // Ce scrie pe bon („CARD” / „NUMERAR”) e răspunsul preselectat; utilizatorul îl poate schimba.
+  const fromReceipt: ExpensePaymentChoice | '' =
+    extracted.paymentOnReceipt === 'NUMERAR' ? 'CASH' : extracted.paymentOnReceipt === 'CARD' ? (proposedMatch ? 'BANK' : 'MANUAL') : ''
+  const [payment, setPayment] = useState<ExpensePaymentChoice | ''>(ledgerEntryId ? 'BANK' : fromReceipt)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const bankEntryId = ledgerEntryId ?? proposedMatch?.id ?? null
@@ -290,6 +293,7 @@ function ReceiptDialog({ upload, ledgerEntryId, onClose, onSaved }: { upload: Ex
         {extracted.total !== null ? <Money value={-extracted.total} className="p-figure p-figure--sm" /> : <span className="p-warn">Total necitit</span>}
       </div>
       {!extracted.beneficiaryCui && <Note>Cere CUI-ul PFA pe bon.</Note>}
+      {(extracted.issues?.length ?? 0) > 0 && <Note tone="warn">{extracted.issues!.join(' ')}</Note>}
       {lines.length > 1 && (
         <div className="p-field">
           <span className="p-field__label">Ce e personal</span>

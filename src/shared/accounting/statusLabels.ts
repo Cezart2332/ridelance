@@ -222,6 +222,7 @@ export const RECONCILIATION_CONTROL_LABEL: Readonly<Record<ReconciliationControl
   BANK_BALANCE: 'Sold bancar vs RJIP bancă',
   FIXED_ASSETS_CLASSIFIED: 'Achiziții de clasificat (mijloace fixe)',
   DEPRECIATION: 'Amortizarea lunii',
+  CONSISTENCY: 'Fiecare tranzacție și document o singură dată',
 }
 
 export const ASSET_STATUS: Readonly<Record<AssetStatus, StatusDescriptor>> = {
@@ -302,4 +303,5 @@ export const REGISTER_EXCEPTION_LABEL: Readonly<Record<RegisterExceptionKind, st
   TRANSFER_TO_CONFIRM: 'transfer de confirmat',
   UNRECONCILED_PAYOUT: 'payout nereconciliat',
   INVOICE_TO_CHOOSE: 'factură de ales',
+  DOCUMENT_TO_CHOOSE: 'bon de ales',
 }
