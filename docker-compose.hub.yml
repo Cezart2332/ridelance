@@ -43,7 +43,7 @@ services:
     restart: unless-stopped
 
   backend:
-    image: cezarique/ridelance-backend:${BACKEND_TAG:-sha-14b1b57de695}
+    image: cezarique/ridelance-backend:${BACKEND_TAG:-sha-b843d75ef0dc}
     depends_on:
       postgres:
         condition: service_healthy
@@ -190,7 +190,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: cezarique/ridelance-frontend:${FRONTEND_TAG:-sha-395cf5ca890e}
+    image: cezarique/ridelance-frontend:${FRONTEND_TAG:-sha-408d470eaf79}
     depends_on:
       - backend
     environment:
