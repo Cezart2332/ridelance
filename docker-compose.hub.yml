@@ -190,7 +190,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: cezarique/ridelance-frontend:${FRONTEND_TAG:-sha-fadc53b2a06b}
+    image: cezarique/ridelance-frontend:${FRONTEND_TAG:-sha-3a01f515bad5}
     depends_on:
       - backend
     environment:
