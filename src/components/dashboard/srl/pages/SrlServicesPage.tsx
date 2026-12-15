@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { InsuranceTab } from '../../sections/InsuranceTab'
 import { ServiciiTab } from '../../sections/ServiciiTab'
 import { Tabs } from '../../pfa-ui'
-import { IS_NATIVE_APP } from '../../../../native/platform'
 
 /**
  * Serviciile disponibile unui SRL (spec §3.2). Două pagini nu justifică o categorie în meniu,
@@ -18,15 +17,6 @@ type TabId = (typeof TABS)[number]['value']
 
 export function SrlServicesPage() {
   const [active, setActive] = useState<TabId>('individuale')
-
-  // Aplicația mobilă nu vinde servicii: rămân doar asigurările, care se încheie la partener.
-  if (IS_NATIVE_APP) {
-    return (
-      <div style={{ width: '100%', maxWidth: 1280, margin: '0 auto' }}>
-        <InsuranceTab />
-      </div>
-    )
-  }
 
   return (
     <div className="p-stack" style={{ gap: 20, width: '100%', maxWidth: 1280, margin: '0 auto' }}>

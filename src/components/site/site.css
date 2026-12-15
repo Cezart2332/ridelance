@@ -1341,45 +1341,6 @@ html:has(.s-vdp-page), html:has(.s-vdp-page) body, html:has(.s-vdp-page) #root {
 .s-cities__sources a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .s-cities__sources a:hover { color: var(--ink-2); }
 
-/* ── Plata (Stripe) ──────────────────────────────────────────────────────── */
-.s-checkout-missing { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--surface-2); }
-.s-checkout-missing__card { width: 100%; max-width: 420px; padding: 32px; text-align: center; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06); }
-.s-checkout-missing__card h1 { margin: 0 0 16px; font-family: var(--display); font-size: 1.5rem; font-weight: 800; color: var(--ink); }
-.s-checkout-missing__card p { margin: 0 0 32px; color: var(--ink-2); font-size: 0.95rem; line-height: 1.6; }
-.s-checkout { min-height: 100vh; display: flex; flex-direction: column; background: var(--surface-2); }
-.s-checkout__bar { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.s-checkout__bar img { height: 32px; width: auto; cursor: pointer; }
-.s-checkout__back { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: none; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--ink); cursor: pointer; transition: color 160ms; }
-.s-checkout__back:hover { color: var(--brand-strong); }
-.s-checkout__back svg { width: 18px; height: 18px; }
-.s-checkout__main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-.s-checkout__summary { display: flex; flex-direction: column; justify-content: space-between; padding: 32px; background: #0c0c1e; color: #fff; border-right: 1px solid rgba(255, 255, 255, 0.06); overflow-y: auto; }
-.s-checkout__eyebrow { display: block; margin-bottom: 16px; color: var(--brand); font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; }
-.s-checkout__title { margin: 0 0 8px; font-family: var(--display); font-weight: 800; font-size: 1.8rem; line-height: 1.15; }
-.s-checkout__price { margin: 0 0 8px; font-family: var(--display); font-size: 2rem; font-weight: 800; color: var(--brand); }
-.s-checkout__price--last { margin-bottom: 24px; }
-.s-checkout__renewal { margin: 0 0 24px; color: rgba(255, 255, 255, 0.55); font-size: 0.85rem; }
-.s-checkout__desc { margin: 0 0 32px; color: rgba(255, 255, 255, 0.7); line-height: 1.7; font-size: 1rem; }
-.s-checkout__assure { display: grid; gap: 16px; margin: 32px 0 0; padding: 32px 0 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, 0.1); }
-.s-checkout__assure li { display: flex; align-items: center; gap: 16px; font-size: 0.9rem; color: rgba(255, 255, 255, 0.85); }
-.s-checkout__assure svg { flex: none; width: 20px; height: 20px; color: var(--brand); }
-.s-checkout__secure { margin-top: 48px; display: flex; align-items: center; gap: 12px; }
-.s-checkout__secure > span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(92, 203, 245, 0.1); color: var(--brand); }
-.s-checkout__secure > span svg { width: 18px; height: 18px; }
-.s-checkout__secure strong { display: block; font-size: 0.85rem; }
-.s-checkout__secure small { color: rgba(255, 255, 255, 0.5); font-size: 0.75rem; }
-.s-checkout__form { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 32px; overflow-y: auto; background: var(--surface-2); }
-.s-checkout__form > div { width: 100%; max-width: 540px; }
-@media (min-width: 600px) { .s-checkout__summary, .s-checkout__form { padding: 48px; } }
-@media (min-width: 900px) {
-  .s-checkout__bar { padding: 20px 48px; }
-  .s-checkout__main { flex-direction: row; height: calc(100vh - 83px); }
-  .s-checkout__summary { width: 45%; padding: 64px; }
-  .s-checkout__form { padding: 64px; }
-  .s-checkout__title { font-size: 2.5rem; }
-  .s-checkout__secure { margin-top: 32px; }
-}
-
 /* ── Semnare din email (document, acord sediu) și întoarcerea de la bancă ── */
 .s-sign { min-height: 100vh; padding: 24px 16px; background: var(--surface-2); }
 .s-sign--center { display: flex; align-items: center; justify-content: center; }

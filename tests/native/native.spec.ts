@@ -31,6 +31,36 @@ async function mockApi(page: Page, opts: { active: boolean }) {
   return seen
 }
 
+/** Pașii înrolării, cu primul în lucru: exact cum îi întoarce `GET /onboarding/state`. */
+const onboardingSteps = [
+  { order: 0, key: 'eligibility', label: 'Eligibilitate', status: 'InProgress', state: 'in_progress', ownedBy: 'user', userPartDone: false, blockReason: null, path: '/onboarding/eligibility' },
+  { order: 1, key: 'pfa', label: 'PFA', status: 'Locked', state: 'locked', ownedBy: 'admin', userPartDone: false, blockReason: 'Finalizează întâi eligibilitatea.', path: '/onboarding/pfa' },
+  { order: 2, key: 'fiscal', label: 'Fiscal, bancă & semnături', status: 'Locked', state: 'locked', ownedBy: 'admin', userPartDone: false, blockReason: 'Finalizează întâi pasul PFA.', path: '/onboarding/step2' },
+  { order: 3, key: 'arr_fleet', label: 'ARR & Cont Flotă', status: 'Locked', state: 'locked', ownedBy: 'admin', userPartDone: false, blockReason: 'Finalizează întâi pasul fiscal.', path: '/onboarding/arr-fleet' },
+]
+
+async function mockOnboarding(page: Page) {
+  await page.route(`${API}/onboarding/state`, (route) =>
+    route.fulfill({
+      json: {
+        pfaRegistrationId: 'p1', pfaStatus: 'Pending', registrationType: 'AmPfa', pfaReviewNote: null, hasPaidInfiintare: false,
+        sections: [], allSectionsValidated: false, steps: onboardingSteps, currentStep: 'eligibility', canPay: false,
+        paymentStatus: 'NOT_REQUIRED', companyFormationStatus: null, companyFormationStage: null, testSkipEnabled: false,
+        contactEmail: 'sofer@example.test', contactPhone: '0712345678', primaryCounty: null, onboardingAdvanceBani: 39900,
+        onboardingAdvanceIsRefundable: false, requiresManualIdentityReview: false, isDevSession: false, devToolsEnabled: false,
+      },
+    }),
+  )
+  await page.route(`${API}/onboarding/eligibility`, (route) => route.fulfill({ json: null }))
+}
+
+/** Bara de stare a telefonului, ca în aplicație: Capacitor dă înălțimea ei paginii ca variabilă CSS. */
+async function withStatusBar(page: Page, height = 32) {
+  await page.addInitScript((px) => {
+    document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--safe-area-inset-top', `${px}px`))
+  }, height)
+}
+
 async function login(page: Page) {
   await page.goto('/app')
   await expect(page.getByRole('button', { name: /Intră/ })).toBeVisible()
@@ -39,54 +69,123 @@ async function login(page: Page) {
   await page.getByRole('button', { name: /Intră/ }).click()
 }
 
-test('fără sesiune: doar autentificare, fără cont nou', async ({ page }) => {
-  await mockApi(page, { active: true })
-  await page.goto('/app')
-  await expect(page.getByText('Intră în contul tău RIDElance.')).toBeVisible()
-  await expect(page.getByText('Creează cont')).toHaveCount(0)
-  await expect(page.getByText('Înapoi la site')).toHaveCount(0)
-  await page.goto('/onboarding')
-  await expect(page).toHaveURL(/\/autentificare|\/login|\/app/)
-  await page.screenshot({ path: 'test-results/native-login.png' })
-})
-
-test('cont în înrolare: ecranul explicativ, fără onboarding', async ({ page }) => {
+test('fără sesiune: login cu „Creează cont”, iar contul nou se face în aplicație', async ({ page }) => {
   const seen = await mockApi(page, { active: false })
-  await login(page)
-  await expect(page.getByText('Contul tău e încă în înrolare')).toBeVisible()
+  await mockOnboarding(page)
+  let registered: unknown = null
+  await page.route(`${API}/users/register`, (route) => {
+    registered = route.request().postDataJSON()
+    return route.fulfill({ json: 'u1' })
+  })
+  await page.goto('/app')
+  await expect(page.getByText('Nu ai încă un cont?')).toBeVisible()
+  await expect(page.getByText('Înapoi la site')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/native-login.png' })
+
+  await page.getByRole('link', { name: 'Creează cont' }).click()
+  await expect(page).toHaveURL(/\/inregistrare$/)
+  await expect(page.getByRole('button', { name: 'Creează contul' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+  await expect(page.locator('.n-auth__form.is-ready')).toBeVisible()
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: 'test-results/native-register.png', fullPage: true })
+
+  await page.getByPlaceholder('Email').fill('sofer.nou@example.test')
+  await page.getByPlaceholder('Telefon').fill('0712345678')
+  await page.getByPlaceholder('Parola', { exact: true }).fill('ParolaBuna!2026')
+  await page.getByPlaceholder('Repetă parola', { exact: true }).fill('ParolaBuna!2026')
+  await page.locator('.p-terms input[type="checkbox"]').check()
+  await page.getByRole('button', { name: 'Creează contul' }).click()
+
+  // Contul nou se loghează pe loc, cu sesiunea aplicației, și cere confirmarea adresei.
+  await expect(page).toHaveURL(/\/confirmare-email/)
+  expect(registered).toMatchObject({ email: 'sofer.nou@example.test', role: 'Client' })
   expect(seen.loginNativeHeader).toBe(true)
-  await page.screenshot({ path: 'test-results/native-unavailable.png' })
+  await expect(page.locator('.a-code input')).toHaveCount(6)
+  const boxes = await page.locator('.a-code .a-control').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width))
+  for (const width of boxes) expect(width).toBeLessThanOrEqual(56)
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: 'test-results/native-verify-email.png' })
 })
 
-test('PFA activ: dashboard fără plăți, sesiunea rămâne după redeschidere', async ({ page }) => {
+test('termenii se deschid pe site, fără să scoată omul din formular', async ({ page }) => {
+  await mockApi(page, { active: false })
+  await page.goto('/inregistrare')
+  await expect(page.getByRole('button', { name: 'Creează contul' })).toBeVisible()
+  const external: string[] = []
+  // Navigarea spre site o preia Capacitor (browserul telefonului); aici o oprim și o notăm.
+  await page.route('https://ridelance.ro/**', (route) => {
+    external.push(route.request().url())
+    return route.abort()
+  })
+  await page.getByRole('link', { name: 'Termenii' }).click()
+  await expect.poll(() => external).toEqual(['https://ridelance.ro/termeni-si-conditii'])
+})
+
+test('cont în înrolare: după login ajunge în onboarding, cu bara de sus sub bara de stare', async ({ page }) => {
+  await withStatusBar(page)
+  const seen = await mockApi(page, { active: false })
+  await mockOnboarding(page)
+  await login(page)
+  await expect(page).toHaveURL(/\/onboarding\/eligibility/)
+  await expect(page.getByRole('heading', { name: 'Ai împlinit 21 de ani?' })).toBeVisible({ timeout: 15_000 })
+  expect(seen.loginNativeHeader).toBe(true)
+  // Bara pașilor începe sub bara de stare, nu sub ea.
+  const top = await page.locator('.o-mbar__btn').evaluate((element) => element.getBoundingClientRect().top)
+  expect(top).toBeGreaterThanOrEqual(32)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: 'test-results/native-onboarding.png' })
+})
+
+test('PFA activ: abonament, servicii și plăți în aplicație, sesiunea rămâne după redeschidere', async ({ page }) => {
   const seen = await mockApi(page, { active: true })
   await login(page)
   await expect(page).toHaveURL(/\/app\/dashboard/)
 
   await page.goto('/app/dashboard/servicii/abonamente')
-  await expect(page).toHaveURL(/\/app\/dashboard$/)
+  await expect(page).toHaveURL(/\/app\/dashboard\/servicii\/abonamente$/)
 
-  // Meniul complet, deschis din antet pe Profil (Acasă are nevoie de date reale de venituri).
   await page.goto('/app/dashboard/profil')
-  await expect(page.getByText('Istoric plăți', { exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Meniu', exact: true }).click()
-  const drawer = page.locator('body')
-  await expect(page.getByText('Servicii', { exact: true }).last()).toBeVisible()
-  // Grupurile se deschid ca să se vadă toate paginile, inclusiv cele din Servicii.
-  for (const group of ['Servicii', 'Contabilitate']) {
-    const button = drawer.getByRole('button', { name: group }).first()
-    if (await button.count()) await button.click()
-  }
-  await expect(drawer.getByText('Asigurări', { exact: true })).toBeVisible()
-  await expect(drawer.getByText('Abonamente', { exact: true })).toHaveCount(0)
-  await expect(drawer.getByText('Servicii individuale', { exact: true })).toHaveCount(0)
-  await page.screenshot({ path: 'test-results/native-menu.png' })
+  await expect(page.getByRole('tab', { name: 'Plăți' })).toBeVisible()
+  // Meniul are din nou serviciile plătite și abonamentul.
+  await page.locator('.p-tabbar').getByRole('link', { name: 'Meniu' }).click()
+  await expect(page).toHaveURL(/\/app\/dashboard\/meniu$/)
+  await expect(page.locator('main').getByRole('link', { name: 'Servicii individuale' })).toBeVisible()
+  await expect(page.locator('main').getByRole('link', { name: 'Abonament' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/native-menu.png', fullPage: true })
 
   // „Redeschiderea” aplicației: sesiunea revine din tokenul păstrat, trimis prin antet.
   await page.reload()
   await expect(page).toHaveURL(/\/app\/dashboard/)
   // Fiecare deschidere trimite tokenul rotit la cea de dinainte (r1 → r2).
   expect(seen.refreshHeaderToken).toBe('r2')
+})
+
+test('plata: ecranul Stripe are stilurile lui și spațiu pentru bara de stare', async ({ page }) => {
+  await withStatusBar(page)
+  await mockApi(page, { active: true })
+  await login(page)
+  await expect(page).toHaveURL(/\/app\/dashboard/)
+  await page.evaluate(() => {
+    sessionStorage.setItem('stripe_client_secret', 'cs_test_secret')
+    sessionStorage.setItem('stripe_cancel_url', '/inregistrare/abonament')
+    sessionStorage.setItem('stripe_checkout_kind', 'subscription')
+    sessionStorage.setItem('stripe_checkout_title', 'PFA Full')
+    sessionStorage.setItem('stripe_checkout_price', '399 lei / lună')
+  })
+  // Stripe nu e disponibil în test: contează cadrul paginii, nu formularul.
+  await page.route('https://js.stripe.com/**', (route) => route.abort())
+  await page.goto('/checkout')
+  const bar = page.locator('.s-checkout__bar')
+  await expect(bar).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Înapoi' })).toBeVisible()
+  const styles = await page.locator('.s-checkout__summary').evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(styles).toBe('rgb(12, 12, 30)')
+  const paddingTop = await bar.evaluate((element) => parseFloat(getComputedStyle(element).paddingTop))
+  expect(paddingTop).toBeGreaterThanOrEqual(52)
+  await expect(page.getByTestId('native-curtain')).toHaveCount(0, { timeout: 10_000 })
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: 'test-results/native-checkout.png' })
 })
 
 test('meniul de pe telefon e o pagină cu iconițe, iar „Înapoi” se întoarce la el', async ({ page }) => {
@@ -101,14 +200,15 @@ test('meniul de pe telefon e o pagină cu iconițe, iar „Înapoi” se întoar
 
   await tabs.getByRole('link', { name: 'Meniu' }).click()
   await expect(page).toHaveURL(/\/app\/dashboard\/meniu$/)
-  await expect(page.getByRole('region', { name: 'Contabilitate' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Cheltuieli' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Profil Datele/ })).toBeVisible()
+  const menu = page.locator('main')
+  await expect(menu.getByText('Contabilitate', { exact: true })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Cheltuieli' })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Profil', exact: true })).toBeVisible()
   // Fără sertarul de site: meniul e în pagină.
   await expect(page.locator('.p-sheet:visible')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/native-mobile-menu.png', fullPage: true })
 
-  await page.getByRole('button', { name: /^Profil Datele/ }).click()
+  await menu.getByRole('link', { name: 'Profil', exact: true }).click()
   await expect(page).toHaveURL(/\/app\/dashboard\/profil$/)
   await expect(tabs.getByRole('link', { name: 'Meniu' })).toHaveAttribute('aria-current', 'page')
   await page.screenshot({ path: 'test-results/native-mobile-subpage.png' })
@@ -118,9 +218,10 @@ test('meniul de pe telefon e o pagină cu iconițe, iar „Înapoi” se întoar
 })
 
 test('pornirea: cortina se strânge în antetul login-ului, iar după login acoperă ecranul și urcă de pe el', async ({ page }) => {
-  // Contul în înrolare ajunge pe ecranul explicativ: același drum al cortinei ca spre dashboard,
-  // fără widgeturile dashboardului, care cad pe datele goale ale mock-ului.
+  // Contul în înrolare ajunge în onboarding: același drum al cortinei ca spre dashboard, fără
+  // widgeturile dashboardului, care cad pe datele goale ale mock-ului.
   await mockApi(page, { active: false })
+  await mockOnboarding(page)
   await page.goto('/app')
   const curtain = page.getByTestId('native-curtain')
 
@@ -135,7 +236,7 @@ test('pornirea: cortina se strânge în antetul login-ului, iar după login acop
   await page.locator('input[type="password"]').first().fill('parola123')
   await page.getByRole('button', { name: /Intră/ }).click()
   await expect(curtain).toHaveCount(1)
-  await expect(page.getByText('Contul tău e încă în înrolare')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: 'Ai împlinit 21 de ani?' })).toBeVisible({ timeout: 15_000 })
   await expect(curtain).toHaveCount(0, { timeout: 10_000 })
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.surface)).toBe('light')
 })

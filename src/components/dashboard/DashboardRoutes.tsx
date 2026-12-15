@@ -25,7 +25,6 @@ import { RideInvoicesPage } from './invoices/RideInvoicesPage'
 import { useSectionNavigate } from './useSectionNavigate'
 import { PFA_PATHS } from '../../config/pfaNavigation'
 import { ErrorPage } from '../common/ErrorPage'
-import { IS_NATIVE_APP } from '../../native/platform'
 
 type DashboardRoutesProps = {
   pfaRegistrationId: string | null
@@ -93,15 +92,8 @@ export function DashboardRoutes({ pfaRegistrationId }: DashboardRoutesProps) {
       <Route path={rel(PFA_PATHS.services)} element={<Navigate to={PFA_PATHS.svcCars} replace />} />
       <Route path={rel(PFA_PATHS.svcCars)} element={<CarsPage />} />
       <Route path={`${rel(PFA_PATHS.svcCars)}/:slug`} element={<CarDetailPage />} />
-      {/* În aplicația mobilă nu se plătește nimic: paginile de abonament și servicii duc acasă. */}
-      <Route
-        path={rel(PFA_PATHS.svcSubscriptions)}
-        element={IS_NATIVE_APP ? <Navigate to={PFA_PATHS.home} replace /> : <SubscriptionPage />}
-      />
-      <Route
-        path={rel(PFA_PATHS.svcIndividual)}
-        element={IS_NATIVE_APP ? <Navigate to={PFA_PATHS.home} replace /> : <IndividualServicesPage />}
-      />
+      <Route path={rel(PFA_PATHS.svcSubscriptions)} element={<SubscriptionPage />} />
+      <Route path={rel(PFA_PATHS.svcIndividual)} element={<IndividualServicesPage />} />
       <Route path={rel(PFA_PATHS.svcInsurance)} element={<InsurancePage />} />
 
       {/* ── Suport, Profil ── */}

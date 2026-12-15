@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { bankService, type BankConnectionDto, type BankInstitutionDto } from '../../services/bank.service'
+import { IS_NATIVE_APP } from '../../native/platform'
 
 /** Cât de des reîntrebăm serverul cât timp așteptăm confirmarea de la bancă. */
 const POLL_INTERVAL_MS = 4000
@@ -115,7 +116,9 @@ export function useBankConnect({
       //
       // Fără `noopener`: cu el, `window.open` întoarce prin specificație `null`, deci n-am mai
       // putea seta adresa filei. Legătura spre noi se rupe imediat după, prin `opener = null`.
-      const tab = window.open('', '_blank')
+      // În aplicația mobilă nu există file: autorizarea se deschide în browserul telefonului (vezi
+      // mai jos), iar la întoarcere reîntrebarea periodică găsește conexiunea gata.
+      const tab = IS_NATIVE_APP ? null : window.open('', '_blank')
 
       try {
         const { link } = await bankService.initiateConnection({
@@ -127,7 +130,11 @@ export function useBankConnect({
           tcAccepted: true,
         })
 
-        if (tab && !tab.closed) {
+        if (IS_NATIVE_APP) {
+          // O adresă din afara aplicației: Capacitor o dă browserului și aplicația rămâne pe ecran.
+          window.location.href = link
+          setPendingLink(null)
+        } else if (tab && !tab.closed) {
           tab.opener = null
           tab.location.href = link
           setPendingLink(null)

@@ -15,6 +15,10 @@ function nativeBuildEnv(mode: string) {
   if (!env.VITE_API_BASE_URL) {
     throw new Error('Build-ul nativ cere VITE_API_BASE_URL (adresa publică a API-ului), de ex. în .env.native.local.')
   }
+  // Aplicația încasează abonamente și servicii: fără cheia publică, formularul Stripe nu pornește.
+  if (!env.VITE_PUBLIC_STRIPE) {
+    throw new Error('Build-ul nativ cere VITE_PUBLIC_STRIPE (cheia publică Stripe, pk_…), în .env.native.')
+  }
   return { isNative: true }
 }
 

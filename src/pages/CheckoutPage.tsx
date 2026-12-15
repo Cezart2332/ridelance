@@ -7,6 +7,8 @@ import { motion } from 'motion/react'
 import logo from '../assets/logo.svg'
 import type { CheckoutKind } from '../services/stripe.service'
 import { Button } from '../components/dashboard/pfa-ui'
+import { IS_NATIVE_APP } from '../native/platform'
+import './checkout.css'
 
 // Initialize Stripe outside component render
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
@@ -74,7 +76,7 @@ export default function CheckoutPage() {
 
   if (!clientSecret) {
     return (
-      <div className="s-checkout-missing">
+      <div className="p-root s-checkout-missing" data-theme="light">
         <div className="s-checkout-missing__card">
           <h1>Sesiune lipsă</h1>
           <p>Nu s-a detectat nicio sesiune de plată activă. Te rugăm să reiei procesul de plată din aplicație.</p>
@@ -87,11 +89,11 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="s-checkout">
+    <div className="p-root s-checkout" data-theme="light">
       <header className="s-checkout__bar">
         <button type="button" className="s-checkout__back" onClick={handleCancel}>
           <LuArrowLeft aria-hidden />
-          Înapoi la site
+          {IS_NATIVE_APP ? 'Înapoi' : 'Înapoi la site'}
         </button>
         <img src={logo} alt="Ridelance" onClick={() => (window.location.href = '/app')} />
       </header>

@@ -115,16 +115,14 @@ function DashboardPageContent() {
           sub?.onboardingSectionsValidated === true &&
           (justSubscribed || canAccessDashboard(sub))
         if (!allowed) {
-          // În aplicație nu există onboarding sau plată spre care să trimitem.
-          navigate(IS_NATIVE_APP ? '/app' : resolveClientPath(sub), { replace: true })
+          navigate(resolveClientPath(sub), { replace: true })
           return
         }
         setPlanAccess(planAccessOf(sub))
         setPaymentRetry(sub?.paymentRetry ?? null)
         // Întoarcerea din plata opțiunii: webhookul poate întârzia, deci nu întrebăm din nou.
-        // În aplicația mobilă nu se plătește nimic, deci nici nu blocăm acolo.
         const justPaidOpenBanking = new URLSearchParams(window.location.search).get('open_banking') === '1'
-        setOpenBankingDecision(sub?.openBankingDecisionDue && !justPaidOpenBanking && !IS_NATIVE_APP ? sub : null)
+        setOpenBankingDecision(sub?.openBankingDecisionDue && !justPaidOpenBanking ? sub : null)
         setPfaStatus(summary.pfaStatus)
         setPfaRegistrationId(summary.pfaRegistrationId ?? null)
       } catch {

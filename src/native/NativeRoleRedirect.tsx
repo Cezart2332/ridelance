@@ -6,12 +6,12 @@ import { SRL_ROOT } from '../config/srlNavigation'
 import { ROUTES } from '../constants/routes'
 import { stripeService, type SubscriptionResponse } from '../services/stripe.service'
 import { useAppSelector } from '../store/hooks'
-import { canAccessDashboard, isSuspendedSubscription } from '../utils/clientOnboarding'
+import { resolveClientPath } from '../utils/clientOnboarding'
 import { nativeUnavailablePath } from './platform'
 
 /**
- * `RoleRedirect`, pentru aplicație: aceeași alegere după rol, dar fără drum spre onboarding sau
- * spre plata abonamentului. Un cont care n-are încă dashboard primește ecranul explicativ.
+ * `RoleRedirect`, pentru aplicație: clientul ajunge, ca pe site, în înrolare, la abonament sau în
+ * dashboard. Conturile de admin și contabil n-au zonă în aplicație și primesc ecranul explicativ.
  */
 export function NativeRoleRedirect() {
   const role = useAppSelector((s) => s.auth.role)
@@ -37,9 +37,6 @@ export function NativeRoleRedirect() {
     )
   }
 
-  if (canAccessDashboard(sub)) return <Navigate to="/app/dashboard" replace />
-  if (isSuspendedSubscription(sub) || sub?.onboardingSectionsValidated) {
-    return <Navigate to={nativeUnavailablePath('abonament')} replace />
-  }
-  return <Navigate to={nativeUnavailablePath('onboarding')} replace />
+  // Ca pe site: înrolarea, alegerea abonamentului sau dashboardul, după starea contului.
+  return <Navigate to={resolveClientPath(sub)} replace />
 }

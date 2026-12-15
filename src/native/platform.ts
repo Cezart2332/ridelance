@@ -1,13 +1,12 @@
 /**
  * Aplicația mobilă (Capacitor) e același cod ca site-ul, construit cu `vite build --mode native`.
  *
- * Constanta vine din build, nu din `Capacitor.isNativePlatform()`: așa ramurile de site (onboarding,
- * abonamente, plăți) se pot tăia la compilare, iar un site deschis dintr-un WebView oarecare nu
- * se crede aplicație.
+ * Constanta vine din build, nu din `Capacitor.isNativePlatform()`: așa ramurile doar de site se pot
+ * tăia la compilare, iar un site deschis dintr-un WebView oarecare nu se crede aplicație.
  *
- * Ce lipsește din aplicație, intenționat: onboardingul, orice plată (abonamente, servicii
- * individuale, istoricul plăților) și site-ul public. Magazinele cer ca plățile pentru conținut
- * digital să treacă prin sistemul lor; aplicația e doar dashboardul unui cont deja activ.
+ * Aplicația are tot drumul unui cont: înregistrarea, înrolarea, abonamentul și plățile (Stripe,
+ * în pagină, ca pe site) și dashboardurile PFA și SRL. Lipsesc doar site-ul public (paginile lui se
+ * deschid în browser, vezi `nativeLinks.ts`) și zonele de admin și contabil.
  */
 // `?.`: testele Playwright importă configurările de meniu direct în Node, unde `import.meta.env` nu există.
 export const IS_NATIVE_APP = import.meta.env?.VITE_NATIVE_APP === 'true'

@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 /**
- * Aplicația mobilă RIDElance: dashboardurile PFA și SRL, fără onboarding și fără plăți.
+ * Aplicația mobilă RIDElance: cont nou, înrolare, abonament și plăți, dashboardurile PFA și SRL.
  *
  * Conținutul e build-ul `npm run build:native` (vezi `src/native/platform.ts`). `appId` e
  * identitatea aplicației în Google Play și App Store și nu se mai poate schimba după prima publicare.

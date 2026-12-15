@@ -22,7 +22,7 @@
 .o-num { font-variant-numeric: tabular-nums; }
 
 /* ── Cadrul: bara de sus, rail-urile, coloana ── */
-.o-topfix { position: fixed; top: 0; left: 0; right: 0; z-index: 3; }
+.o-topfix { position: fixed; top: 0; left: 0; right: 0; z-index: 3; padding-top: var(--sat, 0px); background: var(--surface); }
 .o-topbar {
   height: 56px;
   display: flex;
@@ -37,12 +37,12 @@
 .o-topbar__where { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .o-topbar__count { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .o-topbar__label { min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.o-topspacer { height: 56px; }
+.o-topspacer { height: calc(56px + var(--sat, 0px)); }
 
 .o-layout { display: flex; align-items: flex-start; }
 .o-rail {
   position: fixed;
-  top: 56px;
+  top: calc(56px + var(--sat, 0px));
   bottom: 0;
   left: 0;
   width: 280px;
@@ -65,7 +65,7 @@
 
 .o-aside {
   position: fixed;
-  top: 56px;
+  top: calc(56px + var(--sat, 0px));
   bottom: 0;
   right: 0;
   width: 280px;
@@ -79,7 +79,7 @@
   .o-aside, .o-asidespacer { width: 320px; }
 }
 
-.o-mobilecontact { padding: 0 16px 32px; text-align: center; }
+.o-mobilecontact { padding: 0 16px calc(32px + var(--sab, 0px)); text-align: center; }
 .o-mobilecontact a { font-family: var(--display); font-size: 0.85rem; font-weight: 600; color: var(--ink-2); text-decoration: none; }
 .o-mobilecontact a:hover { text-decoration: underline; }
 
@@ -234,7 +234,8 @@
 .o-railprog__pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ── Bara de pe telefon ── */
-.o-mbar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* `--sat`: în aplicația mobilă pagina urcă sub bara de stare a telefonului. Pe site e 0. */
+.o-mbar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; padding-top: var(--sat, 0px); background: var(--surface); border-bottom: 1px solid var(--line); }
 .o-mbar__btn { width: 100%; display: flex; align-items: center; gap: 11px; padding: 0 16px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .o-mbar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .o-mbar__label { font-family: var(--display); font-weight: 700; font-size: 0.88rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

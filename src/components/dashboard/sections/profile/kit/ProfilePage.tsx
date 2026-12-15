@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LuArrowRight, LuDownload, LuExternalLink } from 'react-icons/lu'
 
 import { PFA_PATHS } from '../../../../../config/pfaNavigation'
-import { IS_NATIVE_APP } from '../../../../../native/platform'
 import { clientMailboxService } from '../../../../../services/clientMailbox.service'
 import { documentService } from '../../../../../services/document.service'
 import { userService, type DashboardSummary, type UserProfile } from '../../../../../services/user.service'
@@ -41,7 +40,7 @@ export function ProfilePage() {
     { value: 'account', label: 'Cont' },
     { value: 'security', label: 'Securitate' },
     { value: 'notifications', label: 'Notificări' },
-    ...(IS_NATIVE_APP ? [] : [{ value: 'payments' as const, label: 'Plăți' }]),
+    { value: 'payments', label: 'Plăți' },
     { value: 'privacy', label: 'Confidențialitate' },
   ]
 
@@ -136,12 +135,10 @@ function AccountTab({ profile, summary }: { profile: UserProfile | null; summary
             </div>
           </Card>
         )}
-        {!IS_NATIVE_APP && (
-          <Link to={PFA_PATHS.svcSubscriptions} className="p-linkcard">
-            <span className="p-strong">Abonament</span>
-            <LuArrowRight aria-hidden />
-          </Link>
-        )}
+        <Link to={PFA_PATHS.svcSubscriptions} className="p-linkcard">
+          <span className="p-strong">Abonament</span>
+          <LuArrowRight aria-hidden />
+        </Link>
       </div>
     </div>
   )

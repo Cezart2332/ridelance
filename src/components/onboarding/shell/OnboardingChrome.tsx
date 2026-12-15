@@ -81,7 +81,7 @@ export function OnboardingChrome({
           <>
             <MobileStepBar steps={steps} activeKey={activeKey} onSelect={onSelectStep} />
             {/* Spacer pentru bara fixă — sticky nu funcționează (overflow-x: hidden pe #root). */}
-            <div style={{ height: MOBILE_BAR_HEIGHT + 3 }} />
+            <div style={{ height: `calc(${MOBILE_BAR_HEIGHT + 3}px + var(--sat, 0px))` }} />
             {mobileExtra}
           </>
         ) : (

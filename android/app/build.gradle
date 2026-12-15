@@ -7,6 +7,13 @@ def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
+// Sau din mediu, fără fișier: `build-release.ps1` cere parola în terminal și o dă doar build-ului.
+['storeFile': 'RIDELANCE_KEYSTORE_FILE', 'storePassword': 'RIDELANCE_KEYSTORE_PASSWORD',
+ 'keyAlias': 'RIDELANCE_KEY_ALIAS', 'keyPassword': 'RIDELANCE_KEY_PASSWORD'].each { key, variable ->
+    def value = System.getenv(variable)
+    if (value && !keystoreProperties[key]) keystoreProperties[key] = value
+}
+def canSign = keystoreProperties['storeFile'] && keystoreProperties['storePassword'] && keystoreProperties['keyAlias']
 
 android {
     namespace = "ro.ridelance.app"
@@ -16,8 +23,8 @@ android {
         applicationId "ridelance.ro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -27,17 +34,17 @@ android {
     }
     signingConfigs {
         release {
-            if (keystorePropertiesFile.exists()) {
+            if (canSign) {
                 storeFile rootProject.file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
+                keyPassword keystoreProperties['keyPassword'] ?: keystoreProperties['storePassword']
             }
         }
     }
     buildTypes {
         release {
-            if (keystorePropertiesFile.exists()) {
+            if (canSign) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false

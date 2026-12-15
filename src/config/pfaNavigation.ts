@@ -22,7 +22,6 @@ import {
   LuUserPlus,
 } from 'react-icons/lu'
 
-import { IS_NATIVE_APP } from '../native/platform'
 
 /**
  * Sursa unică de adevăr pentru navigația Dashboard-ului PFA.
@@ -179,7 +178,6 @@ export function pfaNavFor(managesOwnBooks: boolean): PfaNavSection[] {
     ...section,
     items: section.items.filter(
       (item) =>
-        !(item.paid && IS_NATIVE_APP) &&
         !(item.plan === 'own-books' && !managesOwnBooks) &&
         !(item.plan === 'accountant' && managesOwnBooks),
     ),
@@ -187,7 +185,7 @@ export function pfaNavFor(managesOwnBooks: boolean): PfaNavSection[] {
 }
 
 export function pfaNavFooterFor(): PfaNavItem[] {
-  return PFA_NAV_FOOTER.filter((item) => !(item.paid && IS_NATIVE_APP))
+  return PFA_NAV_FOOTER
 }
 
 /** Itemul activ: cel mai lung prefix potrivit. Rădăcina doar exact. */

@@ -479,7 +479,7 @@
 .a-imp__btn:disabled { cursor: default; }
 
 /* ── Înregistrare finalizată ── */
-.a-done { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #f6fcfe; color: var(--a-text); }
+.a-done { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: calc(32px + var(--sat, 0px)) 16px calc(32px + var(--sab, 0px)); background: #f6fcfe; color: var(--a-text); }
 .a-done__inner { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
 .a-done__logo { height: 50px; width: auto; cursor: pointer; }
 .a-done__card {
@@ -510,7 +510,7 @@
 .a-done__cta { width: auto; padding: 0 32px; }
 
 /* ── Alegerea abonamentului ── */
-.a-plans { min-height: 100vh; padding: 40px 16px; background: #f6fcfe; color: var(--a-text); }
+.a-plans { min-height: 100vh; padding: calc(40px + var(--sat, 0px)) 16px calc(40px + var(--sab, 0px)); background: #f6fcfe; color: var(--a-text); }
 @media (min-width: 600px) { .a-plans { padding-inline: 24px; } }
 .a-plans__inner { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 40px; }
 .a-plans__title { margin: 0; font-size: 1.6rem; font-weight: 800; text-align: center; color: var(--a-text); }

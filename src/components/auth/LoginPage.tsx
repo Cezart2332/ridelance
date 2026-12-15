@@ -80,12 +80,7 @@ export default function LoginPage() {
     <AuthLayout accountForm>
       <AuthFormHeader
         title="Bine ai revenit"
-        subtitle={
-          // Contul se creează pe site, odată cu înrolarea — aplicația e doar pentru conturile active.
-          IS_NATIVE_APP ? 'Intră în contul tău RIDElance.' : (
-            <AuthSwitchLink prompt="Nu ai încă un cont?" linkLabel="Creează cont" to={ROUTES.register} />
-          )
-        }
+        subtitle={<AuthSwitchLink prompt="Nu ai încă un cont?" linkLabel="Creează cont" to={ROUTES.register} />}
         error={serverError?.message}
       />
 

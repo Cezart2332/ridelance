@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { fleetOnboardingService } from '../../../services/fleetOnboarding.service'
 import { useAppSelector } from '../../../store/hooks'
-import { IS_NATIVE_APP, nativeUnavailablePath } from '../../../native/platform'
 import { AuthAlert, AuthButton, PageSpinner } from '../../auth/shell/authUi'
 
 export function FleetAccessGate({ children }: { children: ReactNode }) {
@@ -35,5 +34,5 @@ export function FleetAccessGate({ children }: { children: ReactNode }) {
     )
   if (allowed === null) return <PageSpinner />
   // Configurarea contului SRL nu se face din aplicația mobilă.
-  return allowed ? children : <Navigate to={IS_NATIVE_APP ? nativeUnavailablePath('srl') : '/onboarding-srl'} replace />
+  return allowed ? children : <Navigate to="/onboarding-srl" replace />
 }
