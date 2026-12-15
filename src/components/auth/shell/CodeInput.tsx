@@ -20,8 +20,25 @@ export function CodeInput({ digits, onChange, disabled, autoFocus, labelPrefix =
   const inputsRef = useRef<(HTMLInputElement | null)[]>([])
   const length = digits.length
 
+  /** Mai multe cifre deodată (lipire, completarea automată din SMS sau email): se împart de la `start`. */
+  const fill = (start: number, value: string) => {
+    const incoming = value.replace(/\D/g, '').slice(0, length - start)
+    const updated = [...digits]
+    for (let i = 0; i < incoming.length; i++) updated[start + i] = incoming[i]
+    onChange(updated)
+    inputsRef.current[Math.min(start + incoming.length, length - 1)]?.focus()
+  }
+
   const setDigit = (index: number, value: string) => {
-    const digit = value.replace(/\D/g, '').slice(-1)
+    const typed = value.replace(/\D/g, '')
+    // Telefonul pune tot codul primit prin SMS în prima căsuță („one-time-code”): păstrând doar
+    // ultima cifră, codul se pierdea și trebuia tastat de mână.
+    if (typed.length > 2) {
+      fill(index, typed)
+      return
+    }
+    // Două cifre: cea veche și cea tastată lângă ea, înainte sau după. Rămâne cea nouă.
+    const digit = typed.length === 2 ? (typed[0] === digits[index] ? typed[1] : typed[0]) : typed
     const updated = [...digits]
     updated[index] = digit
     onChange(updated)
@@ -34,15 +51,18 @@ export function CodeInput({ digits, onChange, disabled, autoFocus, labelPrefix =
     }
   }
 
-  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, length)
+  const handlePaste = (index: number) => (event: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData('text').replace(/\D/g, '')
     if (!pasted) return
 
     event.preventDefault()
-    const updated = Array<string>(length).fill('')
-    for (let i = 0; i < pasted.length; i++) updated[i] = pasted[i]
-    onChange(updated)
-    inputsRef.current[Math.min(pasted.length, length - 1)]?.focus()
+    // Codul întreg se pune de la prima căsuță, oriunde ar fi cursorul; o bucată, de la căsuța curentă.
+    if (pasted.length >= length) {
+      onChange(Array.from(pasted.slice(0, length)))
+      inputsRef.current[length - 1]?.focus()
+      return
+    }
+    fill(index, pasted)
   }
 
   return (
@@ -54,14 +74,18 @@ export function CodeInput({ digits, onChange, disabled, autoFocus, labelPrefix =
             value={digit}
             onChange={(event) => setDigit(index, event.target.value)}
             onKeyDown={handleKeyDown(index)}
-            onPaste={handlePaste}
+            onPaste={handlePaste(index)}
             autoFocus={autoFocus && index === 0}
             disabled={disabled}
             ref={(element) => {
               inputsRef.current[index] = element
             }}
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint={index === length - 1 ? 'done' : 'next'}
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
+            onFocus={(event) => event.currentTarget.select()}
             aria-label={`${labelPrefix} ${index + 1} din ${length}`}
           />
         </div>
