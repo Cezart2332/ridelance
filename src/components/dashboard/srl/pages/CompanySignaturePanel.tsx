@@ -106,7 +106,7 @@ export function CompanySignaturePanel({
         {!drawing && (
           <div className="p-row p-row--wrap" style={{ gap: 16 }}>
             <div className="p-sigbox">
-              {preview?.id === signatureDocumentId ? (
+              {preview && preview.id === signatureDocumentId ? (
                 <img src={preview.url} alt="Semnătura firmei" />
               ) : (
                 <span className="p-xs p-muted">Nicio semnătură</span>

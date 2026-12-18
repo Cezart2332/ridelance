@@ -12,12 +12,14 @@ import { expect, test, type Page } from '@playwright/test'
 const CODE = '482915'
 
 async function openConfirmEmail(page: Page) {
-  await page.goto('/confirmare-email')
-  // Din înregistrare, adresa și telefonul vin în starea navigării.
-  await page.evaluate(() => {
-    window.history.replaceState({ usr: { email: 'test@example.test', phone: '+40700000000' }, key: 'e2e', idx: 0 }, '', '/confirmare-email')
+  // Din înregistrare, adresa și telefonul vin în starea navigării. Se pun înainte să pornească
+  // aplicația: fără ele, pagina cere profilul (inexistent în test) și pleacă la login.
+  await page.addInitScript(() => {
+    if (window.location.pathname === '/confirmare-email' && !window.history.state?.usr) {
+      window.history.replaceState({ usr: { email: 'test@example.test', phone: '+40700000000' }, key: 'e2e', idx: 0 }, '', '/confirmare-email')
+    }
   })
-  await page.reload()
+  await page.goto('/confirmare-email')
   await expect(page.locator('.a-code input')).toHaveCount(6)
 }
 

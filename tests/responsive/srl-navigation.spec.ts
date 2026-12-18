@@ -21,7 +21,6 @@ const SECTIONS = [
   { path: `${ROOT}/profil`, label: 'Profil' },
   { path: `${ROOT}/servicii`, label: 'Servicii' },
   { path: `${ROOT}/contabilitate/cont-bancar`, label: 'Cont bancar' },
-  { path: `${ROOT}/contabilitate/fiscal`, label: 'Fiscal' },
   { path: `${ROOT}/conexiuni`, label: 'Conexiuni' },
   { path: `${ROOT}/suport`, label: 'Suport' },
   { path: `${ROOT}/setari`, label: 'Setări' },

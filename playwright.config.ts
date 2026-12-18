@@ -5,11 +5,14 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:5173'
 export default defineConfig({
   testDir: './tests/responsive',
   outputDir: './test-results/responsive',
-  timeout: 30_000,
+  // Primul test care atinge o zonă mare (contabilitatea, adminul) așteaptă ca serverul de
+  // dezvoltare să-i compileze modulele; în suita completă, asta trecea de 15–30s și testul pica
+  // deși singur trecea. Termenele acoperă compilarea la rece, nu o pagină lentă.
+  timeout: 60_000,
   // Aserțiunile au propriul termen, separat de cel al testului. Cu patru browsere pe același
   // server de dezvoltare, 5s implicit nu ajung pentru montarea unei pagini plus animația
   // cifrelor — testele picau în paralel și treceau serial, ceea ce nu spune nimic despre cod.
-  expect: { timeout: 15_000 },
+  expect: { timeout: 30_000 },
   use: {
     baseURL,
     // Cookies acceptate dinainte: bannerul și butonul hărții au testele lor (`cookie-banner.spec.ts`),

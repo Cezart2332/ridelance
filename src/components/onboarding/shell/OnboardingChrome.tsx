@@ -6,6 +6,7 @@ import { MobileStepBar, MOBILE_BAR_HEIGHT } from '../rail/MobileStepBar'
 import { StepRail } from '../rail/StepRail'
 import { OnboardingTopBar } from './OnboardingTopBar'
 import type { StepView } from '../stepModel'
+import { SuccessDialogHost } from './SuccessDialogHost'
 import '../onboarding.css'
 
 /**
@@ -143,6 +144,7 @@ export function OnboardingChrome({
             <a href="mailto:contact@ridelance.ro">contact@ridelance.ro</a>
           </div>
         )}
+        <SuccessDialogHost />
       </ToastProvider>
     </div>
   )

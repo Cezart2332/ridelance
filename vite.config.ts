@@ -39,6 +39,18 @@ export default defineConfig(({ mode }) => {
   server: {
     // Buildurile .NET rescriu executabile blocate de Windows; nu sunt surse frontend.
     watch: { ignored: ['**/backend/**'] },
+    // Zonele mari se compilează la pornire, nu la prima vizită: altfel primul test care deschide
+    // adminul, contabilitatea sau onboardingul aștepta compilarea și pica în suita completă.
+    warmup: {
+      clientFiles: [
+        './src/main.tsx',
+        './src/pages/AdminDashboard.tsx',
+        './src/pages/ContabilDashboard.tsx',
+        './src/pages/CarPosterDashboard.tsx',
+        './src/components/dashboard/DashboardPage.tsx',
+        './src/components/onboarding/OnboardingShell.tsx',
+      ],
+    },
   },
   resolve: {
     alias: {

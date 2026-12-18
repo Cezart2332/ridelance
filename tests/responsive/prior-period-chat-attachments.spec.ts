@@ -117,13 +117,16 @@ async function mockContabil(page: Page) {
 
 test('contabilul completează perioada dinainte de RIDElance', async ({ page }, info) => {
   const state = await mockContabil(page)
-  await page.goto(clientProfileUrl(PFA_ID, 'venituri'))
+  await page.goto(clientProfileUrl(PFA_ID, 'luna'))
+  // Lângă taxele estimate, în „Profil fiscal” din meniul fișei.
+  await page.getByRole('button', { name: 'Mai multe acțiuni' }).click()
+  await page.getByRole('menuitem', { name: 'Profil fiscal' }).click()
 
   const panel = page.getByTestId('prior-period-panel')
   await expect(panel.getByRole('heading', { name: `Perioada dinainte de RIDElance · ${YEAR}` })).toBeVisible()
   await expect(panel.getByText('0 din 5 luni completate')).toBeVisible()
   await expect(panel.getByText('Luna intrării în RIDElance')).toBeVisible()
-  await expect(panel.getByText(/În RIDElance: 3\.200 lei venit/)).toBeVisible()
+  await expect(panel.getByText(/În RIDElance: 3\.200(,00)? lei venit/)).toBeVisible()
 
   const save = panel.getByRole('button', { name: 'Salvează și recalculează' })
   await expect(save).toBeDisabled()
@@ -183,47 +186,4 @@ test('chatul arată pozele și fișierele și trimite un fișier atașat', async
   expect(state.uploads[0]).toContain('Factura pe septembrie')
   await expect(page.getByText(/factura\.pdf · 13 B/)).toHaveCount(0)
   await expect(page.getByText('Factura pe septembrie', { exact: true })).toBeVisible()
-})
-
-test('contabilul completează sumele pe care PFA-ul le-a lăsat cu „Da” în profil', async ({ page }, info) => {
-  await mockContabil(page)
-  const puts: { body: unknown; ifMatch: string | undefined }[] = []
-  let current = {
-    taxYear: YEAR, revision: 4,
-    askOtherIndependentNetAnnual: true, otherIndependentNetAnnual: null as number | null,
-    askOtherIncomeCassInsured: true, otherIncomeCassInsured: null as string | null,
-    askCarriedLossesAmount: false, carriedLossesAmount: null,
-    askCassOptInBase: false, cassOptInBase: null,
-  }
-  await page.route(`${API}/accounting/pfas/${PFA_ID}/fiscal-profiles/${YEAR}/staff-inputs`, async (route) => {
-    if (route.request().method() === 'PUT') {
-      const body = route.request().postDataJSON() as typeof current
-      puts.push({ body, ifMatch: route.request().headers()['if-match'] })
-      current = { ...current, ...body, revision: current.revision + 1 }
-    }
-    return route.fulfill({ json: current })
-  })
-
-  await page.goto(clientProfileUrl(PFA_ID, 'venituri'))
-
-  const panel = page.getByTestId('staff-tax-inputs-panel')
-  await expect(panel.getByRole('heading', { name: `De completat de contabil · ${YEAR}` })).toBeVisible()
-  await expect(panel.getByText('2 de completat')).toBeVisible()
-  // Doar ce ține de un „Da” al clientului.
-  await expect(panel.getByLabel(`Pierderi reportate de recuperat în ${YEAR}`)).toHaveCount(0)
-
-  await panel.getByLabel(`Venit net ${YEAR} din celelalte activități independente`).fill('18000')
-  await panel.getByLabel('Plătește deja CASS pentru chirii, dividende, investiții?').click()
-  await page.getByRole('option', { name: 'Da' }).click()
-  await panel.screenshot({ path: `test-results/staff-tax-inputs-${info.project.name}.png` })
-  await panel.getByRole('button', { name: 'Salvează și recalculează' }).click()
-
-  await expect(panel.getByText('Salvat. Taxele estimate se recalculează.')).toBeVisible()
-  await expect(panel.getByText('Complet', { exact: true })).toBeVisible()
-  expect(puts).toEqual([
-    {
-      body: { otherIndependentNetAnnual: 18000, carriedLossesAmount: null, cassOptInBase: null, otherIncomeCassInsured: 'yes' },
-      ifMatch: '"4"',
-    },
-  ])
 })

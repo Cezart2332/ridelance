@@ -42,7 +42,8 @@ test('admin: respinge un document verificat, păstrează motivul la eroare și n
   const writes = await mockAdmin(page, true)
   await page.goto('/admin?tab=pfa&user=client-review&section=documente')
   const license = page.getByRole('article').filter({ hasText: 'Permis de conducere.pdf' })
-  await expect(license).toBeVisible()
+  // Primul ecran de admin al rulării: serverul de dezvoltare îl compilează acum.
+  await expect(license).toBeVisible({ timeout: 30_000 })
   await license.getByRole('button', { name: 'Respinge', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Respinge documentul', exact: true })).toBeDisabled()

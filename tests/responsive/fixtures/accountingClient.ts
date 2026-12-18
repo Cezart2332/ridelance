@@ -71,6 +71,9 @@ export async function mockAccountingClient(
   )
   await page.route(`**/accounting/pfas/${client.pfaId}/declarations**`, (route) => route.fulfill({ json: [] }))
   await page.route(`**/accounting/pfas/${client.pfaId}/platform-documents**`, (route) => route.fulfill({ json: [] }))
+  // Reconcilierea lunii: antetul dosarului o cere la deschidere. Fără răspuns, cererea pleacă spre
+  // serverul real (oprit în teste) și pagina arată „Serverul nu răspunde”.
+  await page.route(`**/accounting/pfas/${client.pfaId}/periods/*/reconciliation`, (route) => route.fulfill({ json: null }))
 }
 
 /** Pagina clientului, direct pe un tab (`luna`, `venituri`, `mesaje`…). */

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { LuCircleCheck } from 'react-icons/lu'
 
 import { getErrorMessage } from '../../../utils/errorHandler'
-import { Button, Dialog, Note } from '../../dashboard/pfa-ui'
+import { Button, Note } from '../../dashboard/pfa-ui'
 import type { MicroStepContext, MicroStepDef } from '../microStepTypes'
+import { openSuccessDialog } from '../successDialogStore'
 
 /**
  * Un ecran al cărui conținut e o singură acțiune: generează dosarul, marchează depunerea,
@@ -30,7 +31,6 @@ export function MicroActionStep({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
 
   if (!def.action) return null
 
@@ -41,7 +41,9 @@ export function MicroActionStep({
     setError(null)
     try {
       await def.action?.run(context)
-      if (def.action?.successDialog) setDialogOpen(true)
+      // Pop-up-ul nu stă în ecran: după acțiune starea se reîncarcă și onboardingul trece mai
+      // departe, iar un pop-up ținut aici dispărea odată cu ecranul, uneori înainte de a fi citit.
+      if (def.action?.successDialog) openSuccessDialog(def.action.successDialog)
       await onDone()
     } catch (err) {
       setError(getErrorMessage(err, 'Nu am putut face asta. Încearcă din nou.'))
@@ -70,22 +72,6 @@ export function MicroActionStep({
         <Button variant="primary" size="lg" className="o-bigcta" onClick={() => void run()} disabled={busy || !enabled}>
           {busy ? def.action.busyLabel : def.action.label}
         </Button>
-      )}
-
-      {def.action.successDialog && (
-        <Dialog
-          open={dialogOpen}
-          onClose={() => setDialogOpen(false)}
-          title={def.action.successDialog.title}
-          width={440}
-          footer={
-            <Button variant="primary" onClick={() => setDialogOpen(false)}>
-              Am înțeles
-            </Button>
-          }
-        >
-          <p className="o-dialogtext">{def.action.successDialog.message}</p>
-        </Dialog>
       )}
     </div>
   )

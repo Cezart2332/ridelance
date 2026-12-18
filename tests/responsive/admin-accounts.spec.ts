@@ -124,7 +124,8 @@ test('Clienți PFA: active, inactive și închise, fiecare cu numărul lui', asy
   // Linkul vechi („PFA înrolate”) duce în lista unică, pe clienții activi.
   await page.goto('/admin?tab=pfa_inrolate')
 
-  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible()
+  // Primul ecran de admin al rulării: serverul de dezvoltare îl compilează acum.
+  await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible({ timeout: 30_000 })
   await expect(sidebar(page).getByRole('link', { name: 'Clienți' })).toHaveAttribute('aria-current', 'page')
   await expect(tab(page, 'Activi')).toHaveAttribute('aria-selected', 'true')
   await expect(tab(page, 'Activi', 1)).toBeVisible()

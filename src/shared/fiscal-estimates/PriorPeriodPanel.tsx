@@ -50,6 +50,12 @@ export function PriorPeriodPanel({ mode, pfaId }: { mode: StaffMode; pfaId: stri
       .get(mode, pfaId, taxYear)
       .then((loaded) => {
         if (cancelled) return
+        // Un server care nu cunoaște perioada răspunde altfel decât cu lunile ei: panoul spune asta,
+        // în loc să cadă și să ia cu el taxele estimate de alături.
+        if (!Array.isArray(loaded?.months)) {
+          setError('Nu am putut încărca perioada de dinainte de RIDElance.')
+          return
+        }
         setPeriod(loaded)
         setDraft(toDraft(loaded))
       })

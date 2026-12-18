@@ -126,6 +126,8 @@ export async function mockSession(page: Page) {
         slug: 'tuki-go',
         isVerified: true,
         visibility: { phone: true, email: true, whatsapp: true, location: true },
+        // Serverul trimite mereu starea moderării paginii firmei; fără ea editorul paginii cade.
+        pageModeration: { status: 'Draft', blockedSections: [], note: null, submittedAtUtc: null, reviewedAtUtc: null, publishedAtUtc: null },
       }),
     }),
   )
