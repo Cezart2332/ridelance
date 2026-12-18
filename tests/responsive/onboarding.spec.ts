@@ -720,9 +720,12 @@ test.describe('pasul fiscal — banca conectată', () => {
 
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto('/onboarding/step2?pas=conectare_banca', { waitUntil: 'networkidle' })
+    // Un ecran terminat nu se mai deschide singur (pagina merge la primul ecran nerezolvat), dar
+    // rămâne la un clic, din lista pasului.
+    await page.getByRole('complementary', { name: 'Progresul pasului curent' }).getByRole('button', { name: 'Conectează banca' }).click()
 
     await expect(page.getByText('Banca Transilvania')).toBeVisible()
-    await expect(page.getByText('RO49 **** **** 1234')).toBeVisible()
+    await expect(page.getByText(/RO49AAAA1B31007593841234/)).toBeVisible()
     await expect(page.getByText('Bolt Operations')).toBeVisible()
     await expect(page.getByPlaceholder(/caută/i)).toHaveCount(0)
 
@@ -839,6 +842,8 @@ test.describe('pasul 2 — nu am PFA', () => {
     await page.goto('/onboarding/pfa', { waitUntil: 'networkidle' })
     await page.getByRole('radio').filter({ hasText: 'Nu, vreau să înființez unul' }).click()
     await page.getByText('Am citit și accept Politica de Plăți și Abonamente').click()
+    // Bifa e un câmp: se confirmă cu „Continuă”.
+    await page.getByRole('button', { name: 'Continuă', exact: true }).click()
 
     await expect(page.getByRole('heading', { name: 'Îți înființăm PFA-ul' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(/plata în avans/i)).toHaveCount(0)

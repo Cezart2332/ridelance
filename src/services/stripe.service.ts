@@ -280,6 +280,8 @@ export const ONE_TIME_SERVICES: ServiceInfo[] = [
  */
 interface CheckoutHandoff {
   clientSecret: string
+  /** Unde duce plata încheiată. În aplicația mobilă navigăm noi aici (vezi `CheckoutPage`). */
+  successUrl: string
   cancelUrl: string
   kind: CheckoutKind
   title: string
@@ -292,6 +294,7 @@ interface CheckoutHandoff {
 const CHECKOUT_KEYS = [
   'stripe_client_secret',
   'stripe_cancel_url',
+  'stripe_success_url',
   'stripe_checkout_kind',
   'stripe_checkout_title',
   'stripe_checkout_price',
@@ -306,6 +309,7 @@ function goToCheckout(handoff: CheckoutHandoff): void {
 
   sessionStorage.setItem('stripe_client_secret', handoff.clientSecret)
   sessionStorage.setItem('stripe_cancel_url', handoff.cancelUrl)
+  sessionStorage.setItem('stripe_success_url', handoff.successUrl)
   sessionStorage.setItem('stripe_checkout_kind', handoff.kind)
   sessionStorage.setItem('stripe_checkout_title', handoff.title)
   if (handoff.price) sessionStorage.setItem('stripe_checkout_price', handoff.price)
@@ -342,6 +346,7 @@ export const stripeService = {
       })
       goToCheckout({
         clientSecret: response.data.clientSecret,
+        successUrl: effectiveSuccessUrl,
         cancelUrl: effectiveCancelUrl,
         kind: 'advance',
         title: 'Abonament RIDElance — avans',
@@ -388,6 +393,7 @@ export const stripeService = {
     })
     goToCheckout({
       clientSecret: response.data.clientSecret,
+      successUrl: effectiveSuccessUrl,
       cancelUrl: effectiveCancelUrl,
       kind: 'subscription',
       title: plan.title,
@@ -428,6 +434,7 @@ export const stripeService = {
     const service = ONE_TIME_SERVICES.find(s => s.key === key)
     goToCheckout({
       clientSecret: response.data.clientSecret,
+      successUrl: effectiveSuccessUrl,
       cancelUrl: effectiveCancelUrl,
       kind: 'service',
       title: service?.title || 'Serviciu RIDElance',

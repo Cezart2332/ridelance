@@ -9,6 +9,7 @@ import type { CheckoutKind } from '../services/stripe.service'
 import { Button } from '../components/dashboard/pfa-ui'
 import { IS_NATIVE_APP } from '../native/platform'
 import './checkout.css'
+import { completedPath } from './checkoutReturn'
 
 // Initialize Stripe outside component render
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
@@ -50,6 +51,7 @@ function readCheckoutSession() {
   return {
     clientSecret: sessionStorage.getItem('stripe_client_secret') || null,
     cancelUrl: sessionStorage.getItem('stripe_cancel_url') || '/app',
+    successUrl: sessionStorage.getItem('stripe_success_url') || '/app',
     title: sessionStorage.getItem('stripe_checkout_title') || 'Plată RIDElance',
     price: sessionStorage.getItem('stripe_checkout_price') || '',
     desc: sessionStorage.getItem('stripe_checkout_desc') || '',
@@ -61,7 +63,7 @@ function readCheckoutSession() {
 }
 
 export default function CheckoutPage() {
-  const [{ clientSecret, cancelUrl, title, price, desc, renewal, kind }] = useState(readCheckoutSession)
+  const [{ clientSecret, cancelUrl, successUrl, title, price, desc, renewal, kind }] = useState(readCheckoutSession)
 
   const handleCancel = () => {
     // Clear storage on cancel
@@ -141,7 +143,10 @@ export default function CheckoutPage() {
           transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
         >
           <div>
-            <EmbeddedCheckoutProvider stripe={stripePromise} options={{ clientSecret }}>
+            <EmbeddedCheckoutProvider
+              stripe={stripePromise}
+              options={IS_NATIVE_APP ? { clientSecret, onComplete: () => window.location.assign(completedPath(successUrl, clientSecret)) } : { clientSecret }}
+            >
               <EmbeddedCheckout />
             </EmbeddedCheckoutProvider>
           </div>

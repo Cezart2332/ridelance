@@ -161,6 +161,28 @@ test('PFA activ: abonament, servicii și plăți în aplicație, sesiunea rămâ
   expect(seen.refreshHeaderToken).toBe('r2')
 })
 
+test('plata se încheie în aplicație: cererile se anunță, iar adresa de după plată e a aplicației', async ({ page }) => {
+  await mockApi(page, { active: true })
+  const headers: string[] = []
+  page.on('request', (request) => {
+    if (request.url().startsWith(`${API}/payments/subscription`)) headers.push(request.headers()['x-ridelance-client'] ?? '')
+  })
+  await login(page)
+  await expect(page).toHaveURL(/\/app\/dashboard/)
+  // Serverul vede că plata vine din aplicație și cere Stripe să n-o redirecționeze.
+  expect(headers.length).toBeGreaterThan(0)
+  expect(headers.every((value) => value === 'native')).toBe(true)
+
+  const paths = await page.evaluate(async () => {
+    const { completedPath } = await import('/src/pages/checkoutReturn.ts')
+    return [
+      completedPath('https://localhost/app/dashboard?subscribed=1&session_id={{CHECKOUT_SESSION_ID}}&plan=pfafull', 'cs_live_a1B2_secret_xyz'),
+      completedPath('capacitor://localhost/inregistrare/succes?session_id={CHECKOUT_SESSION_ID}', 'cs_test_Q9_secret_k'),
+    ]
+  })
+  expect(paths).toEqual(['/app/dashboard?subscribed=1&session_id=cs_live_a1B2&plan=pfafull', '/inregistrare/succes?session_id=cs_test_Q9'])
+})
+
 test('plata: ecranul Stripe are stilurile lui și spațiu pentru bara de stare', async ({ page }) => {
   await withStatusBar(page)
   await mockApi(page, { active: true })

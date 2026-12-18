@@ -4,6 +4,7 @@ import { store } from '../store/store'
 import { clearCredentials } from '../store/authSlice'
 import { isRegistrationPath, refreshAccessToken } from './refreshSession'
 import { ROUTES } from '../constants/routes'
+import { NATIVE_CLIENT_HEADERS } from '../native/nativeSession'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -19,7 +20,9 @@ declare module 'axios' {
 // Create the configured Axios instance
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: { 'Content-Type': 'application/json' },
+  // În aplicația mobilă, fiecare cerere se anunță ca venind de la ea: plata, de exemplu, se încheie
+  // atunci în pagină, fără redirecționarea Stripe (vezi `pages/checkoutReturn.ts`).
+  headers: { 'Content-Type': 'application/json', ...NATIVE_CLIENT_HEADERS },
   withCredentials: true, // Always send cookies (needed for refresh-token cookie)
 })
 

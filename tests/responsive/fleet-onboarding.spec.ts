@@ -101,9 +101,10 @@ test('firma, administrator, flotă zero și integrări amânate până la plată
   await page.getByRole('button', { name: 'Da, e firma mea' }).click()
   await page.getByLabel('Funcția în companie').click()
   await page.getByRole('option', { name: 'Manager flotă', exact: true }).click()
-  // Fără „Continuă”: un pas completat trece singur mai departe.
-  await expect(page.getByRole('button', { name: 'Continuă', exact: true })).toHaveCount(0)
+  // Un câmp (aici, lista funcțiilor) se confirmă cu „Continuă”; Da/Nu trec singure mai departe.
+  await page.getByRole('button', { name: 'Continuă', exact: true }).click()
   await page.getByRole('button', { name: 'Momentan cu niciuna' }).click()
+  await page.getByRole('button', { name: 'Continuă', exact: true }).click()
   await page
     .getByRole('button', { name: 'Voi configura contul bancar mai târziu' })
     .click()
