@@ -27,6 +27,7 @@ const invoice = (number: string, extra: Record<string, unknown>) => ({
   kind: 'Invoice',
   stornoOfInvoiceId: null,
   hasStorno: false,
+  stornoBani: 0,
   issueDate: '2026-12-01',
   spvStatus: 'Pending',
   spvError: null,
@@ -44,6 +45,8 @@ async function mockAdmin(page: Page) {
     invoice('000004', { spvStatus: 'NeedsData', clientCif: null, clientAddress: null }),
     invoice('000005', { spvStatus: 'Uncertain' }),
     invoice('000006', { kind: 'Storno', amountBani: -13900, spvStatus: 'Pending' }),
+    invoice('000007', { spvStatus: 'Accepted', hasStorno: true, stornoBani: 5000 }),
+    invoice('000008', { spvStatus: 'Accepted', hasStorno: true, stornoBani: 13900 }),
     invoice('900', { provider: 'Oblio', seriesName: 'OBL', spvStatus: 'None', link: 'https://example.test/f' }),
   ]
   await page.route(`${API}/**`, (route) => route.fulfill({ json: [] }))
@@ -80,7 +83,9 @@ test('facturile arată starea din SPV și doar acțiunile care au sens', async (
   await expect(page.getByRole('menuitem', { name: 'Arhiva ANAF' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(row(page, 'RLN 000003').getByText('BR-RO-100 localitate gresita')).toBeVisible()
-  await expect(row(page, 'RLN 000004').getByRole('button', { name: 'Trimite în SPV' })).toHaveCount(0)
+  // Fără adresă se trimite ca oricare alta.
+  await expect(row(page, 'RLN 000004').getByRole('button', { name: 'Trimite în SPV' })).toBeVisible()
+  await expect(page.getByText('Lipsește adresa')).toHaveCount(0)
   await row(page, 'RLN 000006').getByRole('button', { name: 'Acțiuni pentru RLN 000006' }).click()
   await expect(page.getByRole('menuitem', { name: 'Stornează' })).toHaveCount(0)
   await page.keyboard.press('Escape')
@@ -103,10 +108,11 @@ test('facturile arată starea din SPV și doar acțiunile care au sens', async (
   await expect.poll(() => calls).toEqual(['POST /admin/invoicing/invoices/inv-000001/send'])
 })
 
-test('o factură fără adresă se completează, iar cea incertă se marchează', async ({ page }) => {
+test('adresa se poate completa din meniu, iar o factură incertă se marchează', async ({ page }) => {
   const calls = await mockAdmin(page)
   await page.goto('/admin?tab=facturare')
-  await row(page, 'RLN 000004').getByRole('button', { name: 'Completează adresa' }).click()
+  await row(page, 'RLN 000004').getByRole('button', { name: 'Acțiuni pentru RLN 000004' }).click()
+  await page.getByRole('menuitem', { name: 'Modifică adresa' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Stradă și număr').fill('Str. Nouă 2')
   await dialog.getByRole('button', { name: 'Salvează' }).click()
@@ -118,11 +124,41 @@ test('o factură fără adresă se completează, iar cea incertă se marchează'
   await expect.poll(() => calls[1]).toBe('POST /admin/invoicing/invoices/inv-000005/confirm')
 
   await page.getByRole('group', { name: 'Arată' }).getByRole('button', { name: /^De rezolvat/ }).click()
-  await expect(page.locator('[data-invoice]')).toHaveCount(3)
+  await expect(page.locator('[data-invoice]')).toHaveCount(2)
 
   await page.getByRole('group', { name: 'Arată' }).getByRole('button', { name: 'Arhivă' }).click()
   await expect(page.locator('[data-invoice]')).toHaveCount(1)
   await expect(row(page, 'OBL 900').getByRole('link', { name: 'Deschide' })).toHaveAttribute('href', 'https://example.test/f')
+})
+
+test('stornarea: totală, parțială și restul rămas', async ({ page }, info) => {
+  const calls = await mockAdmin(page)
+  await page.goto('/admin?tab=facturare')
+  const reverse = async (number: string) => {
+    await row(page, number).getByRole('button', { name: `Acțiuni pentru ${number}` }).click()
+    await page.getByRole('menuitem', { name: 'Stornează' }).click()
+  }
+  const dialog = page.getByRole('dialog')
+
+  await reverse('RLN 000002')
+  await dialog.getByRole('button', { name: 'Parțial' }).click()
+  await expect(dialog.getByRole('button', { name: 'Stornează', exact: true })).toBeDisabled()
+  await dialog.getByLabel(/Suma în lei/).fill('139,01')
+  await expect(dialog.getByText('Scrie o sumă între 0,01 și 139,00 lei.')).toBeVisible()
+  await dialog.getByLabel(/Suma în lei/).fill('49,5')
+  await page.screenshot({ path: `test-results/admin-storno-${info.project.name}.png` })
+  await dialog.getByRole('button', { name: 'Stornează 49,50 lei' }).click()
+  await expect.poll(() => calls[0]).toBe('POST /admin/invoicing/invoices/inv-000002/storno {"amountBani":4950}')
+  await expect(dialog).toHaveCount(0)
+
+  // Cea stornată parțial se poate storna doar cu restul; cea integrală, deloc.
+  await expect(row(page, 'RLN 000007').getByText('Stornată parțial · 50,00 lei')).toBeVisible()
+  await reverse('RLN 000007')
+  await dialog.getByRole('button', { name: 'Stornează 89,00 lei' }).click()
+  await expect.poll(() => calls[1]).toBe('POST /admin/invoicing/invoices/inv-000007/storno {"amountBani":null}')
+  await row(page, 'RLN 000008').getByRole('button', { name: 'Acțiuni pentru RLN 000008' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Descarcă XML' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Stornează' })).toHaveCount(0)
 })
 
 test('setările arată accesul în SPV și verifică XML-ul', async ({ page }, info) => {

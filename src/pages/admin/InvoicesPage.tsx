@@ -41,7 +41,7 @@ import {
 
 const SPV: Record<InvoiceSpvStatus, { label: string; tone: Tone } | null> = {
   None: null,
-  NeedsData: { label: 'Lipsește adresa', tone: 'warn' },
+  NeedsData: { label: 'De trimis în SPV', tone: 'warn' },
   Pending: { label: 'De trimis în SPV', tone: 'warn' },
   Sending: { label: 'Se trimite', tone: 'accent' },
   Processing: { label: 'La ANAF, în verificare', tone: 'accent' },
@@ -51,15 +51,19 @@ const SPV: Record<InvoiceSpvStatus, { label: string; tone: Tone } | null> = {
 }
 
 type Filter = 'all' | 'todo' | 'pending' | 'accepted' | 'archive'
-type Action = 'send' | 'storno' | 'confirm'
+type Action = 'send' | 'confirm'
 
-const TODO: InvoiceSpvStatus[] = ['NeedsData', 'Rejected', 'Uncertain']
+const TODO: InvoiceSpvStatus[] = ['Rejected', 'Uncertain']
+const UNSENT: InvoiceSpvStatus[] = ['NeedsData', 'Pending']
 
 const own = (invoice: IssuedInvoice) => invoice.provider === 'Ridelance'
 const isTodo = (invoice: IssuedInvoice) => invoice.status === 'Failed' || TODO.includes(invoice.spvStatus)
 
 const lei = (bani: number) =>
   `${(bani / 100).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lei`
+
+/** Cât se mai poate storna; 0 la un storno sau la o factură stornată integral. */
+const stornoLeft = (invoice: IssuedInvoice) => (invoice.kind === 'Invoice' ? Math.max(0, invoice.amountBani - invoice.stornoBani) : 0)
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -102,6 +106,7 @@ function InvoiceList() {
   const [error, setError] = useState('')
   const [asking, setAsking] = useState<{ invoice: IssuedInvoice; action: Action } | null>(null)
   const [editing, setEditing] = useState<IssuedInvoice | null>(null)
+  const [reversing, setReversing] = useState<IssuedInvoice | null>(null)
 
   const all = invoices.data ?? []
   const ours = all.filter(own)
@@ -112,7 +117,7 @@ function InvoiceList() {
   const rows = (filter === 'archive' ? archive : ours)
     .filter((invoice) => {
       if (filter === 'todo') return isTodo(invoice)
-      if (filter === 'pending') return invoice.spvStatus === 'Pending'
+      if (filter === 'pending') return UNSENT.includes(invoice.spvStatus)
       if (filter === 'accepted') return invoice.spvStatus === 'Accepted'
       return true
     })
@@ -142,7 +147,7 @@ function InvoiceList() {
     const { invoice, action } = asking
     setAsking(null)
     await run(() =>
-      action === 'send' ? invoicingService.send(invoice.id) : action === 'storno' ? invoicingService.storno(invoice.id) : invoicingService.confirmInSpv(invoice.id),
+      action === 'send' ? invoicingService.send(invoice.id) : invoicingService.confirmInSpv(invoice.id),
     )
     // Și la eroare: starea din SPV s-a putut schimba (respinsă, de verificat).
     invoices.reload()
@@ -192,7 +197,7 @@ function InvoiceList() {
               </thead>
               <tbody>
                 {rows.map((invoice) => (
-                  <InvoiceRow key={invoice.id} invoice={invoice} busy={busy} onOpen={open} onAsk={(action) => setAsking({ invoice, action })} onAddress={() => setEditing(invoice)} />
+                  <InvoiceRow key={invoice.id} invoice={invoice} busy={busy} onOpen={open} onAsk={(action) => setAsking({ invoice, action })} onAddress={() => setEditing(invoice)} onStorno={() => setReversing(invoice)} />
                 ))}
               </tbody>
             </table>
@@ -205,12 +210,12 @@ function InvoiceList() {
           open
           onClose={() => setAsking(null)}
           width={420}
-          title={`${asking.action === 'send' ? 'Trimiți în SPV' : asking.action === 'storno' ? 'Stornezi' : 'Ai găsit în SPV'} ${numberOf(asking.invoice)}?`}
+          title={`${asking.action === 'send' ? 'Trimiți în SPV' : 'Ai găsit în SPV'} ${numberOf(asking.invoice)}?`}
           footer={
             <>
               <Button onClick={() => setAsking(null)}>Renunță</Button>
-              <Button variant={asking.action === 'storno' ? 'danger' : 'primary'} onClick={() => void act()}>
-                {asking.action === 'send' ? 'Trimite' : asking.action === 'storno' ? 'Stornează' : 'Marchează'}
+              <Button variant="primary" onClick={() => void act()}>
+                {asking.action === 'send' ? 'Trimite' : 'Marchează'}
               </Button>
             </>
           }
@@ -220,11 +225,20 @@ function InvoiceList() {
               ? asking.invoice.spvStatus === 'Uncertain'
                 ? 'Verifică întâi în SPV: dacă e deja acolo, ar ajunge de două ori.'
                 : 'O factură ajunsă în SPV nu se mai poate retrage, doar storna.'
-              : asking.action === 'storno'
-                ? `Se emite o factură nouă, de ${lei(-asking.invoice.amountBani)}. Banii nu se întorc singuri clientului.`
-                : 'Factura se marchează ca aflată în SPV și nu se mai trimite.'}
+              : 'Factura se marchează ca aflată în SPV și nu se mai trimite.'}
           </p>
         </Dialog>
+      )}
+
+      {reversing && (
+        <StornoDialog
+          invoice={reversing}
+          onClose={() => setReversing(null)}
+          onSaved={() => {
+            setReversing(null)
+            invoices.reload()
+          }}
+        />
       )}
 
       {editing && (
@@ -247,12 +261,14 @@ function InvoiceRow({
   onOpen,
   onAsk,
   onAddress,
+  onStorno,
 }: {
   invoice: IssuedInvoice
   busy: boolean
   onOpen: (invoice: IssuedInvoice, kind: InvoiceFileKind) => void
   onAsk: (action: Action) => void
   onAddress: () => void
+  onStorno: () => void
 }) {
   const menu = useMenu()
   const mine = own(invoice)
@@ -263,13 +279,11 @@ function InvoiceRow({
   // Pasul care deblochează factura stă pe rând; restul, în meniu.
   const primary: { label: string; onClick: () => void } | null = !mine
     ? null
-    : invoice.spvStatus === 'NeedsData'
-      ? { label: 'Completează adresa', onClick: onAddress }
-      : invoice.spvStatus === 'Uncertain'
-        ? { label: 'E deja în SPV', onClick: () => onAsk('confirm') }
-        : invoice.spvStatus === 'Pending' || invoice.spvStatus === 'Rejected'
-          ? { label: 'Trimite în SPV', onClick: () => onAsk('send') }
-          : null
+    : invoice.spvStatus === 'Uncertain'
+      ? { label: 'E deja în SPV', onClick: () => onAsk('confirm') }
+      : UNSENT.includes(invoice.spvStatus) || invoice.spvStatus === 'Rejected'
+        ? { label: 'Trimite în SPV', onClick: () => onAsk('send') }
+        : null
 
   const item = (action: () => void) => () => {
     menu.close()
@@ -286,7 +300,7 @@ function InvoiceRow({
         <div className="p-row" style={{ gap: 6, flexWrap: 'wrap' }}>
           <span style={{ overflowWrap: 'anywhere' }}>{invoice.clientName}</span>
           {invoice.kind === 'Storno' && <Badge tone="neg">Storno</Badge>}
-          {invoice.hasStorno && <Badge tone="neg">Stornată</Badge>}
+          {invoice.kind === 'Invoice' && invoice.stornoBani > 0 && <Badge tone="neg">{stornoLeft(invoice) > 0 ? `Stornată parțial · ${lei(invoice.stornoBani)}` : 'Stornată'}</Badge>}
           {invoice.isTest && <Badge tone="accent">Test</Badge>}
           {invoice.status === 'Failed' && <Badge tone="neg">Eșuată</Badge>}
         </div>
@@ -319,12 +333,12 @@ function InvoiceRow({
               <IconButton icon={LuFileText} size="sm" label={`PDF ${number}`} disabled={busy} onClick={() => onOpen(invoice, 'pdf')} />
               <IconButton icon={LuEllipsis} size="sm" label={`Acțiuni pentru ${number}`} aria-expanded={menu.open} onClick={menu.toggle} />
               <Popover anchor={menu.anchor} onClose={menu.close} width={210} label={`Acțiuni pentru ${number}`}>
-                {invoice.spvStatus !== 'NeedsData' && <MenuItem onClick={item(() => onOpen(invoice, 'xml'))}>Descarcă XML</MenuItem>}
+                <MenuItem onClick={item(() => onOpen(invoice, 'xml'))}>Descarcă XML</MenuItem>
                 {invoice.spvStatus === 'Accepted' && invoice.spvUploadId && <MenuItem onClick={item(() => onOpen(invoice, 'archive'))}>Arhiva ANAF</MenuItem>}
-                {invoice.spvStatus === 'Rejected' && <MenuItem onClick={item(onAddress)}>Completează adresa</MenuItem>}
+                {(UNSENT.includes(invoice.spvStatus) || invoice.spvStatus === 'Rejected') && <MenuItem onClick={item(onAddress)}>Modifică adresa</MenuItem>}
                 {invoice.spvStatus === 'Uncertain' && <MenuItem onClick={item(() => onAsk('send'))}>Trimite din nou în SPV</MenuItem>}
-                {invoice.kind === 'Invoice' && !invoice.hasStorno && (
-                  <MenuItem danger onClick={item(() => onAsk('storno'))}>
+                {stornoLeft(invoice) > 0 && (
+                  <MenuItem danger onClick={item(onStorno)}>
                     Stornează
                   </MenuItem>
                 )}
@@ -336,6 +350,77 @@ function InvoiceRow({
         </div>
       </td>
     </tr>
+  )
+}
+
+/** „1.234,5”, „1234.50” sau „50” → bani; `null` dacă nu e o sumă în lei cu cel mult doi bani. */
+function toBani(value: string): number | null {
+  const compact = value.trim().replace(/\s/g, '')
+  const plain = compact.includes(',') ? compact.replace(/\./g, '').replace(',', '.') : compact
+  return /^\d+(\.\d{1,2})?$/.test(plain) ? Math.round(Number(plain) * 100) : null
+}
+
+function StornoDialog({ invoice, onClose, onSaved }: { invoice: IssuedInvoice; onClose: () => void; onSaved: () => void }) {
+  const left = stornoLeft(invoice)
+  const [mode, setMode] = useState<'total' | 'partial'>('total')
+  const [amount, setAmount] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const typed = toBani(amount)
+  const bani = mode === 'total' ? left : typed
+  const valid = bani !== null && bani > 0 && bani <= left
+
+  const save = async () => {
+    if (!valid) return
+    setSaving(true)
+    setError('')
+    try {
+      await invoicingService.storno(invoice.id, mode === 'total' ? null : bani)
+      onSaved()
+    } catch (cause) {
+      setError(getErrorMessage(cause, 'Nu am putut storna factura.'))
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      width={440}
+      title={`Stornezi ${numberOf(invoice)}?`}
+      onSubmit={() => void save()}
+      footer={
+        <>
+          <Button onClick={onClose}>Renunță</Button>
+          <Button variant="danger" type="submit" loading={saving} disabled={!valid}>
+            {valid ? `Stornează ${lei(bani)}` : 'Stornează'}
+          </Button>
+        </>
+      }
+    >
+      <div className="p-stack">
+        {error && <Note tone="neg">{error}</Note>}
+        <Segmented
+          label="Cât stornezi"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'total', label: invoice.stornoBani > 0 ? 'Tot ce a rămas' : 'Total' },
+            { value: 'partial', label: 'Parțial' },
+          ]}
+        />
+        {mode === 'partial' && (
+          <Field label={`Suma în lei (cel mult ${lei(left)})`} htmlFor="inv-storno" error={amount.trim() && !valid ? `Scrie o sumă între 0,01 și ${lei(left)}.` : undefined}>
+            <Input id="inv-storno" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+          </Field>
+        )}
+        <p className="p-muted" style={{ margin: 0 }}>
+          Stornarea pleacă la ANAF după ce factura inițială e în SPV și nu se poate retrage. Banii nu se întorc singuri clientului.
+        </p>
+      </div>
+    </Dialog>
   )
 }
 

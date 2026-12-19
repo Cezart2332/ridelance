@@ -34,6 +34,8 @@ export interface IssuedInvoice {
   kind: 'Invoice' | 'Storno'
   stornoOfInvoiceId: string | null
   hasStorno: boolean
+  /** Cât s-a stornat din factură, cu plus. */
+  stornoBani: number
   issueDate: string | null
   spvStatus: InvoiceSpvStatus
   spvError: string | null
@@ -89,7 +91,8 @@ export const invoicingService = {
   async setAddress(id: string, address: { address: string; city: string; county: string }): Promise<void> {
     await api.put(`/admin/invoicing/invoices/${id}/address`, address)
   },
-  async storno(id: string): Promise<void> {
-    await api.post(`/admin/invoicing/invoices/${id}/storno`)
+  /** `amountBani` gol = tot ce a rămas. Stornarea pleacă singură în SPV. */
+  async storno(id: string, amountBani: number | null): Promise<void> {
+    await api.post(`/admin/invoicing/invoices/${id}/storno`, { amountBani })
   },
 }
