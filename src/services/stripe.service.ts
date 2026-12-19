@@ -321,6 +321,19 @@ function goToCheckout(handoff: CheckoutHandoff): void {
 
 export const stripeService = {
   /**
+   * Aplică un cod de reducere pe plata deschisă. Serverul deschide o plată nouă, redusă, și o închide
+   * pe cea veche; la un cod greșit, plata de dinainte rămâne pe loc.
+   */
+  async applyCheckoutDiscount(clientSecret: string, code: string): Promise<{ clientSecret: string; amountTotalBani: number | null }> {
+    const { data } = await api.post<{ clientSecret: string; amountTotalBani: number | null }>(
+      '/payments/checkout-session/discount',
+      { clientSecret, code },
+      { publicRequest: true },
+    )
+    return data
+  },
+
+  /**
    * Generates a checkout session and redirects the user to Stripe.
    */
   /**

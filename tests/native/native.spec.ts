@@ -201,6 +201,11 @@ test('plata: ecranul Stripe are stilurile lui și spațiu pentru bara de stare',
   const bar = page.locator('.s-checkout__bar')
   await expect(bar).toBeVisible()
   await expect(page.getByRole('button', { name: 'Înapoi' })).toBeVisible()
+  // Codul de reducere se scrie în pagină: pe telefon, câmpul Stripe stă ascuns.
+  await page.route(`${API}/payments/checkout-session/discount`, (route) => route.fulfill({ json: { clientSecret: 'cs_test_secret_redus', amountTotalBani: 23920 } }))
+  await page.getByLabel('Cod de reducere').fill('RIDE20')
+  await page.getByRole('button', { name: 'Aplică' }).click()
+  await expect(page.getByText('De plată acum: 239,20 lei')).toBeVisible()
   const styles = await page.locator('.s-checkout__summary').evaluate((element) => getComputedStyle(element).backgroundColor)
   expect(styles).toBe('rgb(12, 12, 30)')
   const paddingTop = await bar.evaluate((element) => parseFloat(getComputedStyle(element).paddingTop))

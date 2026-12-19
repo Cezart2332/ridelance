@@ -5,8 +5,11 @@ import { loadStripe } from '@stripe/stripe-js'
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js'
 import { motion } from 'motion/react'
 import logo from '../assets/logo.svg'
-import type { CheckoutKind } from '../services/stripe.service'
-import { Button } from '../components/dashboard/pfa-ui'
+import { stripeService, type CheckoutKind } from '../services/stripe.service'
+import { Button, Note } from '../components/dashboard/pfa-ui'
+import { DiscountCodeField } from '../components/dashboard/srl/DiscountCodeField'
+import { formatLei } from '../shared/money'
+import { getErrorMessage } from '../utils/errorHandler'
 import { IS_NATIVE_APP } from '../native/platform'
 import './checkout.css'
 import { completedPath } from './checkoutReturn'
@@ -63,7 +66,31 @@ function readCheckoutSession() {
 }
 
 export default function CheckoutPage() {
-  const [{ clientSecret, cancelUrl, successUrl, title, price, desc, renewal, kind }] = useState(readCheckoutSession)
+  const [{ clientSecret: openedSecret, cancelUrl, successUrl, title, price, desc, renewal, kind }] = useState(readCheckoutSession)
+  const [clientSecret, setClientSecret] = useState(openedSecret)
+  const [code, setCode] = useState<string | null>(null)
+  const [dueNowBani, setDueNowBani] = useState<number | null>(null)
+  const [applying, setApplying] = useState(false)
+  const [codeError, setCodeError] = useState<string | null>(null)
+
+  /** Plata se reface cu reducerea; un cod greșit lasă formularul de dinainte pe loc. */
+  const applyCode = async (next: string) => {
+    if (!clientSecret) return
+    setApplying(true)
+    setCodeError(null)
+    try {
+      const discounted = await stripeService.applyCheckoutDiscount(clientSecret, next)
+      // Și în sesiune: la o reîncărcare a paginii, plata veche e deja închisă.
+      sessionStorage.setItem('stripe_client_secret', discounted.clientSecret)
+      setClientSecret(discounted.clientSecret)
+      setDueNowBani(discounted.amountTotalBani)
+      setCode(next)
+    } catch (err) {
+      setCodeError(getErrorMessage(err, 'Nu am putut aplica codul de reducere.'))
+    } finally {
+      setApplying(false)
+    }
+  }
 
   const handleCancel = () => {
     // Clear storage on cancel
@@ -111,6 +138,7 @@ export default function CheckoutPage() {
             <span className="s-checkout__eyebrow">Sumar Comandă</span>
             <h1 className="s-checkout__title">{title}</h1>
             {price && <p className={renewal ? 's-checkout__price' : 's-checkout__price s-checkout__price--last'}>{price}</p>}
+            {dueNowBani !== null && <p className="s-checkout__due">De plată acum: {formatLei(dueNowBani / 100)}</p>}
             {renewal && <p className="s-checkout__renewal">{renewal}</p>}
             {desc && <p className="s-checkout__desc">{desc}</p>}
 
@@ -143,7 +171,15 @@ export default function CheckoutPage() {
           transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
         >
           <div>
+            <DiscountCodeField busy={applying} applied={code} onApply={(next) => void applyCode(next)} />
+            {codeError && (
+              <div className="s-checkout__codeerror">
+                <Note tone="neg">{codeError}</Note>
+              </div>
+            )}
+            {/* Cheia: formularul Stripe nu acceptă alt secret după montare, deci se montează din nou. */}
             <EmbeddedCheckoutProvider
+              key={clientSecret}
               stripe={stripePromise}
               options={IS_NATIVE_APP ? { clientSecret, onComplete: () => window.location.assign(completedPath(successUrl, clientSecret)) } : { clientSecret }}
             >
