@@ -39,4 +39,9 @@ export const discountsService = {
     const res = await api.post<DiscountCode>(`/admin/discounts/${id}/active`, { active });
     return res.data;
   },
+
+  /** Definitiv. Cine are deja reducerea pe abonament o păstrează. */
+  async remove(id: string): Promise<void> {
+    await api.delete(`/admin/discounts/${id}`);
+  },
 };

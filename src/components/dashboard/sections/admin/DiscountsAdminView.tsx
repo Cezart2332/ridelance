@@ -2,7 +2,7 @@ import { usePageTabs } from '../../../admin'
 import { useCallback, useEffect, useState } from 'react'
 import { LuRefreshCw } from 'react-icons/lu'
 
-import { Badge, Button, Card, Empty, Field, Input, Loading, Note, Segmented, Select } from '../../pfa-ui'
+import { Badge, Button, Card, Dialog, Empty, Field, Input, Loading, Note, Segmented, Select } from '../../pfa-ui'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import { discountsService, type DiscountCode } from '../../../../services/discounts.service'
 import { DateField } from '../../../common/DateField'
@@ -31,11 +31,9 @@ function formatDate(iso: string | null): string {
 }
 
 function statusChip(code: DiscountCode) {
-  const exhausted = code.maxRedemptions !== null && code.timesRedeemed >= code.maxRedemptions
   const expired = code.expiresAtUtc !== null && new Date(code.expiresAtUtc) <= new Date()
 
   if (!code.active) return <Badge>Dezactivat</Badge>
-  if (exhausted) return <Badge tone="warn">Epuizat</Badge>
   if (expired) return <Badge tone="warn">Expirat</Badge>
   return <Badge tone="pos">Activ</Badge>
 }
@@ -55,6 +53,8 @@ export function DiscountsAdminView() {
   const [expiresAt, setExpiresAt] = useState('')
   const [appliesToAllPayments, setAppliesToAllPayments] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [removing, setRemoving] = useState<DiscountCode | null>(null)
+  const [removeBusy, setRemoveBusy] = useState(false)
   const [formResult, setFormResult] = useState<{ ok: boolean; message: string } | null>(null)
 
   // Cererea nu atinge starea sincron, ca să poată porni din efectul de la montare; reîncărcările
@@ -135,6 +135,21 @@ export function DiscountsAdminView() {
       setCodes((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
     } catch (err) {
       setListError(getErrorMessage(err, 'Nu am putut actualiza codul.'))
+    }
+  }
+
+  const handleRemove = async () => {
+    if (!removing) return
+    setRemoveBusy(true)
+    setListError(null)
+    try {
+      await discountsService.remove(removing.id)
+      setCodes((prev) => prev.filter((c) => c.id !== removing.id))
+    } catch (err) {
+      setListError(getErrorMessage(err, 'Nu am putut șterge codul.'))
+    } finally {
+      setRemoveBusy(false)
+      setRemoving(null)
     }
   }
 
@@ -242,9 +257,14 @@ export function DiscountsAdminView() {
                       <td className="p-small p-muted">{formatDate(c.expiresAtUtc)}</td>
                       <td>{statusChip(c)}</td>
                       <td style={{ textAlign: 'right' }}>
-                        <Button size="sm" variant="ghost" onClick={() => handleToggleActive(c)}>
-                          {c.active ? 'Dezactivează' : 'Activează'}
-                        </Button>
+                        <div className="p-row" style={{ gap: 4, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                          <Button size="sm" variant="ghost" onClick={() => handleToggleActive(c)}>
+                            {c.active ? 'Dezactivează' : 'Activează'}
+                          </Button>
+                          <Button size="sm" variant="danger" aria-label={`Șterge ${c.code}`} onClick={() => setRemoving(c)}>
+                            Șterge
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -253,6 +273,27 @@ export function DiscountsAdminView() {
             </div>
           )}
         </Card>
+      )}
+
+      {removing && (
+        <Dialog
+          open
+          onClose={() => setRemoving(null)}
+          width={420}
+          title={`Ștergi codul ${removing.code}?`}
+          footer={
+            <>
+              <Button onClick={() => setRemoving(null)}>Renunță</Button>
+              <Button variant="danger" loading={removeBusy} onClick={() => void handleRemove()}>
+                Șterge definitiv
+              </Button>
+            </>
+          }
+        >
+          <p className="p-muted" style={{ margin: 0 }}>
+            Nu se mai poate recupera. Clienții care au deja reducerea o păstrează.
+          </p>
+        </Dialog>
       )}
     </div>
   )
