@@ -32,7 +32,7 @@ async function expenses(page: Page) {
     payment('phone', { amount: -715, counterparty: 'Orange Romania SA', description: 'Plata factura', date: '2026-09-20' }),
     payment('payout', { amount: 900, transactionType: 'INCOME', counterparty: 'Bolt', description: 'Payout Bolt' }),
   ]
-  const documents = { client: [{ ...receipt }], open: [{ kind: 'E_FACTURA', id: 'invoice', sourceId: 'invoice', date: '2026-09-05', number: 'OR-1', supplier: 'ORANGE ROMANIA S.A.', amount: 715 }] }
+  const documents = { client: [{ ...receipt }], open: [{ kind: 'E_FACTURA', id: 'invoice', sourceId: 'invoice', date: '2026-09-05', number: 'OR-1', supplier: 'ORANGE ROMANIA S.A.', amount: 715, summary: 'Abonament telefonie mobilă' }] }
   const view = (entry: (typeof entries)[number]) =>
     entry.transactionType !== 'EXPENSE' ? 'OTHER' : entry.sourceDocumentId || entry.eFacturaMessageId ? 'LINKED' : 'UNLINKED'
   await page.route(`${API}/ledger?*`, (route) => {
@@ -60,7 +60,7 @@ async function expenses(page: Page) {
   })
   await page.route('**/accounting/ledger-entries/phone/invoice', (route) => {
     sent.push(route.request().postDataJSON())
-    entries[2].eFacturaMessageId = 'invoice' as never
+    Object.assign(entries[2], { eFacturaMessageId: 'invoice', invoiceSummary: 'Abonament telefonie mobilă', supplierActivity: 'Telecomunicații' })
     documents.open = []
     return route.fulfill({ json: entries[2] })
   })
@@ -77,6 +77,7 @@ test('un singur tab: cheltuielile din bancă și numerar, documentele și restul
   await expect(page.getByRole('cell', { name: 'Numerar' })).toBeVisible()
   await expect(page.getByText('Payout Bolt')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Documente de asociat (2)' })).toBeVisible()
+  await expect(page.getByText('Abonament telefonie mobilă')).toBeVisible()
 
   // De pe plată: bonul potrivit, apoi fișa lui, cu plata deja aleasă.
   await page.getByRole('row', { name: /OMV PETROM/ }).getByRole('button', { name: 'Asociază document' }).click()
@@ -98,6 +99,10 @@ test('un singur tab: cheltuielile din bancă și numerar, documentele și restul
 
   await page.getByRole('button', { name: 'Asociate', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Deschide documentul' })).toHaveCount(2)
+  const phone = page.getByRole('row', { name: /Orange Romania SA/ })
+  await expect(phone).toContainText('Abonament telefonie mobilă')
+  await phone.getByRole('button', { name: 'Arată detaliile' }).click()
+  await expect(page.getByText('Firma: Telecomunicații')).toBeVisible()
   await page.getByRole('button', { name: 'Alte mișcări', exact: true }).click()
   await expect(page.getByText('Payout Bolt')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)

@@ -1062,6 +1062,8 @@ export interface OpenExpenseDocument {
   supplier: string | null
   /** Totalul bonului sau restul de plată al facturii; `null` = necitit. */
   amount: number | null
+  /** Ce s-a cumpărat, de pe factura din SPV. */
+  summary?: string | null
 }
 
 /**
@@ -1118,6 +1120,9 @@ export interface LedgerEntry {
   exception?: RegisterExceptionKind | null
   /** Cât intră în REF: doar cheltuiala justificată cu document. */
   refDeductibleAmount?: number | null
+  /** Ce s-a cumpărat și cu ce se ocupă firma, de pe factura din SPV. */
+  invoiceSummary?: string | null
+  supplierActivity?: string | null
   /** Înregistrarea blocată pe care aceasta o înlocuiește, corectată, în luna curentă. */
   correctsEntryId?: string | null
 }

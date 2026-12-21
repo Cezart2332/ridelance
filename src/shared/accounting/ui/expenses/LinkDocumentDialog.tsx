@@ -90,6 +90,11 @@ export function DocumentText({ document }: { document: OpenDocument }) {
       <span className="ac-muted">
         {[kind, document.number, document.date && formatDate(document.date), document.amount === null ? 'sumă necitită' : formatLei(document.amount)].filter(Boolean).join(' · ')}
       </span>
+      {document.summary && (
+        <span className="ac-docrow__items" title={document.summary}>
+          {document.summary}
+        </span>
+      )}
     </span>
   )
 }

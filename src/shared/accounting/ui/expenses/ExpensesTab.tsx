@@ -61,6 +61,8 @@ type EntryDialog = { mode: 'edit' | 'correction'; entry: LedgerEntry } | { mode:
 const needsClassification = (entry: LedgerEntry) =>
   entry.exception === 'UNIDENTIFIED_INCOME' || entry.exception === 'UNCLASSIFIED_PAYMENT' || entry.exception === 'TRANSFER_TO_CONFIRM'
 
+const short = (text: string) => (text.length > 80 ? `${text.slice(0, 80).trimEnd()}…` : text)
+
 const inRange = (entry: LedgerEntry, range: { from: string; to: string }) => (!range.from || entry.date >= range.from) && (!range.to || entry.date <= range.to)
 
 /** Fișierul din spatele unei plăți: documentul încărcat sau factura din SPV. */
@@ -96,8 +98,10 @@ function EntryDetails({
         <span>{entry.documentLabel}</span>
         <span className="ac-caption">
           {entry.sourceDocumentId || entry.eFacturaMessageId ? 'Document atașat' : 'Fără document atașat'}
-          {entry.externalId ? ` · import ${entry.externalId}` : ''}
         </span>
+        {entry.invoiceSummary && <span>{entry.invoiceSummary}</span>}
+        {entry.supplierActivity && <span className="ac-caption">Firma: {entry.supplierActivity}</span>}
+        <span className="ac-caption">{entry.description}</span>
         {expense && onReview && onReject && (
           <span className="ac-row">
             <Button size="sm" onClick={onReview}>
@@ -150,7 +154,8 @@ function EntryDetails({
                 {formatDateTime(item.at)} · {actionLabel(item.action)} · {item.user.name}
               </strong>
               {item.reason && <span className="ac-muted">Motiv: {item.reason}</span>}
-              {changedFields(item.before, item.after)
+              {/* La creare tot rândul e „nou”: valorile se văd deja în tabel. */}
+              {(item.before ? changedFields(item.before, item.after) : [])
                 .filter((field) => !['rowVersion', 'deductibleAmount', 'deductibilityRule', 'accountingPeriod'].includes(field))
                 .map((field) => (
                   <span key={field} className="ac-muted" style={{ overflowWrap: 'anywhere' }}>
@@ -466,7 +471,12 @@ export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabPro
                             </span>
                             {/* Furnizorul, dacă explicația nu-l numește deja; la celelalte mișcări și felul lor. */}
                             <span className="ac-caption">
-                              {[view === 'OTHER' && LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType], !(entry.explanation ?? entry.description).includes(entry.counterparty ?? '') && entry.counterparty]
+                              {[
+                                view === 'OTHER' && LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType],
+                                view === 'LINKED' && entry.category && categoryLabel(entry.category),
+                                view === 'LINKED' && entry.invoiceSummary && short(entry.invoiceSummary),
+                                !(entry.explanation ?? entry.description).includes(entry.counterparty ?? '') && entry.counterparty,
+                              ]
                                 .filter(Boolean)
                                 .join(' · ')}
                             </span>

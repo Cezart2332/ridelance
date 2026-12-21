@@ -37,6 +37,9 @@ export function openDocumentsOf(expenses: DeductibleExpense[], others: OpenExpen
   )
 }
 
+/** Câte zile după `from` e `to`. */
+const daysAfter = (from: string, to: string) => (new Date(to).getTime() - new Date(from).getTime()) / 86_400_000
+
 const cents = (value: number) => Math.round(Math.abs(value) * 100)
 
 const nameKey = (value: string | null | undefined) =>
@@ -62,19 +65,19 @@ const sameSupplier = (payment: PaymentRow, supplier: string | null) => {
 export function canLink(document: OpenDocument, payment: PaymentRow): boolean {
   if (payment.amount >= 0) return false
   if (document.kind !== 'CLIENT' && payment.source !== 'BANK') return false
-  if (document.date && document.kind !== 'DOCUMENT' && payment.date < document.date) return false
+  // Factura din SPV poate veni la câteva zile după plata cu cardul; bonul, nu.
+  if (document.date && document.kind !== 'DOCUMENT' && daysAfter(document.date, payment.date) < (document.kind === 'E_FACTURA' ? -3 : 0)) return false
   if (document.amount === null) return document.kind !== 'E_FACTURA'
   if (cents(document.amount) === cents(payment.amount)) return true
   return document.kind === 'E_FACTURA' && cents(payment.amount) < cents(document.amount) && sameSupplier(payment, document.supplier)
 }
 
-const days = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / 86_400_000
 
 /** Cât de sigură e perechea; mai mic = mai sigur. Întâi suma, apoi furnizorul, apoi data. */
 function score(document: OpenDocument, payment: PaymentRow): number {
   const amount = document.amount !== null && cents(document.amount) === cents(payment.amount) ? 0 : 1_000_000
   const supplier = sameSupplier(payment, document.supplier) ? 0 : 10_000
-  return amount + supplier + (document.date ? Math.min(days(document.date, payment.date), 9_999) : 5_000)
+  return amount + supplier + (document.date ? Math.min(Math.abs(daysAfter(document.date, payment.date)), 9_999) : 5_000)
 }
 
 export const documentsFor = (payment: PaymentRow, documents: OpenDocument[]) =>
