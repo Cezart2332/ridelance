@@ -1043,8 +1043,25 @@ export interface LedgerQuery {
   status?: LedgerEntryStatus
   type?: LedgerTransactionType
   source?: LedgerSource
+  view?: LedgerView
   page?: number
   pageSize?: number
+}
+
+/** Părțile tabului „Cheltuieli”: fără document, cu document, restul mișcărilor. */
+export type LedgerView = 'UNLINKED' | 'LINKED' | 'OTHER'
+
+/** Un document care încă așteaptă plata: bonul încărcat din contabilitate sau factura din SPV cu rest de plată. */
+export interface OpenExpenseDocument {
+  kind: 'DOCUMENT' | 'E_FACTURA'
+  id: string
+  /** Fișierul de deschis. */
+  sourceId: string
+  date: IsoDate | null
+  number: string | null
+  supplier: string | null
+  /** Totalul bonului sau restul de plată al facturii; `null` = necitit. */
+  amount: number | null
 }
 
 /**

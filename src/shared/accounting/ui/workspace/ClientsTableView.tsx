@@ -28,7 +28,7 @@ import { useApi } from '../useApi'
 import { casThreshold, profileBadge, vatRisk } from './fiscal'
 import { MonthSelect } from './parts'
 import { UnassignedDocuments, UploadDocumentsDialog } from './PlatformInbox'
-import { bankCell, currentFiscalPeriod, DECLARATION_TYPES, declarationCell, documentsCell, type Cell } from './status'
+import { bankCell, currentCalendarPeriod, currentFiscalPeriod, DECLARATION_TYPES, declarationCell, documentsCell, type Cell } from './status'
 
 type Filter = 'ALL' | 'MISSING' | 'REVIEW' | 'READY' | 'INACTIVE' | 'CAS' | 'VAT'
 type Columns = 'fiscal' | 'luna'
@@ -158,7 +158,7 @@ function SortHeader({ label, active, direction, onClick, right }: { label: strin
 export function ClientsTableView() {
   const nav = useAccountingNav()
   const [params, setParams] = useSearchParams()
-  const current = currentFiscalPeriod()
+  const current = currentCalendarPeriod()
   const period = nav.period ?? current
   const year = Number(period.slice(0, 4))
   const clients = useApi(() => accountingApi.clients.list(period), [period])
@@ -281,7 +281,7 @@ export function ClientsTableView() {
         />
       </StatGrid>
 
-      {uploading && <UploadDocumentsDialog open period={period} current={current} onClose={() => setUploading(false)} onUploaded={reloadAll} />}
+      {uploading && <UploadDocumentsDialog open period={nav.period ?? currentFiscalPeriod()} current={current} onClose={() => setUploading(false)} onUploaded={reloadAll} />}
 
       <UnassignedDocuments items={inbox.data ?? []} clients={rows} onChanged={reloadAll} />
 
@@ -373,7 +373,7 @@ export function ClientsTableView() {
                         label={`Acțiuni pentru ${row.name}`}
                         actions={[
                           { label: 'Deschide dosarul', onClick: () => open(row) },
-                          { label: 'Bancă', onClick: () => open(row, 'banca') },
+                          { label: 'Cheltuieli', onClick: () => open(row, 'cheltuieli') },
                           { label: 'Registre', onClick: () => open(row, 'registre') },
                           { label: 'Mesaje', onClick: () => open(row, 'mesaje') },
                           { label: 'Situația fiscală', onClick: () => setSituationFor(row) },

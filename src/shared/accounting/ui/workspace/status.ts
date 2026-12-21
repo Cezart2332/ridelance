@@ -54,7 +54,10 @@ export const VAT_STATUS_CELL: Record<VatRegistrationStatus, Cell> = {
   REGISTERED: { tone: 'green', label: 'Cod primit' },
 }
 
-/** Luna fiscală de lucru: luna trecută (declarațiile se depun până pe 25 a lunii curente). */
+/**
+ * Luna de declarat: luna trecută (declarațiile se depun până pe 25 a lunii curente). Doar pentru „Rezumat”,
+ * „Declarații” și rapoartele platformelor; fișa și lista clienților se deschid pe luna curentă.
+ */
 export function currentFiscalPeriod(today = new Date()): Period {
   const date = new Date(today.getFullYear(), today.getMonth() - 1, 1)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`

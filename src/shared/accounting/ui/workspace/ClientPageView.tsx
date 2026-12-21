@@ -6,7 +6,6 @@ import { IconButton, Note, Tabs } from '../../../../components/dashboard/pfa-ui'
 import { usePanelTrail } from '../../../../components/panel/panelTrail'
 import { Badge, SideSheet } from '../../../../components/panel/ui'
 import { ClientNotificationDialog } from '../../../../components/contabil/ClientNotificationDialog'
-import { DeductibleExpensesPanel } from '../../../../components/dashboard/sections/DeductibleExpensesPanel'
 import { ProfessionalChatBox } from '../../../../components/dashboard/sections/ProfessionalChatBox'
 import { EstimatedTaxesCard, PriorPeriodPanel } from '../../../fiscal-estimates'
 import { FiscalProfilePanel } from '../../../fiscal-profile'
@@ -14,7 +13,7 @@ import { accountingApi } from '../../api/accountingApi'
 import { formatDate } from '../../format'
 import { ClientHistorySection } from '../clients/ClientHistorySection'
 import { ErrorBlock, LoadingBlock } from '../components'
-import { TransactionsTab } from '../ledger/TransactionsTab'
+import { ExpensesTab } from '../expenses/ExpensesTab'
 import { CLIENT_SECTION_ALIASES, CLIENT_SECTION_LABEL, CLIENT_SECTIONS, useAccountingNav, type ClientSection } from '../navigation'
 import { useNotify } from '../notify'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
@@ -26,7 +25,7 @@ import { useApi } from '../useApi'
 import { AnafTab } from './AnafTab'
 import { MonthTab } from './MonthTab'
 import { MonthSelect } from './parts'
-import { currentFiscalPeriod } from './status'
+import { currentCalendarPeriod } from './status'
 
 /** Fișa clientului: un rând de antet, un rând de tab-uri, apoi secțiunea aleasă. */
 export function ClientPageView({ pfaId }: { pfaId: string }) {
@@ -39,8 +38,8 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
   const [notifying, setNotifying] = useState(false)
   const [historyKey, setHistoryKey] = useState(0)
   const [profileOpen, setProfileOpen] = useState(false)
-  const current = currentFiscalPeriod()
-  const period = nav.period ?? summary.data?.currentPeriod ?? current
+  const current = currentCalendarPeriod()
+  const period = nav.period ?? current
   const [year, month] = period.split('-').map(Number)
   usePanelTrail(summary.data ? [summary.data.name] : [])
 
@@ -72,7 +71,7 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
           </div>
           {contact && <p className="ac-clienthead__contact">{contact}</p>}
         </div>
-        <MonthSelect value={period} current={pfa.currentPeriod ?? current} onChange={(value) => nav.setParam('luna', value)} />
+        <MonthSelect value={period} current={current} onChange={(value) => nav.setParam('luna', value)} />
         <ActionMenu items={menuItems} />
       </div>
 
@@ -92,16 +91,7 @@ export function ClientPageView({ pfaId }: { pfaId: string }) {
 
       <div style={{ minWidth: 0 }}>
         {section === 'luna' && <MonthTab key={period} summary={pfa} period={period} onSummaryChanged={summary.reload} />}
-        {section === 'banca' && <TransactionsTab key={period} {...tabProps} period={period} />}
-        {section === 'cheltuieli' && (
-          <DeductibleExpensesPanel
-            year={year}
-            month={month}
-            pfaRegistrationId={pfa.id}
-            contabilContext={{ userId, pfaRegistrationId: pfa.id }}
-            onSnackbar={(message, severity) => notify(message, severity)}
-          />
-        )}
+        {section === 'cheltuieli' && <ExpensesTab key={period} {...tabProps} period={period} />}
         {section === 'registre' && <RegistersTab {...tabProps} />}
         {section === 'anual' && <AnnualTab {...tabProps} />}
         {section === 'anaf' && <AnafTab pfaId={pfa.id} />}

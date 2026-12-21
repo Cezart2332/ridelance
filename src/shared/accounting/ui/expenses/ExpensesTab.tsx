@@ -1,16 +1,20 @@
 import { Fragment, useRef, useState } from 'react'
-import { LuChevronDown, LuLock, LuTriangleAlert } from 'react-icons/lu'
+import { LuChevronDown, LuFileText, LuLock, LuTriangleAlert } from 'react-icons/lu'
 
-import { Button, Dialog, IconButton, Note, Pagination, Switch } from '../../../../components/dashboard/pfa-ui'
-import { accountingApi } from '../../api/accountingApi'
+import { Badge, Button, Dialog, IconButton, Note, Pagination, Segmented, Switch } from '../../../../components/dashboard/pfa-ui'
+import { AddExpenseDialog } from '../../../../components/dashboard/sections/accounting/AddExpenseDialog'
+import { DocumentRejectDialog } from '../../../../components/dashboard/sections/admin/DocumentRejectDialog'
+import type { DocumentSummary } from '../../../../services/document.service'
+import { expenseService, type DeductibleExpense } from '../../../../services/expense.service'
+import { accountingApi, accountingApiMode } from '../../api/accountingApi'
 import {
   LEDGER_SOURCES,
   LEDGER_TRANSACTION_TYPES,
-  type ExpenseDocumentUploadResult,
   type LedgerEntry,
   type LedgerQuery,
   type LedgerSource,
   type LedgerTransactionType,
+  type LedgerView,
   type ZReportUploadResult,
 } from '../../api/types'
 import { EMPTY, formatAmount, formatDate, formatDateTime, formatLei, formatRate } from '../../format'
@@ -27,13 +31,29 @@ import { useAction, useNotify } from '../notify'
 import { actionLabel, auditValue, changedFields } from '../pfa/auditLabels'
 import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { useApi } from '../useApi'
-import { LedgerEntryForm } from './LedgerEntryForm'
-import { emptyLedgerForm, ledgerFormFrom, ledgerFormValues, type LedgerFormValues } from './ledgerForm'
-import { PeriodsPanel } from './PeriodsPanel'
-import { D301PaymentDialog } from './D301PaymentDialog'
+import { LedgerEntryForm } from '../ledger/LedgerEntryForm'
+import { emptyLedgerForm, ledgerFormFrom, ledgerFormValues, type LedgerFormValues } from '../ledger/ledgerForm'
+import { D301PaymentDialog } from '../ledger/D301PaymentDialog'
+import { DocumentsToLink } from './DocumentsToLink'
+import { isRejected, isVerified, type PaymentRow } from './expenseLinks'
+import { LinkDocumentDialog } from './LinkDocumentDialog'
+import { openExpenseFile } from './openExpenseFile'
+import { paymentToLink, rejectDocument, useExpenseDocuments } from './useExpenseDocuments'
 import { DateField } from '../../../../components/common/DateField'
 
 const PAGE_SIZE = 25
+
+const EMPTY_VIEW: Record<LedgerView, string> = {
+  UNLINKED: 'Nicio cheltuială fără document.',
+  LINKED: 'Nicio cheltuială cu document.',
+  OTHER: 'Nicio altă mișcare.',
+}
+
+/** Ce se modifică din fișa documentului: cu sau fără plata deja aleasă. */
+interface Review {
+  expense?: DeductibleExpense
+  payment?: PaymentRow
+}
 
 type EntryDialog = { mode: 'edit' | 'correction'; entry: LedgerEntry } | { mode: 'manual' } | null
 
@@ -41,8 +61,30 @@ type EntryDialog = { mode: 'edit' | 'correction'; entry: LedgerEntry } | { mode:
 const needsClassification = (entry: LedgerEntry) =>
   entry.exception === 'UNIDENTIFIED_INCOME' || entry.exception === 'UNCLASSIFIED_PAYMENT' || entry.exception === 'TRANSFER_TO_CONFIRM'
 
+const inRange = (entry: LedgerEntry, range: { from: string; to: string }) => (!range.from || entry.date >= range.from) && (!range.to || entry.date <= range.to)
+
+/** Fișierul din spatele unei plăți: documentul încărcat sau factura din SPV. */
+function fileOf(entry: LedgerEntry, expense: DeductibleExpense | undefined) {
+  if (entry.sourceDocumentId) return { kind: 'DOCUMENT' as const, sourceId: entry.sourceDocumentId, fileName: expense?.originalFileName ?? entry.documentLabel }
+  if (entry.eFacturaMessageId) return { kind: 'E_FACTURA' as const, sourceId: entry.eFacturaMessageId, fileName: null }
+  return null
+}
+
 /** Detaliile unui rând: documentul justificativ, calculul deductibilității și auditul. */
-function EntryDetails({ entry, categoryLabel }: { entry: LedgerEntry; categoryLabel: string | null }) {
+function EntryDetails({
+  entry,
+  categoryLabel,
+  expense,
+  onReview,
+  onReject,
+}: {
+  entry: LedgerEntry
+  categoryLabel: string | null
+  /** Fișa documentului atașat, când a fost încărcat ca cheltuială. */
+  expense?: DeductibleExpense
+  onReview?: () => void
+  onReject?: () => void
+}) {
   const audit = useApi(() => accountingApi.pfas.getAudit(entry.pfaId, { entity: 'LedgerEntry' }), [entry.pfaId, entry.id, entry.rowVersion])
   const entries = (audit.data ?? []).filter((item) => item.entityId === entry.id)
   const rule = entry.deductibilityRule
@@ -53,9 +95,19 @@ function EntryDetails({ entry, categoryLabel }: { entry: LedgerEntry; categoryLa
         <h4 className="ac-subtitle">Document justificativ</h4>
         <span>{entry.documentLabel}</span>
         <span className="ac-caption">
-          {entry.sourceDocumentId ? `Document atașat (${entry.sourceDocumentId})` : 'Fără document atașat'}
+          {entry.sourceDocumentId || entry.eFacturaMessageId ? 'Document atașat' : 'Fără document atașat'}
           {entry.externalId ? ` · import ${entry.externalId}` : ''}
         </span>
+        {expense && onReview && onReject && (
+          <span className="ac-row">
+            <Button size="sm" onClick={onReview}>
+              Verifică documentul
+            </Button>
+            <Button size="sm" variant="ghost" className="p-neg" onClick={onReject}>
+              Respinge documentul
+            </Button>
+          </span>
+        )}
       </div>
       <div className="ac-stack ac-stack--sm">
         <h4 className="ac-subtitle">Deductibilitate</h4>
@@ -113,11 +165,15 @@ function EntryDetails({ entry, categoryLabel }: { entry: LedgerEntry; categoryLa
   )
 }
 
-/** F6: tranzacțiile (ledger) PFA-ului, cu filtre, verificare, modificare cu motiv, încărcări. */
-export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTabProps & { period?: string }) {
+/**
+ * Tabul „Cheltuieli”: documentele care așteaptă plata, plățile fără document, cele asociate și restul
+ * mișcărilor (încasări, transferuri, impozite), din bancă și din numerar, într-un singur loc.
+ */
+export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabProps & { period?: string }) {
   const notify = useNotify()
   const { busy, run } = useAction()
   const readOnly = summary.readOnly
+  const [view, setView] = useState<LedgerView>('UNLINKED')
   const [filters, setFilters] = useState<{ from: string; to: string; source: LedgerSource | ''; type: LedgerTransactionType | ''; onlyReview: boolean }>({
     from: period ? `${period}-01` : '',
     to: period ? `${period}-${String(new Date(Number(period.slice(0, 4)), Number(period.slice(5)), 0).getDate()).padStart(2, '0')}` : '',
@@ -131,21 +187,31 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
   const [vatPayment, setVatPayment] = useState<LedgerEntry | null>(null)
   const [importNotes, setImportNotes] = useState<string[] | null>(null)
   const [form, setForm] = useState<LedgerFormValues>(emptyLedgerForm(''))
-  const [expense, setExpense] = useState<ExpenseDocumentUploadResult | null>(null)
+  const [linking, setLinking] = useState<LedgerEntry | null>(null)
+  const [review, setReview] = useState<Review | null>(null)
+  const [rejecting, setRejecting] = useState<DeductibleExpense | null>(null)
   const [zReport, setZReport] = useState<ZReportUploadResult | null>(null)
-  const expenseInput = useRef<HTMLInputElement>(null)
   const zInput = useRef<HTMLInputElement>(null)
 
   const query: LedgerQuery = {
     from: filters.from || undefined,
     to: filters.to || undefined,
     source: filters.source || undefined,
-    type: filters.type || undefined,
+    type: (view === 'OTHER' && filters.type) || undefined,
     status: filters.onlyReview ? 'NEEDS_REVIEW' : undefined,
+    view,
     page: page + 1,
     pageSize: PAGE_SIZE,
   }
   const ledger = useApi(() => accountingApi.ledger.list(summary.id, query), [summary.id, JSON.stringify(query)])
+  // Plățile fără document, din toate lunile: bonul din august poate fi plătit în septembrie.
+  const unlinked = useApi(() => accountingApi.ledger.list(summary.id, { view: 'UNLINKED', pageSize: 200 }), [summary.id])
+  const documents = useExpenseDocuments(summary.id)
+  const expenseOf = new Map(documents.expenses.filter((item) => item.ledgerEntryId).map((item) => [item.ledgerEntryId!, item]))
+  const rejected = documents.expenses.filter(
+    (item) => isRejected(item) && !item.ledgerEntryId && (!period || `${item.year}-${String(item.month).padStart(2, '0')}` === period),
+  )
+  const waiting = (unlinked.data?.items ?? []).filter((entry) => inRange(entry, filters)).length
   const categories = useApi(() => accountingApi.rules.expenseCategories.list(), [])
   const categoryLabel = (code: string | null) => categories.data?.find((item) => item.category === code)?.label ?? code
   const cashActive = summary.cash.status === 'ACTIVE'
@@ -157,6 +223,8 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
 
   const changed = () => {
     ledger.reload()
+    unlinked.reload()
+    documents.reload()
     onSummaryChanged()
   }
 
@@ -188,10 +256,17 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
     changed()
   }
 
-  const uploadExpense = (file: File) =>
-    run('expense', async () => {
-      setExpense(await accountingApi.ledger.uploadExpenseDocument(summary.id, file))
-    })
+  /** Banca, platformele și facturile din SPV, apoi potrivirea automată a documentelor. */
+  const sync = async () => {
+    if (accountingApiMode === 'mock') return (await accountingApi.ledger.import(summary.id)).flatMap((item) => item.notes)
+    return expenseService.syncSources(summary.id)
+  }
+
+  const reject = async (item: DeductibleExpense, note: string) => {
+    const done = await run('reject', () => rejectDocument(item, note), 'Documentul a fost respins. Clientul vede motivul.')
+    if (done) changed()
+    return done
+  }
 
   const uploadZ = (file: File) =>
     run('z', async () => {
@@ -217,10 +292,6 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
 
   return (
     <div className="ac-stack ac-stack--lg">
-      <Note tone="accent">
-        Încasări și plăți și RJIP folosesc aceleași tranzacții. „Modifică” editează datele; „Clarifică RJIP” stabilește încadrarea contabilă. În REF intră veniturile
-        impozabile și cheltuielile deductibile justificate. Viramentele Uber/Bolt se reconciliază cu rapoartele și facturile de comision.
-      </Note>
       <section className="ac-card">
         <div className="ac-stack">
           <div className="ac-row ac-row--lg" style={{ alignItems: 'flex-end' }}>
@@ -234,14 +305,16 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                 options={[{ value: '' as const, label: 'Toate' }, ...LEDGER_SOURCES.map((source) => ({ value: source, label: LEDGER_SOURCE_LABEL[source] }))]}
               />
             </div>
-            <div style={{ minWidth: 160 }}>
-              <SelectField
-                label="Tip"
-                value={filters.type}
-                onChange={(value: LedgerTransactionType | '') => setFilter({ type: value })}
-                options={[{ value: '' as const, label: 'Toate' }, ...LEDGER_TRANSACTION_TYPES.map((type) => ({ value: type, label: LEDGER_TRANSACTION_TYPE_LABEL[type] }))]}
-              />
-            </div>
+            {view === 'OTHER' && (
+              <div style={{ minWidth: 160 }}>
+                <SelectField
+                  label="Tip"
+                  value={filters.type}
+                  onChange={(value: LedgerTransactionType | '') => setFilter({ type: value })}
+                  options={[{ value: '' as const, label: 'Toate' }, ...LEDGER_TRANSACTION_TYPES.filter((type) => type !== 'EXPENSE').map((type) => ({ value: type, label: LEDGER_TRANSACTION_TYPE_LABEL[type] }))]}
+                />
+              </div>
+            )}
             <span className="ac-switchrow" style={{ paddingBottom: 8 }}>
               <Switch checked={filters.onlyReview} onChange={(checked) => setFilter({ onlyReview: checked })} label="Doar de verificat" />
               Doar de verificat
@@ -249,9 +322,10 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
           </div>
           {!readOnly && (
             <div className="ac-row">
-              <Button variant="primary" onClick={() => openDialog({ mode: 'manual' })}>
-                Adaugă manual
+              <Button variant="primary" onClick={() => setReview({})}>
+                Adaugă document
               </Button>
+              <Button onClick={() => openDialog({ mode: 'manual' })}>Adaugă fără document</Button>
               <Button
                 disabled={busy !== null}
                 loading={busy === 'import'}
@@ -259,35 +333,20 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                   run(
                     'import',
                     async () => {
-                      const results = await accountingApi.ledger.import(summary.id)
-                      setImportNotes(results.flatMap((item) => item.notes))
+                      setImportNotes(await sync())
                       changed()
                     },
                     'Sursele au fost sincronizate; verifică rezultatul reconcilierii.',
                   )
                 }
               >
-                Sincronizează și reconciliază
-              </Button>
-              <Button disabled={busy !== null} loading={busy === 'expense'} onClick={() => expenseInput.current?.click()}>
-                Încarcă document cheltuială
+                Sincronizează banca și ANAF
               </Button>
               {cashActive && (
                 <Button disabled={busy !== null} loading={busy === 'z'} onClick={() => zInput.current?.click()}>
                   Încarcă raport Z
                 </Button>
               )}
-              <input
-                ref={expenseInput}
-                hidden
-                type="file"
-                accept="application/pdf,.pdf,image/*"
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  event.target.value = ''
-                  if (file) void uploadExpense(file)
-                }}
-              />
               <input
                 ref={zInput}
                 hidden
@@ -317,23 +376,48 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
           </Note>
         ))}
 
+      {documents.error && <ErrorBlock message={documents.error} onRetry={documents.reload} />}
+      <DocumentsToLink
+        pfaId={summary.id}
+        documents={documents.open}
+        rejected={rejected}
+        payments={unlinked.data?.items ?? []}
+        readOnly={readOnly}
+        onChanged={changed}
+        onReview={(expense, payment) => setReview({ expense, payment })}
+        onReject={setRejecting}
+      />
+
       <section className="ac-surface">
+        <div className="ac-toolbar ac-toolbar--split">
+          <Segmented
+            label="Cheltuieli"
+            value={view}
+            onChange={(next: LedgerView) => {
+              setView(next)
+              setPage(0)
+              setOpen(null)
+            }}
+            options={[
+              { value: 'UNLINKED', label: waiting > 0 ? `Neasociate (${waiting})` : 'Neasociate' },
+              { value: 'LINKED', label: 'Asociate' },
+              { value: 'OTHER', label: 'Alte mișcări' },
+            ]}
+          />
+        </div>
         {ledger.error && <ErrorBlock message={ledger.error} onRetry={ledger.reload} />}
         {!data && !ledger.error && <LoadingBlock />}
-        {data && data.items.length === 0 && <EmptyText>Nicio tranzacție pentru filtrele alese.</EmptyText>}
+        {data && data.items.length === 0 && <EmptyText>{EMPTY_VIEW[view]}</EmptyText>}
         {data && data.items.length > 0 && (
           <>
             <div className="ac-tablewrap ac-tablewrap--flat" style={{ opacity: ledger.loading ? 0.6 : 1 }}>
-              <table className="p-table ac-table--dense" style={{ minWidth: 1100 }}>
+              <table className="p-table ac-table--dense" style={{ minWidth: 860 }}>
                 <thead>
                   <tr>
                     <th style={{ width: 40 }} />
                     <th>Dată</th>
-                    <th>Document</th>
-                    <th>Sursă</th>
-                    <th>Contrapartidă</th>
-                    <th>Descriere</th>
-                    <th>Tip</th>
+                    <th>{view === 'OTHER' ? 'Mișcare' : 'Cheltuială'}</th>
+                    {view !== 'UNLINKED' && <th>Document</th>}
                     <th>Metodă</th>
                     <th className="p-r">Sumă</th>
                     <th className="p-r">Deductibil</th>
@@ -345,6 +429,8 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                   {data.items.map((entry) => {
                     const expanded = open === entry.id
                     const locked = entry.status === 'LOCKED'
+                    const expense = expenseOf.get(entry.id)
+                    const file = fileOf(entry, expense)
                     return (
                       <Fragment key={entry.id}>
                         <tr>
@@ -368,9 +454,6 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                               {formatDate(entry.date)}
                             </span>
                           </td>
-                          <td className="ac-nowrap">{entry.documentRef ?? entry.documentLabel}</td>
-                          <td>{LEDGER_SOURCE_LABEL[entry.source]}</td>
-                          <td>{entry.counterparty ?? EMPTY}</td>
                           <td>
                             {/* QA 1: aceeași explicație ca RJIP; textul băncii doar ca detaliu. */}
                             <span
@@ -381,9 +464,25 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                               {entry.exception && <LuTriangleAlert style={{ color: 'var(--warn)', flexShrink: 0 }} aria-label={REGISTER_EXCEPTION_LABEL[entry.exception]} />}
                               <span>{entry.explanation ?? entry.description}</span>
                             </span>
+                            {/* Furnizorul, dacă explicația nu-l numește deja; la celelalte mișcări și felul lor. */}
+                            <span className="ac-caption">
+                              {[view === 'OTHER' && LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType], !(entry.explanation ?? entry.description).includes(entry.counterparty ?? '') && entry.counterparty]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
                           </td>
-                          <td>{LEDGER_TRANSACTION_TYPE_LABEL[entry.transactionType]}</td>
-                          <td>{PAYMENT_METHOD_LABEL[entry.paymentMethod]}</td>
+                          {view !== 'UNLINKED' && (
+                            <td>
+                              <span className="ac-row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                                {file && <IconButton size="sm" icon={LuFileText} label="Deschide documentul" onClick={() => void run(`open-${entry.id}`, () => openExpenseFile(file))} />}
+                                {(view === 'LINKED' && entry.documentLabel) || (entry.documentRef ?? entry.documentLabel)}
+                              </span>
+                            </td>
+                          )}
+                          <td className="ac-nowrap">
+                            {PAYMENT_METHOD_LABEL[entry.paymentMethod]}
+                            {entry.source !== 'BANK' && entry.source !== 'MANUAL' && <span className="ac-caption">{LEDGER_SOURCE_LABEL[entry.source]}</span>}
+                          </td>
                           <td className="p-r ac-num ac-nowrap">{formatLei(entry.amount)}</td>
                           <td className="p-r ac-num ac-nowrap">
                             {/* În REF intră doar cheltuiala justificată cu document (R01): aceeași cifră ca registrul. */}
@@ -391,10 +490,24 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                             {entry.deductibilityType && <span className="ac-caption">{DEDUCTIBILITY_TYPE_LABEL[entry.deductibilityType]}</span>}
                           </td>
                           <td>
-                            <AccountingBadge descriptor={LEDGER_ENTRY_STATUS[entry.status]} />
+                            {expense && !isVerified(expense) ? (
+                              <Badge tone={isRejected(expense) ? 'neg' : 'warn'}>{isRejected(expense) ? 'Document respins' : 'Document de aprobat'}</Badge>
+                            ) : (
+                              <AccountingBadge descriptor={LEDGER_ENTRY_STATUS[entry.status]} />
+                            )}
                           </td>
                           <td className="ac-cellactions">
-                            {!readOnly && !locked && entry.status !== 'VERIFIED' && !needsClassification(entry) && (
+                            {!readOnly && !locked && view === 'UNLINKED' && (
+                              <Button size="sm" variant="primary" onClick={() => setLinking(entry)}>
+                                Asociază document
+                              </Button>
+                            )}
+                            {!readOnly && !locked && expense && !isVerified(expense) && !isRejected(expense) && (
+                              <Button size="sm" variant="primary" onClick={() => setReview({ expense })}>
+                                Aprobă documentul
+                              </Button>
+                            )}
+                            {!readOnly && !locked && view !== 'UNLINKED' && entry.status !== 'VERIFIED' && !needsClassification(entry) && (
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -432,8 +545,14 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
                         </tr>
                         {expanded && (
                           <tr className="ac-detailrow">
-                            <td colSpan={12}>
-                              <EntryDetails entry={entry} categoryLabel={categoryLabel(entry.category)} />
+                            <td colSpan={view === 'UNLINKED' ? 8 : 9}>
+                              <EntryDetails
+                                entry={entry}
+                                categoryLabel={categoryLabel(entry.category)}
+                                expense={expense && !isRejected(expense) && !readOnly ? expense : undefined}
+                                onReview={() => setReview({ expense })}
+                                onReject={() => setRejecting(expense ?? null)}
+                              />
                             </td>
                           </tr>
                         )}
@@ -453,7 +572,6 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
         )}
       </section>
 
-      <PeriodsPanel summary={summary} onChanged={changed} />
       {vatPayment && <D301PaymentDialog key={vatPayment.id} entry={vatPayment} onClose={() => setVatPayment(null)} onChanged={changed} />}
 
       <ReasonDialog
@@ -473,66 +591,27 @@ export function TransactionsTab({ summary, onSummaryChanged, period }: DossierTa
         />
       </ReasonDialog>
 
-      <Dialog
-        open={expense !== null}
-        onClose={() => setExpense(null)}
-        title="Document de cheltuială"
-        width={600}
-        footer={
-          <>
-            <Button onClick={() => setExpense(null)}>Închide</Button>
-            {expense?.proposedMatch && (
-              <Button
-                variant="primary"
-                disabled={busy !== null}
-                loading={busy === 'match'}
-                onClick={() =>
-                  run(
-                    'match',
-                    async () => {
-                      if (!expense.expenseDocumentId) throw new Error('Documentul nu are identificatorul necesar pentru confirmarea plății.')
-                      await accountingApi.ledger.confirmExpenseDocument(summary.id, expense.expenseDocumentId, {
-                        payment: 'BANK',
-                        ledgerEntryId: expense.proposedMatch!.id,
-                        personalAmount: expense.suggestedPersonalAmount ?? null,
-                        category: expense.proposedMatch!.category ?? null,
-                      })
-                      setExpense(null)
-                      changed()
-                    },
-                    'Documentul a fost atașat tranzacției.',
-                  )
-                }
-              >
-                Confirmă potrivirea
-              </Button>
-            )}
-          </>
-        }
-      >
-        {expense && (
-          <div className="ac-stack">
-            <p className="ac-text">
-              RIDElance a citit: {expense.extracted.merchant ?? 'comerciant necunoscut'}
-              {expense.extracted.merchantCui ? ` (CUI ${expense.extracted.merchantCui})` : ''}, {formatDate(expense.extracted.date)}, {formatLei(expense.extracted.total)}
-              {expense.extracted.items.length > 0 ? ` · ${expense.extracted.items.join(', ')}` : ''}
-              {expense.extracted.paymentOnReceipt ? ` · pe bon: ${expense.extracted.paymentOnReceipt === 'CARD' ? 'card' : 'numerar'}` : ''}.
-            </p>
-            {(expense.extracted.issues?.length ?? 0) > 0 && <Note tone="warn">{expense.extracted.issues!.join(' ')}</Note>}
-            {expense.proposedMatch ? (
-              <Note tone="accent">
-                Potrivire propusă: {formatDate(expense.proposedMatch.date)} · {expense.proposedMatch.counterparty ?? expense.proposedMatch.description} ·{' '}
-                {formatLei(expense.proposedMatch.amount)}. Confirmă dacă documentul justifică această plată.
-              </Note>
-            ) : (
-              <Note tone="warn">Nicio tranzacție potrivită. Poți adăuga plata manual.</Note>
-            )}
-            {(expense.suggestedPersonalAmount ?? 0) > 0 && (
-              <Note tone="warn">Articole personale identificate: {formatLei(expense.suggestedPersonalAmount)}. Această parte rămâne nedeductibilă.</Note>
-            )}
-          </div>
-        )}
-      </Dialog>
+      {linking && <LinkDocumentDialog key={linking.id} pfaId={summary.id} payment={linking} onClose={() => setLinking(null)} onLinked={changed} />}
+      {review && (
+        <AddExpenseDialog
+          pfaRegistrationId={summary.id}
+          expense={review.expense}
+          approveDocument
+          linkTo={review.payment && paymentToLink(review.payment)}
+          // Și la închidere fără salvare: documentul abia încărcat trebuie să apară la „Documente de asociat”.
+          onClose={() => {
+            setReview(null)
+            if (!review.expense) documents.reload()
+          }}
+          onSaved={changed}
+        />
+      )}
+      <DocumentRejectDialog
+        key={rejecting?.id ?? 'none'}
+        document={rejecting ? ({ id: rejecting.documentId, category: rejecting.itemName, originalFileName: rejecting.originalFileName } as unknown as DocumentSummary) : null}
+        onClose={() => setRejecting(null)}
+        onConfirm={(_, note) => (rejecting ? reject(rejecting, note) : Promise.resolve(false))}
+      />
 
       <Dialog
         open={zReport !== null}

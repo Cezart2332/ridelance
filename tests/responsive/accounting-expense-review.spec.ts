@@ -38,6 +38,15 @@ async function setup(page: Page, delayed = false) {
       paymentMethod: saved!.paymentMethod, paymentDate: saved!.paymentDate, deductibleAmount: 150, deductibleLabel: '50%' }]
     return route.fulfill({ json: expenses[0] })
   })
+  // Plata cheltuielii aprobate, așa cum o întoarce registrul.
+  await page.route(`**/accounting/pfas/${PFA}/ledger?*`, route => {
+    const view = new URL(route.request().url()).searchParams.get('view')
+    const items = saved && view === 'LINKED' ? [{ id: 'ledger', pfaId: PFA, date: '2026-10-03', documentLabel: 'BF100', source: 'UPLOAD', sourceDocumentId: 'document',
+      eFacturaMessageId: null, externalId: null, amount: -320, currency: 'RON', description: 'Combustibil', counterparty: 'OMV PETROM', paymentMethod: 'CASH',
+      transactionType: 'EXPENSE', category: 'FUEL', deductibilityType: null, deductiblePercent: 50, deductibleAmount: 150, refDeductibleAmount: 150, deductibilityRule: null,
+      status: 'AUTO_IMPORTED', reconciliationStatus: 'MATCHED', accountingPeriod: '2026-10', closedPeriodFlag: false, rowVersion: '1' }] : []
+    return route.fulfill({ json: { items, page: 1, pageSize: 25, total: items.length } })
+  })
   await page.route(`${endpoint}/sync-sources`, route => route.fulfill({ json: ['Plățile și facturile au fost actualizate.'] }))
   return () => saved
 }
@@ -45,7 +54,7 @@ async function setup(page: Page, delayed = false) {
 test('current-month expenses: auto category, cash review and approval, immediate register amounts', async ({ page }) => {
   const saved = await setup(page)
   await page.goto(`${clientProfileUrl(PFA, 'cheltuieli')}&luna=2026-10`)
-  await page.getByRole('button', { name: 'Adaugă cheltuială', exact: true }).click()
+  await page.getByRole('button', { name: 'Adaugă document', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('input[type=file]').setInputFiles({ name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') })
   await expect(dialog.getByRole('combobox', { name: 'Categorie contabilă' })).toHaveText('Combustibil')
@@ -58,7 +67,11 @@ test('current-month expenses: auto category, cash review and approval, immediate
   await expect(dialog).not.toBeVisible()
   expect(saved()).toMatchObject({ accountingCategory: 'FUEL', personalAmount: 20, amountRon: 320,
     paymentMethod: 'Cash', paymentDate: '2026-10-03', approveDocument: true })
-  await expect(page.getByText(/Deductibil în REF: 150 lei/)).toBeVisible()
+  // Cheltuiala în numerar e la „Asociate”, în același tab cu cele din bancă, cu partea deductibilă din REF.
+  await expect(page.getByText('Documente de asociat', { exact: false })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Asociate', exact: true }).click()
+  await expect(page.getByRole('cell', { name: 'Numerar' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '150,00 lei' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
   await page.getByRole('tab', { name: 'Luna', exact: true }).click()
   await expect(page.getByText(/Procesarea declarațiilor și închiderea lunii devin disponibile/)).toBeVisible()
@@ -71,7 +84,7 @@ test('current-month expenses: auto category, cash review and approval, immediate
 test('background extraction preserves manual edits while proposing the category automatically', async ({ page }) => {
   await setup(page, true)
   await page.goto(`${clientProfileUrl(PFA, 'cheltuieli')}&luna=2026-10`)
-  await page.getByRole('button', { name: 'Adaugă cheltuială', exact: true }).click()
+  await page.getByRole('button', { name: 'Adaugă document', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('input[type=file]').setInputFiles({ name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') })
   await expect(dialog.getByText(/Documentul se citește în fundal/)).toBeVisible()
@@ -85,7 +98,7 @@ test('background extraction preserves manual edits while proposing the category 
 test('bank receipt: requires an existing payment and keeps the bank date and amount', async ({ page }) => {
   const saved = await setup(page)
   await page.goto(`${clientProfileUrl(PFA, 'cheltuieli')}&luna=2026-10`)
-  await page.getByRole('button', { name: 'Adaugă cheltuială', exact: true }).click()
+  await page.getByRole('button', { name: 'Adaugă document', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('input[type=file]').setInputFiles({ name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') })
   await dialog.getByRole('combobox', { name: 'Cum a fost plătită?' }).click()
@@ -124,7 +137,7 @@ test('rejecting an expense asks why, then shows it rejected with the reason and 
   expect(writes).toEqual([{ status: 'Rejected', note: 'Bonul nu e lizibil.' }])
   await expect(page.getByText('Respinsă', { exact: true })).toBeVisible()
   await expect(page.getByText('Motiv: Bonul nu e lizibil.')).toBeVisible()
-  for (const name of ['Respinge', 'Aprobă cheltuiala', 'Verifică / modifică', 'Vezi documentul']) {
+  for (const name of ['Respinge', 'Asociază', 'Deschide documentul']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
 })

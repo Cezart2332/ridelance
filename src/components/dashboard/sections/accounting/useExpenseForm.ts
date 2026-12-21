@@ -5,16 +5,27 @@ import { getErrorMessage } from '../../../../utils/errorHandler'
 
 export type ExpensePayment = '' | 'Cash' | 'Bank' | 'Unpaid'
 
+/** Plata deja înregistrată căreia documentul îi devine justificativ. */
+export interface PaymentToLink {
+  id: string
+  date: string
+  /** În valoare absolută. */
+  amount: number
+  bank: boolean
+  label: string
+}
+
 type Setter = Dispatch<SetStateAction<string>>
 
 /**
  * Starea și regulile formularului de cheltuială, comune pentru PFA (kit-ul nou)
  * și pentru contabil (MUI): încărcare, citire OCR, clasificare, plată, salvare.
  */
-export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = false, onSaved, onClose }: {
+export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = false, linkTo, onSaved, onClose }: {
   pfaRegistrationId: string | null
   expense?: DeductibleExpense
   approveDocument?: boolean
+  linkTo?: PaymentToLink
   onSaved: (expense: DeductibleExpense) => void
   onClose: () => void
 }) {
@@ -68,6 +79,14 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
     if (!preserve || !touched.has('payment')) setPaymentState(read.paymentMethod === 'Cash' || read.paymentMethod === 'Bank' ? read.paymentMethod : '')
     put('paidOn', setPaidOn, read.paymentDate ?? read.date ?? '')
     put('bankId', setBankId, read.paymentMethod === 'Bank' ? read.ledgerEntryId ?? '' : '')
+    if (linkTo) {
+      // Plata e aleasă deja; de pe ea vin și data, și suma pe care documentul nu le-a dat.
+      setPaymentState(linkTo.bank ? 'Bank' : 'Cash')
+      setPaidOn(linkTo.date)
+      setBankId(linkTo.id)
+      if (!read.date) put('date', setDate, linkTo.date)
+      if (read.total === null) put('amount', setAmount, linkTo.amount.toString())
+    }
   }
 
   useEffect(() => {
@@ -195,7 +214,7 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
         confirm: true,
         paymentMethod: payment,
         paymentDate: payment === 'Unpaid' ? null : paidOn,
-        ledgerEntryId: payment === 'Bank' ? bankId : null,
+        ledgerEntryId: linkTo?.id ?? (payment === 'Bank' ? bankId : null),
         accountingCategory: category,
         personalAmount: privatePart,
         documentNumber: number || null,

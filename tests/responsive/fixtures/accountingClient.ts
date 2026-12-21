@@ -71,6 +71,8 @@ export async function mockAccountingClient(
   )
   await page.route(`**/accounting/pfas/${client.pfaId}/declarations**`, (route) => route.fulfill({ json: [] }))
   await page.route(`**/accounting/pfas/${client.pfaId}/platform-documents**`, (route) => route.fulfill({ json: [] }))
+  await page.route(`**/accounting/pfas/${client.pfaId}/ledger?*`, (route) => route.fulfill({ json: { items: [], page: 1, pageSize: 25, total: 0 } }))
+  await page.route(`**/accounting/pfas/${client.pfaId}/expense-documents/open`, (route) => route.fulfill({ json: [] }))
   // Reconcilierea lunii: antetul dosarului o cere la deschidere. Fără răspuns, cererea pleacă spre
   // serverul real (oprit în teste) și pagina arată „Serverul nu răspunde”.
   await page.route(`**/accounting/pfas/${client.pfaId}/periods/*/reconciliation`, (route) => route.fulfill({ json: null }))

@@ -45,16 +45,15 @@ export const DOSSIER_SECTION_LABEL: Record<DossierSection, string> = {
 
 /**
  * Profilul unui client din „Clienți PFA” (dashboard-ul contabilului): dosarul contabil și
- * spațiul de lucru vechi (venituri, taxe, bancă, cheltuieli, note, chat) într-un singur loc.
+ * spațiul de lucru vechi (venituri, taxe, cheltuieli, note, chat) într-un singur loc.
  * Secțiunile comune cu dosarul (`declaratii`, `documente`, …) au aceleași nume, ca legăturile din
  * luna fiscală să ducă la fel în ambele.
  */
-export const CLIENT_SECTIONS = ['luna', 'banca', 'cheltuieli', 'registre', 'anual', 'anaf', 'mesaje', 'setari', 'istoric'] as const
+export const CLIENT_SECTIONS = ['luna', 'cheltuieli', 'registre', 'anual', 'anaf', 'mesaje', 'setari', 'istoric'] as const
 export type ClientSection = (typeof CLIENT_SECTIONS)[number]
 
 export const CLIENT_SECTION_LABEL: Record<ClientSection, string> = {
   luna: 'Luna',
-  banca: 'Bancă',
   cheltuieli: 'Cheltuieli',
   registre: 'Registre',
   anual: 'Anual',
@@ -69,7 +68,8 @@ export const CLIENT_SECTION_ALIASES: Record<string, ClientSection> = {
   prezentare: 'luna',
   documente: 'luna',
   declaratii: 'luna',
-  tranzactii: 'banca',
+  tranzactii: 'cheltuieli',
+  banca: 'cheltuieli',
   fiscal: 'luna',
   taxe: 'luna',
   venituri: 'luna',

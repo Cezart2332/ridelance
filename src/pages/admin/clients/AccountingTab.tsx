@@ -3,13 +3,12 @@ import { useSearchParams } from 'react-router-dom'
 import { LuEllipsis, LuScale } from 'react-icons/lu'
 
 import { ClientNotificationDialog } from '../../../components/contabil/ClientNotificationDialog'
-import { DeductibleExpensesPanel } from '../../../components/dashboard/sections/DeductibleExpensesPanel'
 import { Card, Empty, IconButton, Loading, MenuItem, MonthInput, Note, Popover, Tabs, useMenu, useToast } from '../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../../shared/accounting/api/accountingApi'
 import { formatDate } from '../../../shared/accounting/format'
 import { AnnualTab } from '../../../shared/accounting/ui/annual/AnnualTab'
 import { ClientHistorySection } from '../../../shared/accounting/ui/clients/ClientHistorySection'
-import { TransactionsTab } from '../../../shared/accounting/ui/ledger/TransactionsTab'
+import { ExpensesTab } from '../../../shared/accounting/ui/expenses/ExpensesTab'
 import { AccountingConfigContext, CLIENT_SECTION_ALIASES, CLIENT_SECTION_LABEL, type ClientSection } from '../../../shared/accounting/ui/navigation'
 import { NotifyContext, type NotifySeverity } from '../../../shared/accounting/ui/notify'
 import type { DossierTabProps } from '../../../shared/accounting/ui/pfa/PfaDossierView'
@@ -19,11 +18,11 @@ import { SettingsTab } from '../../../shared/accounting/ui/settings/SettingsTab'
 import { useApi } from '../../../shared/accounting/ui/useApi'
 import { AnafTab } from '../../../shared/accounting/ui/workspace/AnafTab'
 import { MonthTab } from '../../../shared/accounting/ui/workspace/MonthTab'
-import { currentCalendarPeriod, currentFiscalPeriod } from '../../../shared/accounting/ui/workspace/status'
+import { currentCalendarPeriod } from '../../../shared/accounting/ui/workspace/status'
 import { ACCOUNTING_TABS } from '../adminNav'
 
 /** Secțiunile contabile ale fișei. „Mesaje” a plecat în tabul „Mesaje” al fișei. */
-const SECTIONS = ['luna', 'banca', 'cheltuieli', 'registre', 'anual', 'anaf', 'setari', 'istoric'] as const satisfies readonly ClientSection[]
+const SECTIONS = ['luna', 'cheltuieli', 'registre', 'anual', 'anaf', 'setari', 'istoric'] as const satisfies readonly ClientSection[]
 type Section = (typeof SECTIONS)[number]
 
 function sectionOf(raw: string | null): Section {
@@ -71,11 +70,11 @@ function AccountingMenu({ items }: { items: Array<{ key: string; label: string; 
 }
 
 /**
- * Tabul „Contabilitate” din fișa clientului: luna, banca, cheltuielile, registrele, anualul, ANAF,
+ * Tabul „Contabilitate” din fișa clientului: luna, cheltuielile, registrele, anualul, ANAF,
  * setările și istoricul contabil — ce era înainte în „Clienți PFA → Fișe contabile”, alt ecran
  * cu altă listă de clienți. Luna se alege o dată, în bara tabului.
  */
-export function AccountingTab({ pfaId, clientUserId, clientName }: { pfaId: string; clientUserId: string; clientName: string }) {
+export function AccountingTab({ pfaId, clientName }: { pfaId: string; clientName: string }) {
   const [params, setParams] = useSearchParams()
   const toast = useToast()
   const summary = useApi(() => accountingApi.pfas.getSummary(pfaId), [pfaId])
@@ -84,8 +83,7 @@ export function AccountingTab({ pfaId, clientUserId, clientName }: { pfaId: stri
   const [historyKey, setHistoryKey] = useState(0)
 
   const section = sectionOf(params.get('sectiune'))
-  const current = currentFiscalPeriod()
-  const period = params.get('luna') ?? summary.data?.currentPeriod ?? current
+  const period = params.get('luna') ?? currentCalendarPeriod()
   const [year, month] = period.split('-').map(Number)
 
   const set = (changes: Record<string, string | null>) => {
@@ -124,16 +122,7 @@ export function AccountingTab({ pfaId, clientUserId, clientName }: { pfaId: stri
 
       <div className="a-legacy">
         {section === 'luna' && <MonthTab key={period} summary={pfa} period={period} onSummaryChanged={summary.reload} />}
-        {section === 'banca' && <TransactionsTab key={period} {...tabProps} period={period} />}
-        {section === 'cheltuieli' && (
-          <DeductibleExpensesPanel
-            year={year}
-            month={month}
-            pfaRegistrationId={pfa.id}
-            contabilContext={{ userId: clientUserId, pfaRegistrationId: pfa.id }}
-            onSnackbar={(message, severity) => toast(message, severity)}
-          />
-        )}
+        {section === 'cheltuieli' && <ExpensesTab key={period} {...tabProps} period={period} />}
         {section === 'registre' && <RegistersTab {...tabProps} />}
         {section === 'anual' && <AnnualTab {...tabProps} />}
         {section === 'anaf' && <AnafTab pfaId={pfa.id} />}

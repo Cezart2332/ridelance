@@ -7,7 +7,7 @@ import { ENGAGEMENT_STATUS, PFA_MONTH_STATUS } from '../../statusLabels'
 import { AccountingBadge, ErrorBlock, LoadingBlock } from '../components'
 import { DeclarationsTab } from '../declarations/DeclarationsTab'
 import { PlatformDocumentsTab } from '../documents/PlatformDocumentsTab'
-import { TransactionsTab } from '../ledger/TransactionsTab'
+import { ExpensesTab } from '../expenses/ExpensesTab'
 import { DOSSIER_SECTIONS, DOSSIER_SECTION_LABEL, useAccountingNav, type DossierSection } from '../navigation'
 import { RegistersTab } from '../registers/RegistersTab'
 import { SettingsTab } from '../settings/SettingsTab'
@@ -39,7 +39,7 @@ function SectionContent({ section, props }: { section: DossierSection; props: Do
     case 'documente':
       return <PlatformDocumentsTab {...props} />
     case 'tranzactii':
-      return <TransactionsTab {...props} />
+      return <ExpensesTab {...props} />
     case 'registre':
       return <RegistersTab {...props} />
     case 'setari':

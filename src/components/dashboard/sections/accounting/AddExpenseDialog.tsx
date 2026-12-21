@@ -2,34 +2,39 @@ import { useRef } from 'react'
 
 import type { DeductibleExpense } from '../../../../services/expense.service'
 import { openDocument } from '../../../common/documentViewerBus'
-import { useExpenseForm, type ExpensePayment } from './useExpenseForm'
+import { useExpenseForm, type ExpensePayment, type PaymentToLink } from './useExpenseForm'
 import { DateField } from '../../../common/DateField'
 import { Button, Dialog, Field, Input, Note, Select, Spinner } from '../../pfa-ui'
 
 /** Formularul de verificare pentru contabil. PFA-ul folosește `ExpenseDialog`. */
-export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument = false, onClose, onSaved }: {
+export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument = false, linkTo, onClose, onSaved }: {
   pfaRegistrationId: string | null
   expense?: DeductibleExpense
   approveDocument?: boolean
+  /** Pornit de pe o plată: documentul se asociază direct ei. */
+  linkTo?: PaymentToLink
   onClose: () => void
   onSaved: (expense: DeductibleExpense) => void
 }) {
-  const form = useExpenseForm({ pfaRegistrationId, expense, approveDocument, onSaved, onClose })
+  const form = useExpenseForm({ pfaRegistrationId, expense, approveDocument, linkTo, onSaved, onClose })
   const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment, bankId } = form
   const input = useRef<HTMLInputElement>(null)
+  let title = expense ? 'Verifică și modifică cheltuiala' : 'Adaugă cheltuială'
+  if (linkTo) title = 'Asociază documentul cu plata'
+  const otherAmount = linkTo && fields.amount[0].trim() !== '' && Number(fields.amount[0].trim().replace(',', '.')) !== linkTo.amount
 
   return (
     <Dialog
       open
       width={600}
       onClose={saving ? () => {} : onClose}
-      title={expense ? 'Verifică și modifică cheltuiala' : 'Adaugă cheltuială'}
+      title={title}
       footer={
         <>
           <Button disabled={saving} onClick={onClose}>
             Închide
           </Button>
-          <Button variant="primary" disabled={!canSave} loading={saving} onClick={() => void form.save()}>
+          <Button variant="primary" disabled={!canSave || Boolean(otherAmount)} loading={saving} onClick={() => void form.save()}>
             {saving ? 'Se salvează…' : approveDocument ? 'Aprobă cheltuiala și plata' : 'Confirmă cheltuiala și plata'}
           </Button>
         </>
@@ -38,6 +43,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
       <div className="p-stack" style={{ gap: 14 }}>
         {error && <Note tone="neg">{error}</Note>}
         {notice && <Note>{notice}</Note>}
+        {linkTo && <Note>Plata: {linkTo.label}</Note>}
         {loading && (
           <div className="p-row" style={{ gap: 12 }}>
             <Spinner />
@@ -108,20 +114,23 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
               </Note>
             )}
             {suggestion?.currency && suggestion.currency !== 'RON' && <Note tone="warn">Document în valută: plata necesită conversie și verificare contabilă.</Note>}
-            <Field label="Cum a fost plătită?">
-              <Select
-                aria-label="Cum a fost plătită?"
-                value={payment}
-                onValueChange={(value) => form.setPayment(value as ExpensePayment)}
-                placeholder="Alege situația plății"
-                options={[
-                  { value: 'Cash', label: 'Numerar' },
-                  { value: 'Bank', label: 'Card / transfer bancar din OpenBanking' },
-                  { value: 'Unpaid', label: 'Factură încă neplătită' },
-                ]}
-              />
-            </Field>
-            {payment === 'Bank' && (
+            {otherAmount && <Note tone="warn">Totalul documentului diferă de plată ({linkTo.amount.toLocaleString('ro-RO')} lei). Se pot asocia doar cu aceeași sumă.</Note>}
+            {!linkTo && (
+              <Field label="Cum a fost plătită?">
+                <Select
+                  aria-label="Cum a fost plătită?"
+                  value={payment}
+                  onValueChange={(value) => form.setPayment(value as ExpensePayment)}
+                  placeholder="Alege situația plății"
+                  options={[
+                    { value: 'Cash', label: 'Numerar' },
+                    { value: 'Bank', label: 'Card / transfer bancar din OpenBanking' },
+                    { value: 'Unpaid', label: 'Factură încă neplătită' },
+                  ]}
+                />
+              </Field>
+            )}
+            {payment === 'Bank' && !linkTo && (
               <>
                 <Button disabled={saving || loading} onClick={() => void form.refreshPayments()}>
                   Actualizează plățile și facturile ANAF
@@ -140,7 +149,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
                 )}
               </>
             )}
-            {payment && payment !== 'Unpaid' && (
+            {payment && payment !== 'Unpaid' && !linkTo && (
               <DateField label="Data plății" value={fields.paidOn[0]} disabled={payment === 'Bank'} onChange={(value) => fields.paidOn[1](value)} />
             )}
             {payment === 'Unpaid' && <Note>Factura rămâne în lista de documente. În RJIP și REF intră după înregistrarea plății.</Note>}

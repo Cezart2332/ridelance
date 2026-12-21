@@ -458,7 +458,7 @@ export function ClientPage({ client, onBack, onImpersonate }: { client: ClientSu
 
       {tab === 'contabilitate' && (
         <AccountingProviders>
-          <AccountingTab pfaId={client.id} clientUserId={client.userId} clientName={name} />
+          <AccountingTab pfaId={client.id} clientName={name} />
         </AccountingProviders>
       )}
 

@@ -55,6 +55,7 @@ import type {
   JobRef,
   LedgerEntry,
   LedgerQuery,
+  OpenExpenseDocument,
   ManualLedgerEntryRequest,
   Paged,
   PeriodCorrection,
@@ -284,6 +285,8 @@ export interface AccountingApi {
     import(pfaId: string): Promise<{ source: string; created: number; updated: number; notes: string[] }[]>
     associateD301Payment(pfaId: string, id: string, request: { versionId: string; confirmNonRecoverable: boolean; reason: string }): Promise<LedgerEntry>
     createManual(pfaId: string, request: ManualLedgerEntryRequest): Promise<LedgerEntry>
+    /** Documentele fără plată și facturile e-Factura cu rest de plată. */
+    openDocuments(pfaId: string): Promise<OpenExpenseDocument[]>
     uploadExpenseDocument(pfaId: string, file: File): Promise<ExpenseDocumentUploadResult>
     confirmExpenseDocument(pfaId: string, expenseDocumentId: string, request: ConfirmExpenseDocumentRequest): Promise<LedgerEntry>
     matchProposals(pfaId: string): Promise<MatchProposal[]>

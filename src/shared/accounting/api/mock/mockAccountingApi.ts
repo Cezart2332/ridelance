@@ -29,6 +29,8 @@ import type {
   JobResultItem,
   JobType,
   LedgerEntry,
+  LedgerView,
+  OpenExpenseDocument,
   OverviewRow,
   PfaAccountingSettings,
   ClientContact,
@@ -192,6 +194,15 @@ function mockSpvMessages(pfaId: string): SpvMessage[] {
 /** e-Factura în mock: conexiunea „se face” direct, iar un client conectat primește două facturi. */
 let anafConnection: AnafConnection | null = null
 /** Bonurile încărcate în mock, până la confirmare. */
+/** Aceeași împărțire ca în backend (`LedgerViews`): fiecare înregistrare e în exact o parte. */
+function ledgerView(entry: LedgerEntry): LedgerView {
+  if (entry.transactionType !== 'EXPENSE' || entry.stornoOfEntryId) return 'OTHER'
+  if (entry.sourceDocumentId || entry.eFacturaMessageId) return 'LINKED'
+  // Fixture-urile marchează plățile din bancă „MATCHED” și fără document; în backend sunt „UNMATCHED”.
+  const missing = entry.reconciliationStatus === 'UNMATCHED' || (entry.source === 'BANK' && !/comision/i.test(entry.description))
+  return missing || entry.source === 'MANUAL' ? 'UNLINKED' : 'LINKED'
+}
+
 const mockExpenseDocuments = new Map<
   string,
   { pfaId: string; documentId: string; total: number | null; date: string | null; merchant: string | null; confirmed?: boolean }
@@ -2169,8 +2180,37 @@ export function createMockAccountingApi(): AccountingApi {
             .filter((entry) => !query?.status || entry.status === query.status)
             .filter((entry) => !query?.type || entry.transactionType === query.type)
             .filter((entry) => !query?.source || entry.source === query.source)
+            .filter((entry) => !query?.view || ledgerView(entry) === query.view)
             .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
           return { items: items.slice((page - 1) * pageSize, page * pageSize), page, pageSize, total: items.length }
+        }),
+
+      openDocuments: (pfaId) =>
+        respond(() => {
+          findPfa(pfaId)
+          const documents: OpenExpenseDocument[] = [...mockExpenseDocuments.entries()]
+            .filter(([, document]) => document.pfaId === pfaId && !document.confirmed)
+            .map(([id, document]) => ({
+              kind: 'DOCUMENT',
+              id,
+              sourceId: document.documentId,
+              date: document.date,
+              number: null,
+              supplier: document.merchant,
+              amount: document.total,
+            }))
+          const invoices: OpenExpenseDocument[] = (anafLinks[pfaId]?.messages ?? [])
+            .filter((message) => message.kind === 'RECEIVED' && !message.isRideInvoice && message.paymentStatus !== 'PAID' && (message.totalAmount ?? 0) > 0)
+            .map((message) => ({
+              kind: 'E_FACTURA',
+              id: message.id,
+              sourceId: message.id,
+              date: message.issueDate,
+              number: message.invoiceNumber,
+              supplier: message.supplierName,
+              amount: round2((message.totalAmount ?? 0) - message.paidAmount),
+            }))
+          return [...documents, ...invoices]
         }),
 
       update: (id, request) =>

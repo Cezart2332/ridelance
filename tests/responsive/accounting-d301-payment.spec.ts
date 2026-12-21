@@ -25,14 +25,15 @@ async function setup(page: Page) {
       refDeductibleAmount: 3304, deductiblePercent: 100, rowVersion: '2' }
     return route.fulfill({ json: entry })
   })
-  await page.route(`**/accounting/pfas/${PFA}/ledger/import`, route => route.fulfill({ json: [{ source: 'BOLT', created: 0, updated: 0,
-    notes: ['Bolt 08.2026: diferență la reconciliere; verifică rambursările și perioadele săptămânale.'] }] }))
+  await page.route(`**/pfa-registrations/${PFA}/deductible-expenses/sync-sources`, route => route.fulfill({ json:
+    ['Bolt 08.2026: diferență la reconciliere; verifică rambursările și perioadele săptămânale.'] }))
   return () => calls
 }
 
 test('D301: associates an actual September payment with the August declaration, after explicit tax confirmation', async ({ page }) => {
   const calls = await setup(page)
   await page.goto(clientProfileUrl(PFA, 'banca'))
+  await page.getByRole('button', { name: 'Alte mișcări', exact: true }).click({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Asociază D301', exact: true }).click({ timeout: 60_000 })
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Asociază plata', exact: true })).toBeDisabled()
@@ -44,7 +45,8 @@ test('D301: associates an actual September payment with the August declaration, 
   await dialog.getByRole('button', { name: 'Asociază plata', exact: true }).click()
   await expect(dialog).not.toBeVisible()
   expect(calls()).toBe(1)
-  await expect(page.getByText('Cheltuială', { exact: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Sincronizează și reconciliază', exact: true }).click()
+  await page.getByRole('button', { name: 'Asociate', exact: true }).click()
+  await expect(page.getByRole('cell', { name: /3\.304,00 lei/ }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Sincronizează banca și ANAF', exact: true }).click()
   await expect(page.getByText(/Bolt 08.2026: diferență la reconciliere/)).toBeVisible()
 })
