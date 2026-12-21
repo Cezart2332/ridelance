@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { LuCircleAlert, LuFileUp, LuLandmark, LuShieldCheck, LuUnlink } from 'react-icons/lu'
+import { LuCircleAlert, LuLandmark, LuShieldCheck, LuUnlink } from 'react-icons/lu'
 
 import { BankActivityPanel } from '../../banking/BankActivityPanel'
 import { BankConnectPanel } from '../../banking/BankConnectPanel'
 import { Badge, Button, Card, Dialog, IconButton, Loading, Note, useToast } from '../pfa-ui'
-import { PageHeader } from '../ui'
 import { bankService, type BankConnectionDto } from '../../../services/bank.service'
 
 const formatDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
 
-interface BankTabProps {
-  onNavigate?: (section: string) => void
-}
-
-export function BankTab({ onNavigate }: BankTabProps) {
-
+export function BankTab() {
   const [loading, setLoading] = useState(true)
   const [connection, setConnection] = useState<BankConnectionDto | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -78,8 +72,6 @@ export function BankTab({ onNavigate }: BankTabProps) {
 
   return (
     <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-      <PageHeader title="Banca" />
-
       {error && <Note tone="neg">{error}</Note>}
 
       {/*
@@ -94,21 +86,7 @@ export function BankTab({ onNavigate }: BankTabProps) {
         </Note>
       )}
 
-      {!isLinked && (
-        <>
-          <BankConnectPanel connection={connection} onRefresh={loadConnection} onNotify={(message) => toast(message)} />
-
-          <div className="p-row p-small p-muted" style={{ gap: 8, padding: '0 4px' }}>
-            <LuFileUp aria-hidden style={{ width: 18, height: 18, color: 'var(--ink-3)' }} />
-            <span>
-              Preferi varianta manuală?{' '}
-              <button type="button" className="p-btn p-btn--link" onClick={() => onNavigate?.('documents')}>
-                Încarcă extrasul de cont din Documente
-              </button>
-            </span>
-          </div>
-        </>
-      )}
+      {!isLinked && <BankConnectPanel connection={connection} onRefresh={loadConnection} onNotify={(message) => toast(message)} />}
 
       {/* Conectat: card conexiune + tranzacții */}
       {isLinked && connection && (

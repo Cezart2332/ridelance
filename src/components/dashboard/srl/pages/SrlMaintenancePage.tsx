@@ -1,174 +1,107 @@
-import { useEffect, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { useState } from 'react'
+import { LuPlus, LuWrench } from 'react-icons/lu'
+import { Link } from 'react-router-dom'
 
 import { srlCarPath } from '../../../../config/srlNavigation'
-import {
-  maintenanceService,
-  type MaintenanceEntry,
-  type MaintenanceOverview,
-} from '../../../../services/maintenance.service'
-import { Note, Skeleton } from '../../pfa-ui'
-import { Amount, PageHeader, Panel, StatCard, StatusChip } from '../../ui'
+import type { MaintenanceEntry } from '../../../../services/maintenance.service'
+import { useQuickActionIntent } from '../../layout/useQuickActionIntent'
+import { Badge, Button, Card, Empty, Money, Page, PageHeader, Select, Stat, Stats, formatNumber } from '../../pfa-ui'
+import { addDays, carName, dayOf, daysBetween, doneMaintenance, formatDay } from '../data/fleet'
+import { useFleet } from '../data/useFleet'
+import { MaintenanceEntryDialog } from '../MaintenanceEntryDialog'
+import { DataTable, PageError, PageLoading } from '../parts'
 
-/**
- * Mentenanța flotei, ca istoric.
- *
- * Ca la închirieri: intervenția se înregistrează pe mașina care a fost în service, din pagina ei.
- * Aici rămâne privirea de ansamblu — cât s-a cheltuit, ce urmează, pe care mașini — fără nimic de
- * apăsat, în afară de drumul înapoi la mașină.
- *
- * Intervențiile viitoare și cele trecute stau în aceeași listă, ordonate descrescător, fiindcă
- * întrebarea reală a unui administrator de flotă e „ce urmează și ce s-a făcut" — două tabele
- * separate ar fi rupt firul exact acolo unde e util să fie continuu.
- */
+const TITLE = 'Istoric service'
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
+/** Service-ul flotei: ce urmează și ce s-a făcut, în aceeași listă, ca firul să nu se rupă. */
 export function SrlMaintenancePage() {
-  const [overview, setOverview] = useState<MaintenanceOverview | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, reload, today } = useFleet()
+  const [carId, setCarId] = useState('')
+  const [adding, setAdding] = useState(false)
+  const { intent, clearIntent } = useQuickActionIntent()
 
-  useEffect(() => {
-    let cancelled = false
+  if (error && !data) return <PageError title={TITLE} message={error} onRetry={reload} />
+  if (!data) return <PageLoading title={TITLE} />
 
-    maintenanceService
-      .getOverview()
-      .then((data) => {
-        if (!cancelled) setOverview(data)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Nu am putut încărca mentenanța.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+  const entries = [...data.maintenance].filter((entry) => !carId || entry.carId === carId).sort((a, b) => b.performedAtUtc.localeCompare(a.performedAtUtc))
+  const done = doneMaintenance(data.maintenance, today)
+  const cost = (from: string) => done.filter((entry) => dayOf(entry.performedAtUtc) >= from).reduce((sum, entry) => sum + entry.costBani / 100, 0)
+  const close = () => {
+    setAdding(false)
+    clearIntent()
+  }
 
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  return (
+    <Page>
+      <PageHeader title={TITLE} actions={<Button variant="primary" icon={LuPlus} onClick={() => setAdding(true)} disabled={data.cars.length === 0}>Intervenție nouă</Button>} />
+      <Stats cols={4}>
+        <Stat label="Cost în 30 de zile" value={<Money value={cost(addDays(today, -29))} decimals={0} unit={null} />} unit="lei" />
+        <Stat label="Cost anul acesta" value={<Money value={cost(`${today.slice(0, 4)}-01-01`)} decimals={0} unit={null} />} unit="lei" />
+        <Stat label="Programate" value={data.maintenance.length - done.length} />
+        <Stat label="Mașini cu service" value={new Set(data.maintenance.map((entry) => entry.carId)).size} />
+      </Stats>
 
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} />
-        <div className="p-srl-stats4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} h={110} />
+      <Card
+        title="Intervenții"
+        flush
+        bare
+        aside={
+          data.cars.length > 1 && (
+            <Select
+              aria-label="Mașină"
+              value={carId}
+              onValueChange={setCarId}
+              options={[{ value: '', label: 'Toate mașinile' }, ...data.cars.map((car) => ({ value: car.id, label: carName(car) }))]}
+              style={{ width: 180 }}
+            />
+          )
+        }
+      >
+        <DataTable
+          isEmpty={entries.length === 0}
+          empty={<Empty icon={LuWrench} title="Nicio intervenție înregistrată" />}
+          columns={[{ label: 'Intervenție' }, { label: 'Mașină', desktop: true }, { label: 'Data', desktop: true }, { label: 'Kilometraj', right: true, desktop: true }, { label: 'Cost', right: true }]}
+        >
+          {entries.map((entry) => (
+            <tr key={entry.id}>
+              <td>
+                <div className="p-row p-row--wrap" style={{ gap: '4px 8px' }}>
+                  <span className="p-strong">{entry.title}</span>
+                  <EntryBadge entry={entry} today={today} />
+                </div>
+                <div className="p-xs p-subtle">
+                  <span className="p-show-sm">{entry.carLabel} · {formatDay(entry.performedAtUtc, false)}</span>
+                  <span className="p-hide-sm">{entry.notes}</span>
+                </div>
+              </td>
+              <td className="p-hide-sm"><Link to={srlCarPath(entry.carId)} className="p-rowlink">{entry.carLabel}</Link></td>
+              <td className="p-hide-sm p-muted p-nowrap">{formatDay(entry.performedAtUtc)}</td>
+              <td className="p-r p-hide-sm p-muted p-num">{entry.mileage != null ? `${formatNumber(entry.mileage, 0)} km` : '—'}</td>
+              <td className="p-r"><Money value={entry.costBani / 100} decimals={0} /></td>
+            </tr>
           ))}
-        </div>
-        <Skeleton h={280} />
-      </div>
-    )
-  }
+        </DataTable>
+      </Card>
 
-  if (error && !overview) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error}</Note>
-      </div>
-    )
-  }
-
-  const summary = overview?.summary
-  const entries = overview?.entries ?? []
-  const now = new Date()
-
-  return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-      <PageHeader title="Mentenanță" />
-
-      {summary && (
-        <div className="p-srl-stats4">
-          <Panel dense>
-            <div className="p-xs p-muted" style={{ fontWeight: 700 }}>
-              Cost mentenanță
-            </div>
-            <div style={{ marginTop: 6 }}>
-              <Amount value={summary.costLast30DaysBani / 100} unit="lei" size="card" decimals={0} />
-            </div>
-            <div className="p-xs p-subtle" style={{ marginTop: 5 }}>
-              ultimele 30 de zile
-            </div>
-          </Panel>
-          <StatCard label="Intervenții programate" value={String(summary.scheduledCount)} />
-          <StatCard label="Remindere active" value={String(summary.activeReminders)} />
-          <StatCard label="Vehicule monitorizate" value={String(summary.monitoredCars)} />
-        </div>
-      )}
-
-      <Panel title="Programări și istoric">
-        {entries.length === 0 ? (
-          <p className="p-muted" style={{ margin: 0, padding: '16px 0' }}>
-            Nicio intervenție înregistrată. Prima se adaugă din pagina unei mașini.
-          </p>
-        ) : (
-          <div className="p-table-wrap">
-            <table className="p-table" style={{ minWidth: 720 }}>
-              <thead>
-                <tr>
-                  {['Intervenție', 'Mașină', 'Data', 'Kilometraj', 'Cost', ''].map((h, i) => (
-                    <th key={h || i}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((entry) => (
-                  <EntryRow key={entry.id} entry={entry} now={now} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-    </div>
+      <MaintenanceEntryDialog
+        open={adding || intent === 'service'}
+        cars={data.cars}
+        onClose={close}
+        onSaved={() => {
+          close()
+          reload()
+        }}
+      />
+    </Page>
   )
 }
 
-function EntryRow({ entry, now }: { entry: MaintenanceEntry; now: Date }) {
-  const scheduled = new Date(entry.performedAtUtc) > now
-
-  return (
-    <tr style={{ verticalAlign: 'top' }}>
-      <td>
-        <div style={{ fontWeight: 700 }}>{entry.title}</div>
-        {entry.notes && <div className="p-xs p-muted">{entry.notes}</div>}
-      </td>
-      <td>
-        <RouterLink to={srlCarPath(entry.carId)} className="p-carlink">
-          {entry.carLabel}
-        </RouterLink>
-      </td>
-      <td style={{ fontWeight: 700 }}>{formatDate(entry.performedAtUtc)}</td>
-      <td className="p-muted">{entry.mileage != null ? `${entry.mileage.toLocaleString('ro-RO')} km` : '—'}</td>
-      <td>
-        <Amount value={entry.costBani / 100} unit="lei" size="row" decimals={0} />
-      </td>
-      <td>
-        {scheduled ? (
-          <StatusChip label="Programată" tone="warning" size="sm" outlined />
-        ) : (
-          <ReminderChip entry={entry} now={now} />
-        )}
-      </td>
-    </tr>
-  )
-}
-/** Reminderul, dacă există. Cel pe kilometraj nu are dată, deci se arată ca prag, nu ca termen. */
-function ReminderChip({ entry, now }: { entry: MaintenanceEntry; now: Date }) {
-  if (entry.reminderMileage != null) {
-    return <StatusChip label={`La ${entry.reminderMileage.toLocaleString('ro-RO')} km`} tone="neutral" size="sm" />
-  }
-
-  if (entry.reminderDateUtc) {
-    const due = new Date(entry.reminderDateUtc)
-    const days = Math.round((due.getTime() - now.getTime()) / 86_400_000)
-    if (days < 0) return <StatusChip label="Reminder depășit" tone="error" size="sm" outlined />
-    return <StatusChip label={`În ${days} zile`} tone={days <= 14 ? 'warning' : 'neutral'} size="sm" outlined />
-  }
-
-  return null
+/** Programată sau reamintire. Cea pe kilometraj n-are dată, deci se arată ca prag, nu ca termen. */
+function EntryBadge({ entry, today }: { entry: MaintenanceEntry; today: string }) {
+  if (dayOf(entry.performedAtUtc) > today) return <Badge tone="accent">Programată</Badge>
+  if (entry.reminderMileage != null) return <Badge>la {formatNumber(entry.reminderMileage, 0)} km</Badge>
+  if (!entry.reminderDateUtc) return null
+  const left = daysBetween(today, dayOf(entry.reminderDateUtc))
+  if (left < 0) return <Badge tone="neg">Reamintire depășită</Badge>
+  return <Badge tone={left <= 14 ? 'warn' : 'neutral'}>{left <= 60 ? `din nou în ${left} zile` : `din nou pe ${formatDay(entry.reminderDateUtc)}`}</Badge>
 }

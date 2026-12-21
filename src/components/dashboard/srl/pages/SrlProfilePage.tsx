@@ -8,8 +8,8 @@ import { NotificationPreferencesPanel } from '../../sections/profile/Notificatio
 import { PrivacyPanel } from '../../sections/profile/PrivacyPanel'
 import { SecurityPanel } from '../../sections/profile/SecurityPanel'
 import { PhoneVerificationPanel } from '../../sections/profile/PhoneVerificationPanel'
-import { Button, Field, Input, Note, Skeleton, Switch } from '../../pfa-ui'
-import { PageHeader, Panel, StatusChip } from '../../ui'
+import { Badge, Button, Field, Input, Note, Page, PageHeader, Switch } from '../../pfa-ui'
+import { Panel } from '../../ui'
 import {
   companyService,
   EMPTY_PAGE_MODERATION,
@@ -17,6 +17,8 @@ import {
   type CompanyProfile,
   type PublicVisibility,
 } from '../../../../services/company.service'
+import { SrlTabs } from '../PageTabs'
+import { PageError, PageLoading } from '../parts'
 import { useCompanyProfile } from '../useCompanyProfile'
 import { CompanyLogoPanel } from './CompanyLogoPanel'
 import { CompanySignaturePanel } from './CompanySignaturePanel'
@@ -64,6 +66,8 @@ const VISIBILITY_ROWS: { key: keyof PublicVisibility; label: string }[] = [
   { key: 'location', label: 'Afișează locația' },
 ]
 
+const TITLE = 'Cont și preferințe'
+
 /** Profilul gol al unui cont care încă nu a salvat nimic. */
 const EMPTY_PROFILE: CompanyProfile = {
   id: '',
@@ -92,7 +96,7 @@ const EMPTY_PROFILE: CompanyProfile = {
 }
 
 export function SrlProfilePage() {
-  const { data, loading, error, setProfile } = useCompanyProfile()
+  const { data, loading, error, setProfile, reload } = useCompanyProfile()
   const [draft, setDraft] = useState<CompanyProfile | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -103,23 +107,8 @@ export function SrlProfilePage() {
   // Un cont nou nu are încă profil (204). Atunci se editează unul gol, nu se afișează eroare.
   const profile = draft ?? data ?? (loading ? null : EMPTY_PROFILE)
 
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} />
-        <Skeleton h={280} />
-        <Skeleton h={320} />
-      </div>
-    )
-  }
-
-  if (error && !profile) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error}</Note>
-      </div>
-    )
-  }
+  if (loading) return <PageLoading title={TITLE} />
+  if (error && !profile) return <PageError title={TITLE} message={error} onRetry={reload} />
 
   if (!profile) {
     return null
@@ -196,17 +185,16 @@ export function SrlProfilePage() {
   }
 
   return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+    <Page>
       <PageHeader
-        title="Profil firmă"
+        title={TITLE}
         actions={
-          profile.isVerified ? (
-            <StatusChip label="Flotă verificată" tone="active" outlined icon={<LuBadgeCheck aria-hidden style={{ width: 16, height: 16 }} />} />
-          ) : (
-            <StatusChip label="Neverificată" tone="neutral" outlined />
-          )
+          <Badge tone={profile.isVerified ? 'pos' : 'neutral'} icon={profile.isVerified ? LuBadgeCheck : undefined}>
+            {profile.isVerified ? 'Flotă verificată' : 'Neverificată'}
+          </Badge>
         }
       />
+      <SrlTabs group="account" />
 
       {saveError && <Note tone="neg">{saveError}</Note>}
       {saved && <Note tone="pos">Datele firmei au fost salvate.</Note>}
@@ -288,6 +276,6 @@ export function SrlProfilePage() {
       <NotificationPreferencesPanel />
       {/* Confidențialitatea stă la final, ca în Profilul PFA. */}
       <PrivacyPanel />
-    </div>
+    </Page>
   )
 }

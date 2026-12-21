@@ -1,198 +1,117 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { LuFileText, LuPlus } from 'react-icons/lu'
 
-import { srlCarPath } from '../../../../config/srlNavigation'
-import { rentalsService, type Rental, type RentalOverview, type RentalStatus } from '../../../../services/rentals.service'
-import { Button, Note, Skeleton, Tabs } from '../../pfa-ui'
-import { Amount, PageHeader, Panel, StatCard, StatGrid, StatusChip } from '../../ui'
-import type { StatusTone } from '../../ui'
+import type { Rental } from '../../../../services/rentals.service'
+import { Button, Card, Empty, Money, Page, PageHeader, Search, Stat, Stats, Tabs } from '../../pfa-ui'
+import { useQuickActionIntent } from '../../layout/useQuickActionIntent'
+import { dueOf, formatDay, holdsCar, isRunning } from '../data/fleet'
+import { useFleet } from '../data/useFleet'
+import { NewRentalDialog } from '../NewRentalDialog'
+import { DataTable, OpenCell, OpenRow, PageError, PageLoading } from '../parts'
+import { RentalBadge, RentalSheet } from '../RentalSheet'
 
-/**
- * Închirierile flotei, ca istoric.
- *
- * Pagina a fost și locul din care se deschideau contracte și se generau documente. Nu mai e:
- * o închiriere se face pe o mașină, iar mașina are propriul ecran — a alege din nou mașina
- * dintr-un select, după ce tocmai o aveai în față, era un drum în plus fără niciun câștig.
- *
- * Ce a rămas e întrebarea la nivel de flotă: cine a avut ce, când și pe ce bani. De aceea aici nu
- * se mai poate schimba nimic; fiecare rând duce în mașina lui, unde se și operează.
- */
+const TITLE = 'Contracte'
 
-const STATUS_PRESENTATION: Record<RentalStatus, { label: string; tone: StatusTone }> = {
-  // `draft` și `cancelled` vin din decizii, restul din calendar. Amândouă sunt neutre: nici una
-  // nu cere ceva de la proprietar acum.
-  draft: { label: 'Pregătită', tone: 'neutral' },
-  upcoming: { label: 'Viitoare', tone: 'neutral' },
-  active: { label: 'Activă', tone: 'active' },
-  ending_soon: { label: 'Se apropie predarea', tone: 'warning' },
-  completed: { label: 'Încheiată', tone: 'neutral' },
-  cancelled: { label: 'Anulată', tone: 'neutral' },
-}
+type TabId = 'open' | 'upcoming' | 'completed' | 'all'
+const TABS: { value: TabId; label: string; match: (rental: Rental) => boolean }[] = [
+  { value: 'open', label: 'Active', match: isRunning },
+  { value: 'upcoming', label: 'Viitoare', match: (rental) => rental.status === 'upcoming' },
+  { value: 'completed', label: 'Încheiate', match: (rental) => rental.status === 'completed' },
+  // Plasa de siguranță: un contract pregătit sau anulat n-ar apărea în niciun alt tab.
+  { value: 'all', label: 'Toate', match: () => true },
+]
 
-const TABS = [
-  { id: 'open', label: 'Active' },
-  { id: 'upcoming', label: 'Viitoare' },
-  { id: 'completed', label: 'Încheiate' },
-  // „Toate" nu e un filtru, e o plasă de siguranță: fără el, o închiriere pregătită sau anulată
-  // n-ar fi apărut în niciun tab, deci n-ar fi existat pentru cel care o caută.
-  { id: 'all', label: 'Toate' },
-] as const
-
-type TabId = (typeof TABS)[number]['id']
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function matchesTab(rental: Rental, tab: TabId): boolean {
-  if (tab === 'all') return true
-  if (tab === 'upcoming') return rental.status === 'upcoming'
-  if (tab === 'completed') return rental.status === 'completed'
-  return rental.status === 'active' || rental.status === 'ending_soon'
-}
-
+/** Registrul contractelor. Un rând deschide contractul cu plățile, documentele și predarea lui. */
 export function SrlRentalsPage() {
-  const [overview, setOverview] = useState<RentalOverview | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, reload, today } = useFleet()
   const [tab, setTab] = useState<TabId>('open')
+  const [search, setSearch] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const { intent, clearIntent } = useQuickActionIntent()
 
-  useEffect(() => {
-    let cancelled = false
+  if (error && !data) return <PageError title={TITLE} message={error} onRetry={reload} />
+  if (!data) return <PageLoading title={TITLE} />
 
-    rentalsService
-      .getOverview()
-      .then((data) => {
-        if (!cancelled) setOverview(data)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Nu am putut încărca închirierile.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} />
-        <StatGrid columns={4}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} h={110} />
-          ))}
-        </StatGrid>
-        <Skeleton h={280} />
-      </div>
-    )
+  const running = data.rentals.filter(isRunning)
+  const needle = search.trim().toLowerCase()
+  const match = TABS.find((entry) => entry.value === tab)!.match
+  const visible = data.rentals
+    .filter(match)
+    .filter((rental) => !needle || `${rental.publicCode} ${rental.tenant.name} ${rental.carLabel}`.toLowerCase().includes(needle))
+    .sort((a, b) => b.startAtUtc.localeCompare(a.startAtUtc))
+  const open = data.rentals.find((rental) => rental.id === openId) ?? null
+  const busy = new Set(data.rentals.filter(holdsCar).map((rental) => rental.carId))
+  const closeDialog = () => {
+    setAdding(false)
+    clearIntent()
   }
-
-  if (error && !overview) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error}</Note>
-      </div>
-    )
-  }
-
-  const summary = overview?.summary
-  const allRentals = overview?.rentals ?? []
-  const visible = allRentals.filter((r) => matchesTab(r, tab))
-  // Cifra de pe fiecare tab: cel care tocmai a creat o închiriere și n-o vede în „Active" trebuie
-  // să citească de pe ecran unde a ajuns, nu să le deschidă pe rând.
-  const counts = Object.fromEntries(
-    TABS.map((t) => [t.id, allRentals.filter((r) => matchesTab(r, t.id)).length]),
-  ) as Record<TabId, number>
 
   return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-      <PageHeader title="Închirieri" />
+    <Page>
+      <PageHeader title={TITLE} actions={<Button variant="primary" icon={LuPlus} onClick={() => setAdding(true)} disabled={data.cars.length === 0}>Contract nou</Button>} />
 
-      {summary && (
-        <div className="p-srl-stats4">
-          <StatCard label="Închirieri active" value={String(summary.activeCount)} variant="accent" />
-          <Panel dense>
-            <div className="p-xs p-muted" style={{ fontWeight: 700 }}>
-              Valoare contractuală
-            </div>
-            <div style={{ marginTop: 6 }}>
-              <Amount value={summary.monthlyContractValueBani / 100} unit="lei" size="card" decimals={0} />
-            </div>
-            <div className="p-xs p-subtle" style={{ marginTop: 5 }}>
-              pe lună
-            </div>
-          </Panel>
-          <StatCard label="Predări apropiate" value={String(summary.upcomingHandoverCount)} helper="în următoarele 7 zile" />
-          <StatCard label="Mașini libere" value={String(summary.availableCars)} />
-        </div>
-      )}
+      <Stats cols={4}>
+        <Stat label="Contracte active" value={running.length} />
+        <Stat label="Chirii pe săptămână" value={<Money value={running.reduce((sum, rental) => sum + rental.weeklyRentBani / 100, 0)} decimals={0} unit={null} />} unit="lei" />
+        <Stat label="Garanții de restituit" value={<Money value={running.reduce((sum, rental) => sum + rental.depositBani / 100, 0)} decimals={0} unit={null} />} unit="lei" />
+        <Stat label="Mașini libere" value={data.cars.filter((car) => !busy.has(car.id) && car.listingStatus !== 'Archived').length} />
+      </Stats>
 
-      <Panel
-        title="Toate închirierile"
-        action={
-          <Tabs
+      <Card flush bare>
+        <div className="p-tablebar">
+          <Tabs<TabId>
+            label="Starea contractelor"
             value={tab}
-            onChange={(value) => setTab(value as TabId)}
-            items={TABS.map((t) => ({ value: t.id, label: t.label, count: counts[t.id] > 0 ? counts[t.id] : undefined }))}
-            label="Filtru închirieri"
+            onChange={setTab}
+            items={TABS.map((entry) => ({ value: entry.value, label: entry.label, count: data.rentals.filter(entry.match).length }))}
           />
-        }
-      >
-        {visible.length === 0 ? (
-          <p className="p-muted" style={{ margin: 0, padding: '16px 0' }}>
-            {allRentals.length > 0 ? 'Nicio închiriere aici.' : 'Nicio închiriere încă. Prima se deschide din pagina unei mașini.'}
-          </p>
-        ) : (
-          <div className="p-table-wrap">
-            <table className="p-table" style={{ minWidth: 800 }}>
-              <thead>
-                <tr>
-                  {['Mașină', 'Chiriaș', 'Perioadă', 'Chirie', 'Garanție', 'Status', ''].map((h, i) => (
-                    <th key={h || i}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((rental) => (
-                  <tr key={rental.id} style={{ verticalAlign: 'top' }}>
-                    <td style={{ fontWeight: 750 }}>{rental.carLabel}</td>
-                    <td>
-                      <div style={{ fontWeight: 700 }}>{rental.tenant.name}</div>
-                      {rental.tenant.phone && <div className="p-xs p-muted">{rental.tenant.phone}</div>}
-                      <div className="p-xs p-subtle" style={{ fontWeight: 700 }}>
-                        {rental.publicCode}
-                      </div>
-                    </td>
-                    <td className="p-small">
-                      {formatDate(rental.startAtUtc)} – {formatDate(rental.endAtUtc)}
-                      {rental.closedAtUtc && <div className="p-xs p-muted">predată {formatDate(rental.closedAtUtc)}</div>}
-                    </td>
-                    <td>
-                      <Amount value={rental.weeklyRentBani / 100} unit="lei/săpt." size="row" decimals={0} />
-                    </td>
-                    <td>
-                      <Amount value={rental.depositBani / 100} unit="lei" size="row" decimals={0} />
-                    </td>
-                    <td>
-                      <StatusChip label={STATUS_PRESENTATION[rental.status].label} tone={STATUS_PRESENTATION[rental.status].tone} size="sm" outlined />
-                    </td>
-                    {/* Singurul lucru care pleacă de aici e drumul spre mașină: documentele,
-                        încheierea și predarea se fac acolo. */}
-                    <td style={{ textAlign: 'right' }}>
-                      <Button to={srlCarPath(rental.carId)} size="sm" variant="ghost">
-                        Vezi mașina
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-    </div>
+          <Search value={search} onChange={setSearch} placeholder="Client, mașină sau cod" />
+        </div>
+        <DataTable
+          isEmpty={visible.length === 0}
+          empty={<Empty icon={LuFileText} title={data.rentals.length === 0 ? 'Niciun contract încă' : 'Niciun contract aici'} />}
+          columns={[
+            { label: 'Client' },
+            { label: 'Mașină', desktop: true },
+            { label: 'Perioadă', desktop: true },
+            { label: 'Stare', desktop: true },
+            { label: 'Chirie', right: true },
+          ]}
+        >
+          {visible.map((rental) => (
+            <OpenRow key={rental.id} onOpen={() => setOpenId(rental.id)}>
+              <OpenCell onOpen={() => setOpenId(rental.id)} title={rental.tenant.name} sub={<>{rental.publicCode}<span className="p-show-sm"> · {rental.carLabel}</span></>} />
+              <td className="p-hide-sm">{rental.carLabel}</td>
+              <td className="p-hide-sm p-muted p-nowrap">{formatDay(rental.startAtUtc, false)} – {formatDay(rental.endAtUtc)}</td>
+              <td className="p-hide-sm"><RentalBadge status={rental.status} /></td>
+              <td className="p-r">
+                <Money value={rental.weeklyRentBani / 100} decimals={0} />
+                <div className="p-xs p-subtle">pe săptămână</div>
+              </td>
+            </OpenRow>
+          ))}
+        </DataTable>
+      </Card>
+
+      <RentalSheet
+        rental={open}
+        due={open ? dueOf(open, data.income, today) : null}
+        onClose={() => {
+          setOpenId(null)
+          // În panou se pot înregistra plăți și predări: lista se reîmprospătează la închidere.
+          reload()
+        }}
+      />
+      <NewRentalDialog
+        open={adding || intent === 'inchiriere'}
+        cars={data.cars.filter((car) => car.listingStatus !== 'Archived')}
+        onClose={closeDialog}
+        onSaved={() => {
+          closeDialog()
+          reload()
+        }}
+      />
+    </Page>
   )
 }

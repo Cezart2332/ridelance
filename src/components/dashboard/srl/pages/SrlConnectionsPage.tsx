@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
+import { LuCreditCard, LuLandmark, LuMail, LuReceipt } from 'react-icons/lu'
 
 import { BankActivityPanel } from '../../../banking/BankActivityPanel'
 import { BankConnectPanel } from '../../../banking/BankConnectPanel'
+import { SRL_PATHS } from '../../../../config/srlNavigation'
 import { bankService, type BankConnectionDto } from '../../../../services/bank.service'
-import { PARTNER_LOGO } from '../../../../data/partnerLogo'
-import eldriveLogo from '../../../../assets/partners/eldrive.png'
-import { Button, Dialog, Field, Input, Note, Skeleton } from '../../pfa-ui'
-import { PageHeader, Panel, StatusChip } from '../../ui'
-import type { StatusTone } from '../../ui'
+import { Badge, Button, Card, Dialog, Field, Input, Note, Page, PageHeader, type Tone } from '../../pfa-ui'
+import { IS_SAMPLE } from '../data/sampleMode'
+import { Lines, PageError, PageLoading } from '../parts'
 import {
   connectionsService,
   type Integration,
@@ -23,11 +23,6 @@ import { usePendingBackend } from '../pendingBackendContext'
  * Restul integrărilor din PFA (Bolt, Uber) nu apar aici. Nu sunt șterse din cod — pur și simplu
  * nu sunt în configul de mai jos, care e locul unde se adaugă înapoi când vor fi cerute.
  */
-
-/** Logo-urile providerilor, unde există. Cardul le arată în locul numelui scris. */
-const PROVIDER_LOGO: Partial<Record<IntegrationProvider, string>> = {
-  Eldrive: eldriveLogo,
-}
 
 const PROVIDER_COPY: Record<
   IntegrationProvider,
@@ -50,12 +45,12 @@ const PROVIDER_COPY: Record<
   },
 }
 
-/** Cele patru stări din §3.4, traduse în cele trei tonuri pe care le are `StatusChip`. */
-const STATUS_PRESENTATION: Record<IntegrationStatus, { label: string; tone: StatusTone }> = {
+/** Cele patru stări din §3.4, traduse în tonurile kitului. */
+const STATUS_PRESENTATION: Record<IntegrationStatus, { label: string; tone: Tone }> = {
   disconnected: { label: 'Neconectat', tone: 'neutral' },
-  connected: { label: 'Conectat', tone: 'active' },
-  expiring: { label: 'Expiră curând', tone: 'warning' },
-  error: { label: 'Eroare', tone: 'error' },
+  connected: { label: 'Conectat', tone: 'pos' },
+  expiring: { label: 'Expiră curând', tone: 'warn' },
+  error: { label: 'Eroare', tone: 'neg' },
 }
 
 function formatDate(iso: string | null): string {
@@ -99,119 +94,78 @@ export function SrlConnectionsPage() {
     }
   }, [])
 
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} />
-        <div className="p-srl-stats3">
-          <Skeleton h={230} />
-          <Skeleton h={230} />
-          <Skeleton h={230} />
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !data) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error ?? 'Nu am putut încărca integrările.'}</Note>
-      </div>
-    )
-  }
+  if (loading) return <PageLoading title="Conexiuni" />
+  if (error || !data) return <PageError title="Conexiuni" message={error ?? 'Nu am putut încărca integrările.'} onRetry={() => window.location.reload()} />
 
   return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+    <Page>
       <PageHeader title="Conexiuni" />
 
-      <div className="p-srl-stats3">
+      <div className="p-grid p-grid--2">
         {/* eldrive nu mai e conexiune: rămâne doar ca beneficiu „în curând", în tabul Beneficii. */}
         {data
           .filter((integration) => integration.provider === 'Bank')
           .map((integration) => (
             <IntegrationCard key={integration.provider} integration={integration} onConnect={() => setDialogFor(integration.provider)} />
           ))}
+        {PLANNED.map((item) => (
+          <PlannedCard key={item.name} item={item} />
+        ))}
       </div>
 
       <ConnectDialog provider={dialogFor} onClose={() => setDialogFor(null)} />
-    </div>
+    </Page>
+  )
+}
+
+/** Conexiunile care au interfață, dar nu au încă server. Pe contul real spun „În curând”. */
+const PLANNED = [
+  { name: 'Plăți online', icon: LuCreditCard, path: SRL_PATHS.payments },
+  { name: 'SPV și e-Factura', icon: LuReceipt, path: SRL_PATHS.spv },
+  { name: 'Expediere facturi', icon: LuMail, path: SRL_PATHS.invoices },
+] as const
+
+function PlannedCard({ item }: { item: (typeof PLANNED)[number] }) {
+  return (
+    <Card title={item.name} icon={item.icon} aside={IS_SAMPLE ? <Badge tone="pos">Conectat</Badge> : <Badge>În curând</Badge>}>
+      <div className="p-conn__foot">
+        <Button to={item.path}>{IS_SAMPLE ? 'Gestionează' : 'Vezi'}</Button>
+      </div>
+    </Card>
   )
 }
 
 function IntegrationCard({ integration, onConnect }: { integration: Integration; onConnect: () => void }) {
-  const notifyPending = usePendingBackend()
   const copy = PROVIDER_COPY[integration.provider]
   const presentation = STATUS_PRESENTATION[integration.status]
   const isConnected = integration.status !== 'disconnected'
 
-  const logo = PROVIDER_LOGO[integration.provider]
-
   return (
-    // `fill`: fără el corpul panoului nu e coloană flexibilă, iar spațiatorul de dinaintea
-    // butoanelor le împingea în afara cardului.
-    <Panel fill action={<StatusChip label={presentation.label} tone={presentation.tone} size="sm" outlined />}>
-      {/* Identitatea providerului: logo unde există, altfel numele scris. Nu amândouă — ar fi
-          aceeași informație de două ori pe un card mic. */}
-      {logo ? (
-        <img src={logo} alt={copy.name} style={{ ...PARTNER_LOGO.tab, width: 'auto', objectFit: 'contain', display: 'block', marginBottom: 8 }} />
-      ) : (
-        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--ink)' }}>{copy.name}</div>
-      )}
-
-      <p className="p-small p-muted" style={{ margin: '0 0 14px', lineHeight: 1.5 }}>
-        {copy.purpose}
-      </p>
-      {/* `flex: 1`, nu `height: 100%`: are frați deasupra (logo, descriere), iar 100% din corp
-          ar fi însemnat înălțimea întregului card pe lângă ei. */}
-      <div className="p-stack" style={{ gap: 13, flex: 1, minHeight: 0 }}>
-        {integration.errorMessage && (
-          <p className="p-small p-neg" style={{ margin: 0, fontWeight: 600 }}>
-            {integration.errorMessage}
-          </p>
-        )}
+    <Card title={copy.name} icon={LuLandmark} aside={<Badge tone={presentation.tone}>{presentation.label}</Badge>}>
+      <div className="p-stack" style={{ gap: 14 }}>
+        {integration.errorMessage && <Note tone="neg">{integration.errorMessage}</Note>}
 
         {isConnected && (
-          <div className="p-stack" style={{ gap: 7 }}>
-            {integration.details.map((detail) => (
-              <DetailRow key={detail.label} label={detail.label} value={detail.value} />
-            ))}
-            {integration.expiresAtUtc && <DetailRow label="Consimțământ până la" value={formatDate(integration.expiresAtUtc)} />}
-            <DetailRow label="Ultima sincronizare" value={formatDateTime(integration.lastSyncAtUtc)} />
-          </div>
+          <Lines
+            rows={[
+              ...integration.details.map((detail) => [detail.label, detail.value] as const),
+              integration.expiresAtUtc ? ['Consimțământ până la', formatDate(integration.expiresAtUtc)] : null,
+              ['Ultima sincronizare', formatDateTime(integration.lastSyncAtUtc)],
+            ]}
+          />
         )}
 
-        <div style={{ flexGrow: 1 }} />
+        {!integration.available && <p className="p-small p-muted">Integrarea nu e disponibilă încă pentru conturile SRL.</p>}
 
-        {!integration.available && <p className="p-xs p-muted" style={{ margin: 0 }}>Integrarea nu e disponibilă încă pentru conturile SRL.</p>}
-
-        <div className="p-row p-row--wrap" style={{ gap: 8 }}>
+        <div className="p-conn__foot">
           {!isConnected && integration.available && <Button variant="primary" onClick={onConnect}>{copy.connectLabel}</Button>}
-
+          {isConnected && <Button to={SRL_PATHS.bankAccount}>Vezi contul</Button>}
           {integration.status === 'expiring' && (
-            <Button variant="primary" onClick={() => notifyPending('Reînnoirea consimțământului')}>Reînnoiește consimțământul</Button>
-          )}
-
-          {isConnected && (
-            <Button variant="ghost" onClick={() => notifyPending('Deconectarea')}>
-              Deconectează
-            </Button>
+            <Button variant="primary" onClick={onConnect}>Reînnoiește consimțământul</Button>
           )}
         </div>
       </div>
-    </Panel>
-  )
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="p-row p-row--between" style={{ gap: 12, alignItems: 'baseline' }}>
-      <span className="p-xs p-muted" style={{ flexShrink: 0 }}>
-        {label}
-      </span>
-      <span className="p-small" style={{ fontWeight: 700, textAlign: 'right', minWidth: 0 }}>
-        {value}
-      </span>
-    </div>
+    </Card>
   )
 }
 

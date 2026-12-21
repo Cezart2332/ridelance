@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
 
-import { SRL_PATHS } from '../../../../config/srlNavigation'
 import { rentalsService, type RentalDefaults } from '../../../../services/rentals.service'
-import { Button, Check, Field, Input, Note, Select, Skeleton, Textarea } from '../../pfa-ui'
-import { PageHeader, Panel } from '../../ui'
+import { Button, Card, Check, Field, Input, Note, Page, PageHeader, Select, Textarea } from '../../pfa-ui'
+import { SrlTabs } from '../PageTabs'
+import { PageError, PageLoading } from '../parts'
 
 /**
  * Setările SRL — **doar preferințe operaționale** (spec §3.1).
@@ -17,6 +16,8 @@ import { PageHeader, Panel } from '../../ui'
  * tarifului standard nu rescrie contractele deja făcute, iar corectarea unei sume într-un contract
  * nu se întoarce aici.
  */
+
+const TITLE = 'Cont și preferințe'
 
 const FUEL_RULES = ['Cel puțin nivelul de la preluare', 'Plin → plin']
 
@@ -59,22 +60,8 @@ export function SrlSettingsPage() {
     }
   }, [])
 
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} />
-        <Skeleton h={340} />
-      </div>
-    )
-  }
-
-  if (error || !defaults) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error ?? 'Nu am putut încărca setările.'}</Note>
-      </div>
-    )
-  }
+  if (loading) return <PageLoading title={TITLE} />
+  if (!defaults) return <PageError title={TITLE} message={error ?? 'Nu am putut încărca setările.'} onRetry={() => window.location.reload()} />
 
   const settings = defaults
 
@@ -99,29 +86,21 @@ export function SrlSettingsPage() {
   }
 
   return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-      <PageHeader
-        title="Setări"
-        actions={
+    <Page>
+      <PageHeader title={TITLE} />
+      <SrlTabs group="account" />
+
+      {error && <Note tone="neg">{error}</Note>}
+      {saved && <Note tone="pos">Setările au fost salvate. Se aplică închirierilor create de acum înainte.</Note>}
+
+      <Card
+        title="Valori implicite la o închiriere nouă"
+        footer={
           <Button variant="primary" onClick={save} loading={saving} disabled={saving}>
             Salvează
           </Button>
         }
-      />
-
-      {saved && <Note tone="pos">Setările au fost salvate. Se aplică închirierilor create de acum înainte.</Note>}
-
-      <Panel title="Datele firmei">
-        <p className="p-small p-muted" style={{ margin: 0 }}>
-          Se editează în{' '}
-          <RouterLink to={SRL_PATHS.profile} className="p-link" style={{ fontWeight: 700 }}>
-            Profilul firmei
-          </RouterLink>
-          .
-        </p>
-      </Panel>
-
-      <Panel title="Valori implicite pentru închiriere">
+      >
         <div className="p-fields">
           <Field label="Chirie standard / săptămână (lei)">
             <Input type="number" value={lei(settings.weeklyRentBani)} onChange={(event) => update('weeklyRentBani', bani(event.target.value))} />
@@ -185,7 +164,7 @@ export function SrlSettingsPage() {
             <Textarea value={settings.defaultConditions ?? ''} onChange={(event) => update('defaultConditions', event.target.value || null)} rows={2} />
           </Field>
         </div>
-      </Panel>
-    </div>
+      </Card>
+    </Page>
   )
 }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LuDownload, LuUpload } from 'react-icons/lu'
+import { LuDownload, LuFolderOpen, LuUpload } from 'react-icons/lu'
 
 import { documentService, type DocumentSummary } from '../../../../services/document.service'
-import { Button, Dialog, Field, IconButton, Note, Select, Skeleton } from '../../pfa-ui'
-import { PageHeader, Panel, StatCard, StatGrid, StatusChip } from '../../ui'
+import { Badge, Button, Card, Dialog, Empty, Field, IconButton, Note, Page, PageHeader, Select, Stat, Stats } from '../../pfa-ui'
+import { SrlTabs } from '../PageTabs'
+import { DataTable, PageError, PageLoading } from '../parts'
 import { DateField } from '../../../common/DateField'
 import { useQuickActionIntent } from '../../layout/useQuickActionIntent'
 
@@ -26,12 +27,6 @@ const COMPANY_CATEGORIES: { value: string; label: string; expires: boolean }[] =
 
 const CATEGORY_LABELS = new Map(COMPANY_CATEGORIES.map((c) => [c.value, c.label]))
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' })
 }
@@ -44,16 +39,16 @@ function daysUntil(iso: string, nowMs: number): number {
 /** Zilele rămase până la expirare decid tonul; „fără expirare" nu e o stare de alarmă. */
 function ExpiryChip({ expiresAtUtc, nowMs }: { expiresAtUtc: string | null; nowMs: number }) {
   if (!expiresAtUtc) {
-    return <StatusChip label="Fără expirare" tone="neutral" size="sm" />
+    return <Badge>Fără termen</Badge>
   }
 
   const days = daysUntil(expiresAtUtc, nowMs)
 
-  if (days < 0) return <StatusChip label="Expirat" tone="error" size="sm" outlined />
+  if (days < 0) return <Badge tone="neg">Expirat</Badge>
   if (days <= 30) {
-    return <StatusChip label={`${days} ${days === 1 ? 'zi' : 'zile'}`} tone="warning" size="sm" outlined />
+    return <Badge tone="warn">Expiră în {days === 1 ? 'o zi' : `${days} zile`}</Badge>
   }
-  return <StatusChip label={formatDate(expiresAtUtc)} tone="active" size="sm" />
+  return <Badge tone="pos">Până pe {formatDate(expiresAtUtc)}</Badge>
 }
 
 export function SrlCompanyDocumentsPage() {
@@ -102,22 +97,8 @@ export function SrlCompanyDocumentsPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} r={12} />
-        <Skeleton h={300} r={12} />
-      </div>
-    )
-  }
-
-  if (error && !documents) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error}</Note>
-      </div>
-    )
-  }
+  if (loading) return <PageLoading title="Documente" />
+  if (error && !documents) return <PageError title="Documente" message={error} onRetry={reload} />
 
   const items = documents ?? []
   const expiringSoon = items.filter((d) => {
@@ -125,69 +106,51 @@ export function SrlCompanyDocumentsPage() {
     const days = daysUntil(d.expiresAtUtc, nowMs)
     return days >= 0 && days <= 30
   }).length
-  const totalSize = items.reduce((sum, d) => sum + d.fileSize, 0)
+  const expired = items.filter((d) => d.expiresAtUtc && daysUntil(d.expiresAtUtc, nowMs) < 0).length
 
   return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
+    <Page>
       <PageHeader
-        title="Documente societate"
+        title="Documente"
         actions={
           <Button variant="primary" icon={LuUpload} onClick={() => setDialogOpen(true)}>
-            Încarcă document
+            Document nou
           </Button>
         }
       />
+      <SrlTabs group="documents" />
 
       {error && <Note tone="neg">{error}</Note>}
 
-      <StatGrid columns={3} mobileColumns={3}>
-        <StatCard label="Documente stocate" value={String(items.length)} />
-        <StatCard label="Expiră în 30 de zile" value={String(expiringSoon)} />
-        <StatCard label="Spațiu folosit" value={formatSize(totalSize)} />
-      </StatGrid>
+      <Stats cols={3}>
+        <Stat label="Documente" value={items.length} />
+        <Stat label="Expiră în 30 de zile" value={expiringSoon} />
+        <Stat label="Expirate" value={expired} />
+      </Stats>
 
-      <Panel title="Dosarul firmei">
-        {items.length === 0 ? (
-          <p className="p-muted" style={{ margin: 0, padding: '16px 0' }}>
-            Niciun document încărcat. Începe cu certificatul de înregistrare.
-          </p>
-        ) : (
-          <div className="p-table-wrap">
-            <table className="p-table" style={{ minWidth: 640 }}>
-              <thead>
-                <tr>
-                  {['Document', 'Tip', 'Încărcat', 'Expirare', ''].map((h, i) => (
-                    <th key={h || i}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((doc) => (
-                  <tr key={doc.id} style={{ verticalAlign: 'top' }}>
-                    <td>
-                      <div style={{ fontWeight: 700 }}>{doc.originalFileName}</div>
-                      <div className="p-xs p-subtle">{formatSize(doc.fileSize)}</div>
-                    </td>
-                    <td className="p-muted">{CATEGORY_LABELS.get(doc.category) ?? doc.category}</td>
-                    <td>{formatDate(doc.uploadedAtUtc)}</td>
-                    <td>
-                      <ExpiryChip expiresAtUtc={doc.expiresAtUtc ?? null} nowMs={nowMs} />
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <IconButton
-                        icon={LuDownload}
-                        size="sm"
-                        label={`Descarcă ${doc.originalFileName}`}
-                        onClick={() => void download(doc)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+      <Card title="Dosarul firmei" flush bare>
+        <DataTable
+          isEmpty={items.length === 0}
+          empty={<Empty icon={LuFolderOpen} title="Începe cu certificatul de înregistrare" />}
+          columns={[{ label: 'Document' }, { label: 'Încărcat', desktop: true }, { label: 'Valabilitate' }, { label: '', right: true }]}
+        >
+          {items.map((doc) => (
+            <tr key={doc.id}>
+              <td>
+                <span className="p-strong">{CATEGORY_LABELS.get(doc.category) ?? doc.category}</span>
+                <div className="p-xs p-subtle p-ellipsis" style={{ maxWidth: 260 }}>{doc.originalFileName}</div>
+              </td>
+              <td className="p-hide-sm p-muted p-nowrap">{formatDate(doc.uploadedAtUtc)}</td>
+              <td>
+                <ExpiryChip expiresAtUtc={doc.expiresAtUtc ?? null} nowMs={nowMs} />
+              </td>
+              <td className="p-r">
+                <IconButton icon={LuDownload} size="sm" label={`Descarcă ${doc.originalFileName}`} onClick={() => void download(doc)} />
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      </Card>
 
       <UploadDialog
         open={dialogOpen || intent === 'document'}
@@ -201,7 +164,7 @@ export function SrlCompanyDocumentsPage() {
           reload()
         }}
       />
-    </div>
+    </Page>
   )
 }
 

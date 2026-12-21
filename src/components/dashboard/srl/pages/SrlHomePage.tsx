@@ -1,232 +1,220 @@
-import { useEffect, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
-import { LuCar, LuCircleAlert, LuInfo, LuTriangleAlert } from 'react-icons/lu'
-import type { IconType } from 'react-icons'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { LuArrowUpRight, LuBell, LuCalendarClock, LuCar, LuChartColumn, LuFlaskConical, LuPlus, LuWallet } from 'react-icons/lu'
 
-import { SRL_ROOT, SRL_PATHS } from '../../../../config/srlNavigation'
-import {
-  srlHomeService,
-  type AttentionItem,
-  type AttentionSeverity,
-  type SrlHome,
-} from '../../../../services/srlHome.service'
-import { Button, Note, Skeleton } from '../../pfa-ui'
-import { Amount, PageHeader, Panel, SplitBar, StatCard, StatGrid, StatusChip } from '../../ui'
-import { ListingQuotaCard } from '../ListingQuotaCard'
+import { SRL_PATHS } from '../../../../config/srlNavigation'
+import { Badge, Button, Card, Delta, Empty, Money, Page, PageHeader, Segmented, Stat, Stats } from '../../pfa-ui'
+import { AttentionList } from '../AttentionList'
+import { addDays, dayBuckets, dueOf, holdsCar, inRange, isRunning, monthBuckets, total, weekBuckets, type Due, type Income } from '../data/fleet'
+import { movementsOf } from '../data/movements'
+import { IS_SAMPLE, setSampleMode } from '../data/sampleMode'
+import { useFleet, useSrlHome, type Fleet } from '../data/useFleet'
+import { useWorkspace } from '../data/workspace'
+import { DueList } from '../DueList'
+import { FleetTile } from '../FleetTile'
+import { IncomeChart } from '../IncomeChart'
+import { MoneyTable } from '../MoneyTable'
+import { PageError, PageLoading, Section } from '../parts'
+import { RecordPaymentDialog } from '../RecordPaymentDialog'
+import { useBalance } from '../useBalance'
+import { WithdrawDialog } from '../WithdrawDialog'
 
-/**
- * Acasă în dashboardul SRL.
- *
- * Răspunde la o singură întrebare: ce trebuie făcut azi. De aceea „Necesită atenție" e primul
- * bloc după cifre și fiecare rând din el duce undeva — o alertă fără destinație e o notificare,
- * nu o sarcină.
- *
- * Cifrele vin gata calculate de pe server. Compuse în frontend din trei liste separate, ar fi
- * ajuns să se contrazică cu paginile care le arată pe fiecare în parte.
- */
+const TITLE = 'Activitatea flotei'
+const TILES = 4
 
-const SEVERITY: Record<AttentionSeverity, { tone: 'neg' | 'warn' | 'accent'; icon: IconType }> = {
-  danger: { tone: 'neg', icon: LuCircleAlert },
-  warning: { tone: 'warn', icon: LuTriangleAlert },
-  info: { tone: 'accent', icon: LuInfo },
-}
+type Period = 'days' | 'weeks' | 'months'
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short' })
-}
-
+/** Acasă: banii, starea flotei, ce cere o acțiune, mașinile și ultimele mișcări. */
 export function SrlHomePage() {
-  const [data, setData] = useState<SrlHome | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, reload, today } = useFleet()
+  if (error && !data) return <PageError title={TITLE} message={error} onRetry={reload} />
+  if (!data) return <PageLoading title={TITLE} />
+  return <HomeContent fleet={data} today={today} reload={reload} />
+}
 
-  useEffect(() => {
-    let cancelled = false
+function HomeContent({ fleet, today, reload }: { fleet: Fleet; today: string; reload: () => void }) {
+  const { data: home } = useSrlHome()
+  const [period, setPeriod] = useState<Period>('weeks')
+  const [collecting, setCollecting] = useState<Due | null>(null)
 
-    srlHomeService
-      .get()
-      .then((home) => {
-        if (!cancelled) setData(home)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Nu am putut încărca situația flotei.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+  const buckets = useMemo(() => (period === 'days' ? dayBuckets(today) : period === 'weeks' ? weekBuckets(today, 8) : monthBuckets(today, 6)), [period, today])
+  const running = fleet.rentals.filter(isRunning)
+  const dues = running
+    .map((rental) => dueOf(rental, fleet.income, today))
+    .filter((due): due is Due => due !== null)
+    .sort((a, b) => a.day.localeCompare(b.day))
+  const deposits = running.reduce((sum, rental) => sum + rental.depositBani / 100, 0)
+  const attention = home?.attention ?? []
 
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (loading) {
+  if (fleet.cars.length === 0) {
     return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} />
-        <div className="p-srl-stats3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} h={110} />
+      <Page>
+        <PageHeader title={TITLE} />
+        <Card>
+          <Empty
+            icon={LuCar}
+            title="Adaugă prima mașină"
+            action={
+              <div className="p-row p-row--wrap" style={{ marginTop: 6, justifyContent: 'center' }}>
+                <Button variant="primary" icon={LuPlus} to={SRL_PATHS.addCar}>Mașină nouă</Button>
+                <Button icon={LuFlaskConical} onClick={() => setSampleMode(true)}>Vezi cu date exemplu</Button>
+              </div>
+            }
+          />
+        </Card>
+      </Page>
+    )
+  }
+
+  return (
+    <Page>
+      <PageHeader title={TITLE} />
+
+      <div className="p-srlhero">
+        {IS_SAMPLE ? <WalletCard income={fleet.income} dues={dues} /> : <CollectedCard income={fleet.income} today={today} dues={dues} />}
+        <Card
+          title="Încasări din chirii"
+          icon={LuChartColumn}
+          aside={
+            <Segmented<Period>
+              label="Perioadă"
+              value={period}
+              onChange={setPeriod}
+              options={[
+                { value: 'days', label: '7 zile' },
+                { value: 'weeks', label: '8 săpt.' },
+                { value: 'months', label: '6 luni' },
+              ]}
+            />
+          }
+        >
+          <IncomeChart income={fleet.income} buckets={buckets} height={176} />
+        </Card>
+      </div>
+
+      <Stats cols={4}>
+        <Stat label="Mașini în flotă" value={fleet.cars.length} />
+        <Stat label="Anunțuri publicate" value={fleet.cars.filter((car) => car.listingStatus === 'Published').length} />
+        <Stat label="Contracte active" value={running.length} />
+        <Stat label="Garanții de restituit" value={<Money value={deposits} decimals={0} unit={null} />} unit="lei" />
+      </Stats>
+
+      <div className="p-grid p-grid--2">
+        <Card title="În atenția ta" icon={LuBell} bare aside={<Button size="sm" variant="ghost" to={SRL_PATHS.alerts}>Toate</Button>}>
+          <AttentionList items={attention.slice(0, 4)} />
+        </Card>
+        <Card title="Scadențe" icon={LuCalendarClock} bare aside={<Button size="sm" variant="ghost" to={SRL_PATHS.dues}>Toate</Button>}>
+          <DueList dues={dues.slice(0, 4)} onCollect={setCollecting} compact />
+        </Card>
+      </div>
+
+      <Section title="Flota" action={<Button size="sm" variant="ghost" to={SRL_PATHS.cars}>Toate mașinile</Button>}>
+        <div className="p-fcars p-fcars--strip">
+          {fleet.cars.slice(0, TILES).map((car) => (
+            <FleetTile
+              key={car.id}
+              car={car}
+              rental={fleet.rentals.find((rental) => rental.carId === car.id && holdsCar(rental)) ?? null}
+              listing={car.listingStatus !== 'Published' ? <span className="p-fcar__flag"><Badge>Nepublicată</Badge></span> : undefined}
+            />
           ))}
         </div>
-        <Skeleton h={280} />
-      </div>
-    )
-  }
+      </Section>
 
-  if (error || !data) {
-    return (
-      <div className="p-srlpage">
-        <Note tone="neg">{error ?? 'Nu am putut încărca situația flotei.'}</Note>
-      </div>
-    )
-  }
+      <Card title="Ultimele tranzacții" flush bare aside={<Button size="sm" variant="ghost" to={SRL_PATHS.transactions}>Toate</Button>}>
+        <RecentMovements income={fleet.income} />
+      </Card>
 
-  const utilisation = data.fleetSize === 0 ? 0 : Math.round((data.rentedCount / data.fleetSize) * 100)
-
-  return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-      <PageHeader
-        title="Bun venit înapoi."
-        actions={
-          <div className="p-row" style={{ gap: 8 }}>
-            <Button to={SRL_PATHS.companyPage} variant="secondary">
-              Pagina publică
-            </Button>
-            {/* Închirierea se deschide de pe mașină, nu de aici: butonul duce în flotă, unde
-                fiecare card are acțiunea pe el. */}
-            <Button variant="primary" to={SRL_PATHS.cars} icon={LuCar}>
-              Mașinile mele
-            </Button>
-          </div>
-        }
+      <RecordPaymentDialog
+        open={collecting !== null}
+        rentals={fleet.rentals}
+        rentalId={collecting?.rental.id}
+        amount={collecting?.amount}
+        onClose={() => setCollecting(null)}
+        onSaved={() => {
+          setCollecting(null)
+          reload()
+        }}
       />
+    </Page>
+  )
+}
 
-      {/* Șase cifre: trei pe rând pe desktop, ca fiecare să aibă loc de etichetă. */}
-      <StatGrid columns={3}>
-        <StatCard label="Mașini în flotă" value={String(data.fleetSize)} helper={`${data.publishedCount} publicate`} variant="accent" />
-        <ListingQuotaCard quota={data.listingQuota} />
-        <StatCard label="Închirieri active" value={String(data.activeRentals)} helper={`${data.availableCount} mașini libere`} />
-        <Panel dense>
-          <div className="p-xs p-muted" style={{ fontWeight: 700 }}>
-            Valoare contractuală
-          </div>
-          <div style={{ marginTop: 6 }}>
-            <Amount value={data.monthlyContractValueBani / 100} unit="lei" size="card" decimals={0} />
-          </div>
-          <div className="p-xs p-subtle" style={{ marginTop: 5 }}>
-            pe lună
-          </div>
-        </Panel>
-        <StatCard label="Documente expiră" value={String(data.documentsExpiringSoon)} helper="în 30 de zile" />
-        <StatCard label="Mentenanță programată" value={String(data.scheduledMaintenance)} helper="în 14 zile" />
-      </StatGrid>
+function RecentMovements({ income }: { income: Income[] }) {
+  const workspace = useWorkspace()
+  return <MoneyTable movements={movementsOf(income, IS_SAMPLE ? workspace.withdrawals : []).slice(0, 6)} empty="Nicio plată înregistrată încă." />
+}
 
-      <div className="p-srlhome-split">
-        <Panel title="Necesită atenție" fill>
-          {data.attention.length === 0 ? (
-            <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
-              Nimic urgent. Flota e în regulă.
-            </p>
-          ) : (
-            <div className="p-stack" style={{ gap: 8 }}>
-              {data.attention.map((item) => (
-                <AttentionRow key={item.id} item={item} />
-              ))}
-            </div>
-          )}
-        </Panel>
+/** Ce urmează să intre: restanțele de acum și chiriile din următoarele 7 zile. */
+function Expected({ dues }: { dues: Due[] }) {
+  const late = total(dues.filter((due) => due.state === 'late' || due.state === 'today'))
+  const soon = total(dues.filter((due) => due.state === 'upcoming' && due.inDays <= 7))
+  if (late === 0 && soon === 0) return null
+  return (
+    <dl className="p-balance__next">
+      {late > 0 && (
+        <div>
+          <dt>De încasat acum</dt>
+          <dd><Money value={late} decimals={0} className="p-neg" /></dd>
+        </div>
+      )}
+      {soon > 0 && (
+        <div>
+          <dt>În următoarele 7 zile</dt>
+          <dd><Money value={soon} decimals={0} /></dd>
+        </div>
+      )}
+    </dl>
+  )
+}
 
-        <Panel
-          title="Utilizare flotă"
-          subtitle={`${data.rentedCount} din ${data.fleetSize} mașini sunt închiriate`}
-          action={<StatusChip label={`${utilisation}%`} tone="active" size="sm" />}
-          fill
-        >
-          <SplitBar first={data.rentedCount} second={data.availableCount} />
-
-          {/* `BreakdownRow` formatează valoarea în lei; aici sunt mașini, deci etichetele se scriu direct. */}
-          <div className="p-row p-row--between" style={{ gap: 16, marginTop: 12 }}>
-            <Legend color="var(--accent)" label="Închiriate" value={data.rentedCount} />
-            <Legend color="var(--d-accent-soft)" label="Libere" value={data.availableCount} />
-          </div>
-        </Panel>
+/** Contul real: cât s-a înregistrat ca încasat în ultimele 30 de zile, față de cele 30 dinainte. */
+function CollectedCard({ income, today, dues }: { income: Income[]; today: string; dues: Due[] }) {
+  const rent = income.filter((entry) => entry.kind === 'rent')
+  const current = total(rent.filter((entry) => inRange(entry.day, { from: addDays(today, -29), to: today })))
+  const previous = total(rent.filter((entry) => inRange(entry.day, { from: addDays(today, -59), to: addDays(today, -30) })))
+  return (
+    <section className="p-balance">
+      <div className="p-balance__label">
+        <LuWallet aria-hidden />
+        Chirii încasate în 30 de zile
       </div>
-
-      <Panel
-        title="Închirieri active"
-        action={
-          <Button to={SRL_PATHS.rentals} size="sm" variant="ghost">
-            Toate închirierile
-          </Button>
-        }
-      >
-        {data.activeRentalRows.length === 0 ? (
-          <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
-            Nicio închiriere în desfășurare.
-          </p>
-        ) : (
-          <div className="p-table-wrap">
-            <table className="p-table" style={{ minWidth: 620 }}>
-              <thead>
-                <tr>
-                  {['Mașină', 'Chiriaș', 'Perioadă', 'Chirie', 'Status'].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.activeRentalRows.map((row) => (
-                  <tr key={row.id}>
-                    <td style={{ fontWeight: 750 }}>{row.carLabel}</td>
-                    <td>{row.tenantName}</td>
-                    <td className="p-muted">
-                      {formatDate(row.startAtUtc)} – {formatDate(row.endAtUtc)}
-                    </td>
-                    <td>
-                      <Amount value={row.weeklyRentBani / 100} unit="lei/săpt." size="row" decimals={0} />
-                    </td>
-                    <td>
-                      <StatusChip
-                        label={row.status === 'ending_soon' ? 'Se apropie predarea' : 'Activă'}
-                        tone={row.status === 'ending_soon' ? 'warning' : 'active'}
-                        size="sm"
-                        outlined
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-    </div>
+      <div className="p-balance__value">
+        <Money value={current} />
+      </div>
+      <Delta value={current} previous={previous} />
+      <Expected dues={dues} />
+      <div className="p-balance__actions">
+        <Button variant="primary" to={`${SRL_PATHS.transactions}?actiune=incasare`} icon={LuPlus}>Încasare</Button>
+        <Button to={SRL_PATHS.transactions}>Istoric</Button>
+      </div>
+    </section>
   )
 }
 
-function Legend({ color, label, value }: { color: string; label: string; value: number }) {
+/** Exemplul: soldul contului de plăți online, cu retragere. */
+function WalletCard({ income, dues }: { income: Income[]; dues: Due[] }) {
+  const workspace = useWorkspace()
+  const [withdrawing, setWithdrawing] = useState(false)
+  const balance = useBalance(income)
   return (
-    <div className="p-row p-small" style={{ gap: 7 }}>
-      <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
-      <span className="p-muted">{label}</span>
-      <strong>{value}</strong>
-    </div>
-  )
-}
-
-function AttentionRow({ item }: { item: AttentionItem }) {
-  const { tone, icon: Icon } = SEVERITY[item.severity]
-
-  return (
-    <RouterLink to={`${SRL_ROOT}/${item.target}`} className="p-attn">
-      <span className={`p-attn__icon p-attn__icon--${tone}`}>
-        <Icon aria-hidden />
-      </span>
-      <span style={{ minWidth: 0 }}>
-        <span className="p-attn__title">{item.title}</span>
-        <span className="p-attn__detail p-ellipsis">{item.detail}</span>
-      </span>
-    </RouterLink>
+    <section className="p-balance">
+      <div className="p-balance__label">
+        <LuWallet aria-hidden />
+        Sold disponibil
+      </div>
+      <div className="p-balance__value">
+        <Money value={balance} />
+      </div>
+      <Link to={SRL_PATHS.payments} className="p-balance__state">
+        <Badge tone={workspace.activation === 'active' ? 'pos' : 'warn'}>{workspace.activation === 'active' ? 'Plăți online active' : 'Plăți online inactive'}</Badge>
+      </Link>
+      <Expected dues={dues} />
+      <div className="p-balance__actions">
+        <Button variant="primary" icon={LuArrowUpRight} onClick={() => setWithdrawing(true)} disabled={balance <= 0 || workspace.activation !== 'active'}>Retrage bani</Button>
+        <Button to={SRL_PATHS.wallet}>Istoric</Button>
+      </div>
+      <WithdrawDialog open={withdrawing} balance={balance} onClose={() => setWithdrawing(false)} />
+    </section>
   )
 }

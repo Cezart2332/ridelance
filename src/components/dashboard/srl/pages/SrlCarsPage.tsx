@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { LuCar, LuPlus, LuX } from 'react-icons/lu'
+import { Link, useNavigate } from 'react-router-dom'
+import { LuCar, LuInbox, LuPlus, LuX } from 'react-icons/lu'
 
 import { SRL_PATHS, srlCarPath } from '../../../../config/srlNavigation'
 import { withIntent } from '../../../../config/dashboardNav'
 import { useQuickActionIntent } from '../../layout/useQuickActionIntent'
 import { carsService, type Car, type CarLead } from '../../../../services/cars.service'
 import { rentalsService, type Rental, type RentalDocumentType } from '../../../../services/rentals.service'
-import { Button, Empty, IconButton, Note, Search, Segmented, Select, Skeleton, Tabs } from '../../pfa-ui'
-import { Amount, PageHeader, Panel, StatCard, StatGrid, StatusChip } from '../../ui'
+import { Badge, Button, Card, Empty, IconButton, Money, Note, Page, PageHeader, Search, Segmented, Select, Stat, Stats, Tabs } from '../../pfa-ui'
+import { carName, holdsCar } from '../data/fleet'
 import { CarDocumentsDialog } from '../CarDocumentsDialog'
 import { CarEditDialog } from '../CarEditDialog'
 import { FleetCarCard } from '../FleetCarCard'
-import { ListingQuotaCard } from '../ListingQuotaCard'
 import { getErrorMessage } from '../../../../utils/errorHandler'
 import { NewRentalDialog } from '../NewRentalDialog'
+import { DataTable, PageLoading } from '../parts'
 import { PublishCarDialog } from '../PublishCarDialog'
 
 /**
@@ -24,9 +24,10 @@ import { PublishCarDialog } from '../PublishCarDialog'
  * RIDElance peste toate mașinile din piață. Bun la moderat anunțuri, nepotrivit pentru cineva
  * care își ține flota: acolo întrebarea nu e „ce anunțuri am", ci „ce fac cu mașina asta acum".
  *
- * De aceea fiecare mașină e un card cu patru acțiuni scrise pe el, iar închirierile și service-ul
- * nu se mai deschid din pagini separate: se pornesc de aici sau din dosarul mașinii.
+ * De aceea fiecare mașină e un card cu pasul ei următor, iar restul stă în meniul din colț.
  */
+
+const TITLE = 'Mașini și anunțuri'
 
 type TabId = 'masini' | 'solicitari' | 'statistici'
 
@@ -55,10 +56,8 @@ const LEAD_STATUS_TO_API: Record<string, string> = {
   Respins: 'Rejected',
 }
 
-/** O închiriere ține mașina cât timp nu s-a încheiat și nu s-a anulat. */
-const holdsCar = (rental: Rental): boolean => rental.status !== 'completed' && rental.status !== 'cancelled'
-
 const formatDate = (iso: string): string => new Date(iso).toLocaleDateString('ro-RO')
+const formatCount = (value: number): string => value.toLocaleString('ro-RO')
 
 /** Ce document cere fiecare acțiune rapidă. Procesele-verbale merg împreună: sunt aceeași operație, în două momente. */
 const DOCUMENT_INTENTS = {
@@ -206,7 +205,6 @@ export function SrlCarsPage() {
     }
   }
 
-  const publishedCount = cars.filter((car) => car.active).length
   // Aceeași regulă ca pe server (`ListingQuota`): un loc e ocupat de un anunț publicat.
   const usedListings = cars.filter((car) => car.listingStatus === 'Published').length
   const quota =
@@ -222,34 +220,13 @@ export function SrlCarsPage() {
   const documentsIntent = activeDocuments ? DOCUMENT_INTENTS[activeDocuments.intent] : null
   const renting = rentingCarId !== null || intent === 'inchiriere'
 
-  if (loading) {
-    return (
-      <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-        <Skeleton h={72} r={12} />
-        <div className="p-srl-stats4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} h={110} r={12} />
-          ))}
-        </div>
-        <div className="p-fleetgrid">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} h={340} r={12} />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <PageLoading title={TITLE} />
 
   const closeButton = (onClick: () => void) => <IconButton icon={LuX} label="Închide" size="sm" onClick={onClick} />
 
   return (
-    <div className="p-stack p-srlpage" style={{ gap: 20 }}>
-      <PageHeader
-        title="Mașinile mele"
-        actions={<AddCarButton />}
-        // Pe telefon, „Adaugă mașină” e în meniul „+” din antet.
-        actionsOnMobile={false}
-      />
+    <Page>
+      <PageHeader title={TITLE} actions={<AddCarButton />} />
 
       {error && (
         <Note tone="neg" actions={closeButton(() => setError(null))}>
@@ -257,12 +234,12 @@ export function SrlCarsPage() {
         </Note>
       )}
 
-      <StatGrid columns={4}>
-        <StatCard label="Mașini în flotă" value={String(cars.length)} helper={`${publishedCount} vizibile în piață`} variant="accent" />
-        <StatCard label="Închiriate acum" value={String(rentedCount)} helper={`${cars.length - rentedCount} libere`} />
-        <StatCard label="Solicitări" value={String(leads.length)} helper={`${leads.filter((l) => l.status === 'Nou').length} necitite`} />
-        {quota && <ListingQuotaCard quota={quota} />}
-      </StatGrid>
+      <Stats cols={4}>
+        <Stat label="Mașini în flotă" value={cars.length} />
+        <Stat label="Închiriate acum" value={rentedCount} />
+        <Stat label="Anunțuri publicate" value={usedListings} unit={quota ? `din ${quota.included}` : undefined} />
+        <Stat label="Solicitări noi" value={leads.filter((lead) => lead.status === 'Nou').length} />
+      </Stats>
 
       <Tabs<TabId>
         value={activeTab}
@@ -271,7 +248,7 @@ export function SrlCarsPage() {
           clearIntent()
         }}
         label="Secțiunile flotei"
-        items={TABS.map((entry) => ({ value: entry.id, label: entry.label }))}
+        items={TABS.map((entry) => ({ value: entry.id, label: entry.label, count: entry.id === 'solicitari' ? leads.length : undefined }))}
       />
 
       {activeTab === 'masini' && (
@@ -280,7 +257,7 @@ export function SrlCarsPage() {
             <Note tone={quota && quota.remaining === 0 ? 'warn' : 'accent'} actions={closeButton(clearIntent)}>
               {quota && quota.remaining === 0
                 ? `Ai folosit toate cele ${quota.included} anunțuri incluse în abonament. Un anunț nou se publică după ce retragi unul dintre cele active sau după ce treci la un abonament cu mai multe anunțuri — nu publicăm nimic automat.`
-                : `Alege mașina și apasă „Publică” pe cardul ei.${quota ? ` Mai ai ${quota.remaining} din ${quota.included} anunțuri incluse în abonament.` : ''}`}
+                : `Alege mașina și apasă „Publică anunțul” din meniul ei.${quota ? ` Mai ai ${quota.remaining} din ${quota.included} anunțuri incluse în abonament.` : ''}`}
             </Note>
           )}
           {intent === 'contract' && !onlyRentedCarId && (
@@ -327,19 +304,16 @@ export function SrlCarsPage() {
           {cars.length === 0 ? (
             <EmptyFleet />
           ) : visible.length === 0 ? (
-            <Panel>
-              <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
-                Nicio mașină aici. Schimbă filtrul sau caută altceva.
-              </p>
-            </Panel>
+            <Card>
+              <Empty icon={LuCar} title="Nicio mașină aici" />
+            </Card>
           ) : (
-            <div className="p-fleetgrid">
+            <div className="p-fcars p-fcars--wide">
               {visible.map((car) => (
                 <FleetCarCard
                   key={car.id}
                   car={car}
                   rental={currentRentals.get(car.id) ?? null}
-                  onOpen={() => navigate(srlCarPath(car.id))}
                   onNewRental={() => setRentingCarId(car.id)}
                   onContract={() => setDocumentsFor({ carId: car.id, intent: 'contract' })}
                   onProtocol={() => setDocumentsFor({ carId: car.id, intent: 'protocol' })}
@@ -410,172 +384,106 @@ export function SrlCarsPage() {
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }
 
-/**
- * Butonul de adăugare.
- *
- * Adăugarea unei mașini e singura acțiune de pe ecran care creează ceva; restul operează pe ce
- * există. De aceea e singurul buton plin din antet și singurul cu umbră.
- */
+/** Singura acțiune de pe ecran care creează ceva; restul operează pe ce există. */
 function AddCarButton() {
   return (
     <Button variant="primary" icon={LuPlus} to={SRL_PATHS.addCar}>
-      Adaugă mașină
+      Mașină nouă
     </Button>
   )
 }
 
-/** Flota goală. Un singur drum înainte, scris mare. */
+/** Flota goală. Un singur drum înainte. */
 function EmptyFleet() {
   return (
-    <div className="p-fleetempty">
+    <Card>
       <Empty icon={LuCar} title="Nicio mașină în flotă" action={<AddCarButton />} />
-    </div>
+    </Card>
   )
 }
 
 /** Cererile primite pe anunțuri. Singura acțiune e statusul: restul discuției se poartă pe telefon. */
-function LeadsPanel({
-  leads,
-  onStatusChange,
-}: {
-  leads: CarLead[]
-  onStatusChange: (id: string, status: string) => void
-}) {
-  if (leads.length === 0) {
-    return (
-      <Panel title="Solicitări">
-        <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
-          Nicio solicitare încă.
-        </p>
-      </Panel>
-    )
-  }
-
+function LeadsPanel({ leads, onStatusChange }: { leads: CarLead[]; onStatusChange: (id: string, status: string) => void }) {
   return (
-    <Panel title="Solicitări">
-      <div className="p-table-wrap">
-        <table className="p-table" style={{ minWidth: 760 }}>
-          <thead>
-            <tr>
-              {['Client', 'Mașină', 'Data', 'Status'].map((header) => (
-                <th key={header}>{header}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {leads.map((lead) => (
-              <tr key={lead.id} style={{ verticalAlign: 'top' }}>
-                <td>
-                  <div style={{ fontWeight: 700 }}>{lead.userName}</div>
-                  <div className="p-xs p-muted">
-                    {lead.userPhone} · {lead.userEmail}
-                  </div>
-                  {lead.message && (
-                    <div className="p-xs" style={{ fontStyle: 'italic', marginTop: 4 }}>
-                      „{lead.message}”
-                    </div>
-                  )}
-                </td>
-                <td>
-                  <div className="p-row p-row--wrap" style={{ gap: '5px 8px' }}>
-                    <span style={{ fontWeight: 650 }}>{lead.carName}</span>
-                    {/* Lista de așteptare e altă discuție decât o cerere obișnuită. */}
-                    {lead.intent === 'Waitlist' && <StatusChip label="Listă de așteptare" tone="warning" size="sm" />}
-                  </div>
-                  <div className="p-xs p-muted">
-                    {[
-                      lead.city,
-                      lead.weeks ? `${lead.weeks} săpt.` : null,
-                      lead.preferredStartDate ? `de la ${formatDate(lead.preferredStartDate)}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                </td>
-                <td className="p-muted">{formatDate(lead.createdAtUtc)}</td>
-                <td>
-                  <div style={{ width: 150 }}>
-                    <Select
-                      value={lead.status}
-                      onValueChange={(value) => onStatusChange(lead.id, value)}
-                      aria-label={`Status ${lead.userName}`}
-                      options={LEAD_STATUSES.map((option) => ({ value: option, label: option }))}
-                    />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+    <Card flush bare>
+      <DataTable
+        isEmpty={leads.length === 0}
+        empty={<Empty icon={LuInbox} title="Nicio solicitare încă" />}
+        columns={[{ label: 'Client' }, { label: 'Mașină', desktop: true }, { label: 'Data', desktop: true }, { label: 'Status' }]}
+      >
+        {leads.map((lead) => (
+          <tr key={lead.id}>
+            <td>
+              <span className="p-strong">{lead.userName}</span>
+              <div className="p-xs p-subtle">
+                <a href={`tel:${lead.userPhone.replace(/\s/g, '')}`} className="p-rowlink">{lead.userPhone}</a>
+                <span className="p-hide-sm"> · {lead.userEmail}</span>
+                <span className="p-show-sm"> · {lead.carName}</span>
+              </div>
+              {lead.message && <div className="p-small p-muted" style={{ marginTop: 4 }}>„{lead.message}”</div>}
+            </td>
+            <td className="p-hide-sm">
+              <span className="p-row" style={{ gap: 8 }}>
+                {lead.carName}
+                {/* Lista de așteptare e altă discuție decât o cerere obișnuită. */}
+                {lead.intent === 'Waitlist' && <Badge tone="warn">Listă de așteptare</Badge>}
+              </span>
+              <div className="p-xs p-subtle">
+                {[lead.city, lead.weeks ? `${lead.weeks} săpt.` : null, lead.preferredStartDate ? `de la ${formatDate(lead.preferredStartDate)}` : null].filter(Boolean).join(' · ')}
+              </div>
+            </td>
+            <td className="p-hide-sm p-muted p-nowrap">{formatDate(lead.createdAtUtc)}</td>
+            <td style={{ width: 170 }}>
+              <Select
+                value={lead.status}
+                onValueChange={(value) => onStatusChange(lead.id, value)}
+                aria-label={`Status ${lead.userName}`}
+                options={LEAD_STATUSES.map((option) => ({ value: option, label: option }))}
+              />
+            </td>
+          </tr>
+        ))}
+      </DataTable>
+    </Card>
   )
 }
 
 /** Cât de bine merg anunțurile. Totalurile sus, apoi fiecare mașină pe rândul ei. */
 function StatsPanel({ cars }: { cars: Car[] }) {
-  const totals = cars.reduce(
-    (acc, car) => ({
-      views: acc.views + (car.stats?.views ?? 0),
-      clicks: acc.clicks + (car.stats?.clicks ?? 0),
-      forms: acc.forms + (car.stats?.forms ?? 0),
-    }),
-    { views: 0, clicks: 0, forms: 0 },
-  )
-
-  const conversion = totals.views > 0 ? Math.round((totals.forms / totals.views) * 1000) / 10 : 0
+  const sum = (key: 'views' | 'clicks' | 'forms') => cars.reduce((acc, car) => acc + (car.stats?.[key] ?? 0), 0)
+  const views = sum('views')
+  const forms = sum('forms')
+  const conversion = views > 0 ? Math.round((forms / views) * 1000) / 10 : 0
 
   return (
-    <div className="p-stack" style={{ gap: 16 }}>
-      <StatGrid columns={4}>
-        <StatCard label="Vizualizări" value={totals.views.toLocaleString('ro-RO')} />
-        <StatCard label="Click-uri" value={totals.clicks.toLocaleString('ro-RO')} />
-        <StatCard label="Cereri" value={totals.forms.toLocaleString('ro-RO')} />
-        <StatCard label="Conversie" value={`${conversion}%`} helper="cereri din vizualizări" />
-      </StatGrid>
-
-      <Panel title="Pe mașini">
-        {cars.length === 0 ? (
-          <p className="p-muted" style={{ margin: 0, padding: '12px 0' }}>
-            Nicio mașină publicată încă.
-          </p>
-        ) : (
-          <div className="p-table-wrap">
-            <table className="p-table" style={{ minWidth: 640 }}>
-              <thead>
-                <tr>
-                  {['Mașină', 'Preț', 'Vizualizări', 'Click-uri', 'Cereri'].map((header) => (
-                    <th key={header}>{header}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {cars.map((car) => (
-                  <tr key={car.id}>
-                    <td>
-                      <RouterLink to={srlCarPath(car.id)} className="p-carlink">
-                        {car.brand} {car.model}
-                      </RouterLink>
-                    </td>
-                    <td>
-                      <Amount value={car.pricePerWeek} unit="lei/săpt." size="row" decimals={0} />
-                    </td>
-                    <td>{(car.stats?.views ?? 0).toLocaleString('ro-RO')}</td>
-                    <td>{(car.stats?.clicks ?? 0).toLocaleString('ro-RO')}</td>
-                    <td>{(car.stats?.forms ?? 0).toLocaleString('ro-RO')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-    </div>
+    <>
+      <Stats cols={4}>
+        <Stat label="Vizualizări" value={formatCount(views)} />
+        <Stat label="Click-uri" value={formatCount(sum('clicks'))} />
+        <Stat label="Cereri" value={formatCount(forms)} />
+        <Stat label="Cereri din vizualizări" value={formatCount(conversion)} unit="%" />
+      </Stats>
+      <Card title="Pe mașini" flush bare>
+        <DataTable
+          isEmpty={cars.length === 0}
+          empty={<Empty icon={LuCar} title="Nicio mașină publicată încă" />}
+          columns={[{ label: 'Mașină' }, { label: 'Chirie', right: true, desktop: true }, { label: 'Vizualizări', right: true }, { label: 'Click-uri', right: true, desktop: true }, { label: 'Cereri', right: true }]}
+        >
+          {cars.map((car) => (
+            <tr key={car.id}>
+              <td><Link to={srlCarPath(car.id)} className="p-rowlink p-strong">{carName(car)}</Link></td>
+              <td className="p-r p-hide-sm"><Money value={car.pricePerWeek} decimals={0} /></td>
+              <td className="p-r p-num">{formatCount(car.stats?.views ?? 0)}</td>
+              <td className="p-r p-num p-hide-sm">{formatCount(car.stats?.clicks ?? 0)}</td>
+              <td className="p-r p-num">{formatCount(car.stats?.forms ?? 0)}</td>
+            </tr>
+          ))}
+        </DataTable>
+      </Card>
+    </>
   )
 }
-
-export default SrlCarsPage

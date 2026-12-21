@@ -6,24 +6,36 @@ const API = 'http://localhost:5000'
 const ROOT = '/app/dashboard-srl'
 
 /**
- * Dashboard-ul SRL a trecut de la layout propriu + `useState` la layout-ul comun + rute reale
- * (spec §0.3.2, DoD 2). Testul verifică exact ce s-a schimbat: că fiecare secțiune are adresă,
- * că meniul marchează secțiunea curentă și că ruta veche `/poster` aterizează unde trebuie.
+ * Dashboardul SRL are meniu pe secțiuni, ca PFA-ul. Testul verifică că fiecare pagină are adresă, că
+ * meniul marchează pagina curentă (și când ea e un tab al alteia) și că rutele vechi aterizează unde
+ * trebuie.
  */
 
 const SECTIONS = [
   { path: ROOT, label: 'Acasă' },
-  { path: `${ROOT}/masini`, label: 'Mașinile mele' },
-  { path: `${ROOT}/inchirieri`, label: 'Închirieri' },
-  { path: `${ROOT}/mentenanta`, label: 'Mentenanță' },
+  { path: `${ROOT}/alerte`, label: 'Alerte și expirări' },
+  { path: `${ROOT}/masini`, label: 'Mașini și anunțuri' },
+  { path: `${ROOT}/clienti`, label: 'Clienți' },
+  { path: `${ROOT}/inchirieri`, label: 'Contracte' },
+  { path: `${ROOT}/predari`, label: 'Predări și returnări' },
+  { path: `${ROOT}/mentenanta`, label: 'Istoric service' },
+  { path: `${ROOT}/financiar/situatie`, label: 'Situație financiară' },
+  { path: `${ROOT}/financiar/tranzactii`, label: 'Tranzacții' },
+  { path: `${ROOT}/financiar/cont-bancar`, label: 'Tranzacții' },
+  { path: `${ROOT}/financiar/scadente`, label: 'Scadențe' },
+  { path: `${ROOT}/financiar/facturi`, label: 'Facturi și SPV' },
+  { path: `${ROOT}/financiar/spv-efactura`, label: 'Facturi și SPV' },
+  { path: `${ROOT}/financiar/cheltuieli`, label: 'Cheltuieli' },
+  { path: `${ROOT}/financiar/sold`, label: 'Sold și retrageri' },
+  { path: `${ROOT}/financiar/plati-online`, label: 'Plăți online' },
+  { path: `${ROOT}/documente-societate`, label: 'Documente' },
+  { path: `${ROOT}/documente-masini`, label: 'Documente' },
   { path: `${ROOT}/pagina-firmei`, label: 'Pagina firmei' },
-  { path: `${ROOT}/documente-societate`, label: 'Documente societate' },
-  { path: `${ROOT}/profil`, label: 'Profil' },
-  { path: `${ROOT}/servicii`, label: 'Servicii' },
-  { path: `${ROOT}/contabilitate/cont-bancar`, label: 'Cont bancar' },
   { path: `${ROOT}/conexiuni`, label: 'Conexiuni' },
+  { path: `${ROOT}/servicii`, label: 'Servicii' },
   { path: `${ROOT}/suport`, label: 'Suport' },
-  { path: `${ROOT}/setari`, label: 'Setări' },
+  { path: `${ROOT}/profil`, label: 'TUKI GO SRL' },
+  { path: `${ROOT}/setari`, label: 'TUKI GO SRL' },
 ]
 
 /** Butonul „+”: „Adaugă” pe desktop, doar iconița pe telefon. */
@@ -36,7 +48,7 @@ async function openQuickActions(page: Page, projectName: string) {
 }
 
 test.describe('navigație SRL', () => {
-  test.describe.configure({ timeout: 90_000 })
+  test.describe.configure({ timeout: 120_000 })
 
   test.beforeEach(async ({ page }) => {
     await mockSession(page)
@@ -67,10 +79,10 @@ test.describe('navigație SRL', () => {
 
     const nav = page.locator('nav[aria-label="Meniu principal"]')
     await expect(nav).toBeVisible()
-    // Aceeași componentă ca la PFA, alt config: eticheta de deasupra listei vine din config.
-    await expect(nav.getByText('SRL', { exact: true })).toBeVisible()
-    // Blocul de identitate din subsol — slotul pe care §2.1 îl va umple cu logo și badge.
-    await expect(page.getByText('TUKI GO')).toBeVisible()
+    for (const label of ['Flotă', 'Financiar', 'Firmă']) await expect(nav.getByText(label, { exact: true })).toBeVisible()
+    await expect(page.locator('.p-side__plan')).toHaveText('SRL')
+    await page.getByRole('button', { name: /TUKI GO SRL/ }).click()
+    await expect(page.getByRole('menuitem', { name: 'Cont și preferințe' })).toBeVisible()
   })
 
   test('pe mobil meniul e o pagină deschisă din bara de jos', async ({ page }, testInfo) => {
@@ -82,7 +94,7 @@ test.describe('navigație SRL', () => {
     // Nu mai e sertarul cu lista din sidebar: categoriile apar în pagină, cu paginile ca iconițe.
     await expect(page).toHaveURL(new RegExp(`${ROOT}/meniu$`))
     await expect(page.getByRole('region', { name: 'Firmă' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Pagina firmei' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Pagina firmei' })).toBeVisible()
   })
 
   test('antetul arată categoria și pagina', async ({ page }, testInfo) => {
@@ -90,29 +102,28 @@ test.describe('navigație SRL', () => {
 
     await page.goto(`${ROOT}/masini`)
     const crumbs = page.getByRole('navigation', { name: 'Unde ești' })
-    await expect(crumbs).toContainText('Mașini')
-    await expect(crumbs).toContainText('Mașinile mele')
+    await expect(crumbs).toContainText('Flotă')
+    await expect(crumbs).toContainText('Mașini și anunțuri')
   })
 
   test('acțiunile rapide SRL: „Publică anunț” arată mașinile nepublicate și cota', async ({ page }, testInfo) => {
     await page.goto(ROOT)
     await openQuickActions(page, testInfo.project.name)
 
-    await expect(page.getByText('Dashboard SRL')).toBeVisible()
-    await expect(page.getByText('5 acțiuni')).toBeVisible()
-    // Fără „flotă” în meniu, cum s-a cerut.
-    await expect(page.getByRole('presentation').getByText(/flot/i)).toHaveCount(0)
+    const menu = page.getByRole('menu', { name: 'Acțiuni rapide' })
+    // Factura și cheltuiala n-au încă server: pe contul real nu se oferă.
+    await expect(menu.getByRole('menuitem', { name: 'Factură' })).toHaveCount(0)
     await page.screenshot({ path: `test-results/quick-actions-srl-${testInfo.project.name}.png` })
 
-    await page.getByRole('button', { name: /Publică anunț/ }).click()
+    await menu.getByRole('menuitem', { name: 'Publică anunț' }).click()
     await expect(page).toHaveURL(/masini\?actiune=anunt/)
-    await expect(page.getByText(/Alege mașina și apasă „Publică”/)).toBeVisible()
+    await expect(page.getByText(/Alege mașina și apasă „Publică anunțul”/)).toBeVisible()
   })
 
   test('acțiunile rapide SRL: „Adaugă mașină” deschide formularul', async ({ page }, testInfo) => {
     await page.goto(ROOT)
     await openQuickActions(page, testInfo.project.name)
-    await page.getByRole('button', { name: /Adaugă mașină/ }).click()
+    await page.getByRole('menuitem', { name: 'Mașină' }).click()
     await expect(page).toHaveURL(new RegExp(`${ROOT}/masini/adauga$`))
   })
 

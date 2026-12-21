@@ -1,205 +1,187 @@
 import type { IconType } from 'react-icons'
 import {
-  LuBuilding2,
+  LuArrowLeftRight,
+  LuBanknote,
+  LuBell,
   LuCalendarCheck,
+  LuCalendarClock,
   LuCar,
+  LuChartColumn,
+  LuCreditCard,
   LuFilePenLine,
+  LuFileText,
   LuFileUp,
-  LuFolder,
+  LuFolderOpen,
   LuGift,
   LuGlobe,
-  LuHeadset,
-  LuHouse,
-  LuLandmark,
-  LuLayoutGrid,
-  LuLink,
+  LuHandCoins,
+  LuKeyRound,
+  LuLayoutDashboard,
+  LuLifeBuoy,
   LuMegaphone,
+  LuPlug,
   LuReceipt,
-  LuSettings,
+  LuShoppingBag,
   LuUserPlus,
+  LuUsers,
+  LuWallet,
   LuWrench,
 } from 'react-icons/lu'
 
-import { withIntent, type DashboardNavConfig, type NavEntry, type QuickActionsMenu } from './dashboardNav'
+import { withIntent } from './dashboardNav'
 
 /**
- * Navigația Dashboard-ului SRL. Aceleași reguli ca la PFA (`pfaNavigation.ts`): fișierul e
- * doar date, iar layout-ul le randează fără să știe ce dashboard servește.
- *
- * Structura urmează spec §2.1. Itemii ale căror pagini încă nu există poartă
- * `badge: 'coming-soon'` și randează `ComingSoon` — spec-ul le presupunea construite (vezi
- * `NOTES-srl-restructure.md` §6.1), dar un meniu care ascunde faptul că pagina e goală e mai
- * rău decât unul care o spune.
+ * Sursa unică a navigației Dashboard-ului SRL: sidebar, rute, bara de jos și pagina de meniu de pe
+ * telefon, acțiunile rapide și firimiturile din antet. Aceleași reguli ca la PFA: niciun link cu
+ * cale scrisă de mână în componente.
  */
 
-/**
- * Rădăcina rutelor SRL.
- *
- * Spec-ul §1.1 cerea `/dashboard/srl/*`, dar `/dashboard` e deja ocupat de un redirect public
- * către `/demo` (`components/layout/AppLayout.tsx`), iar dashboard-ul PFA stă pe `/app/dashboard`.
- * Paritatea reală cere prefixul `/app`. Vezi `NOTES-srl-restructure.md` §6.2.
- */
+/** Rădăcina rutelor SRL. `/dashboard` e ocupat de un redirect public către `/demo`. */
 export const SRL_ROOT = '/app/dashboard-srl'
 
 /** Ruta de dinainte de mutarea sub `/app`. Rămâne ca redirect — sesiuni deschise, linkuri trimise. */
 export const SRL_LEGACY_ROOT = '/poster'
 
-/**
- * Segmentul de dinainte de redenumirea „Contabilitate" → „Financiar". Rămâne ca redirect, ca
- * linkurile deja salvate în bara de adrese să nu ducă în gol.
- */
+/** Segmentul de dinainte de „Financiar”. Rămâne ca redirect, ca linkurile salvate să nu ducă în gol. */
 export const SRL_LEGACY_ACCOUNTING_SEGMENT = 'contabilitate'
 
 const at = (segment: string) => `${SRL_ROOT}/${segment}`
 
 export const SRL_PATHS = {
   home: SRL_ROOT,
+  menu: at('meniu'),
+  alerts: at('alerte'),
 
   // ── Flotă ──
   cars: at('masini'),
   addCar: at('masini/adauga'),
-  /** Pagina unei mașini. `:carId` se înlocuiește la navigare — vezi `carPath`. */
+  /** Pagina unei mașini. `:carId` se înlocuiește la navigare — vezi `srlCarPath`. */
   car: at('masini/:carId'),
+  clients: at('clienti'),
   rentals: at('inchirieri'),
+  handovers: at('predari'),
   maintenance: at('mentenanta'),
 
-  // ── Firmă ──
-  profile: at('profil'),
-  companyPage: at('pagina-firmei'),
-  companyDocuments: at('documente-societate'),
-  services: at('servicii'),
-
   // ── Financiar ──
-  //
-  // Nu „Contabilitate": SRL-ul n-are contabil în platformă, spre deosebire de PFA. Ce rămâne aici
-  // sunt unelte pe care firma le folosește singură — contul din care se încasează chiriile.
-  // Facturarea prin Oblio a fost scoasă. Termenele declarative, regimul fiscal și chatul cu contabilul au
-  // fost scoase: le ține contabilul firmei, iar o pagină care le arată aici promite un serviciu
-  // care nu există.
   finance: at('financiar'),
+  financialOverview: at('financiar/situatie'),
+  wallet: at('financiar/sold'),
+  transactions: at('financiar/tranzactii'),
   bankAccount: at('financiar/cont-bancar'),
+  dues: at('financiar/scadente'),
   invoices: at('financiar/facturi'),
+  spv: at('financiar/spv-efactura'),
+  expenses: at('financiar/cheltuieli'),
+  payments: at('financiar/plati-online'),
+
+  // ── Firmă ──
+  companyDocuments: at('documente-societate'),
+  carDocuments: at('documente-masini'),
+  companyPage: at('pagina-firmei'),
+  connections: at('conexiuni'),
+
+  // ── Cont ──
+  profile: at('profil'),
+  settings: at('setari'),
+  team: at('echipa'),
 
   // ── Platformă ──
-  connections: at('conexiuni'),
+  services: at('servicii'),
   benefits: at('beneficii'),
   referrals: at('recomandari'),
   support: at('suport'),
-
-  settings: at('setari'),
 } as const
-
-export type SrlPath = (typeof SRL_PATHS)[keyof typeof SRL_PATHS]
 
 /** Calea către pagina unei mașini. Într-un singur loc, ca ruta și linkurile să nu poată diverge. */
 export const srlCarPath = (carId: string) => SRL_PATHS.car.replace(':carId', carId)
 
-export const SRL_NAV: NavEntry[] = [
-  {
-    kind: 'link',
-    id: 'home',
-    label: 'Acasă',
-    icon: LuHouse,
-    path: SRL_PATHS.home,
-    hint: 'Cum merge flota',
-  },
+export interface SrlNavItem {
+  id: string
+  label: string
+  path: string
+  icon: IconType
+  /** Alte rute care țin de aceeași pagină (taburile ei): itemul rămâne aprins pe ele. */
+  also?: readonly string[]
+}
 
+export interface SrlNavSection {
+  id: string
+  label?: string
+  items: SrlNavItem[]
+}
+
+export const SRL_NAV: SrlNavSection[] = [
   {
-    kind: 'group',
+    id: 'main',
+    items: [
+      { id: 'home', label: 'Acasă', path: SRL_PATHS.home, icon: LuLayoutDashboard },
+      { id: 'alerts', label: 'Alerte și expirări', path: SRL_PATHS.alerts, icon: LuBell },
+    ],
+  },
+  {
     id: 'fleet',
-    label: 'Mașini',
-    icon: LuCar,
-    children: [
-      { id: 'cars', label: 'Mașinile mele', path: SRL_PATHS.cars, hint: 'Flota și acțiunile pe fiecare mașină' },
-      // Cele două de mai jos sunt istoric la nivel de flotă: se operează din pagina mașinii.
-      { id: 'rentals', label: 'Închirieri', path: SRL_PATHS.rentals, hint: 'Istoricul contractelor' },
-      { id: 'maintenance', label: 'Mentenanță', path: SRL_PATHS.maintenance, hint: 'Istoric service și costuri' },
+    label: 'Flotă',
+    items: [
+      { id: 'cars', label: 'Mașini și anunțuri', path: SRL_PATHS.cars, icon: LuCar },
+      { id: 'clients', label: 'Clienți', path: SRL_PATHS.clients, icon: LuUsers },
+      { id: 'rentals', label: 'Contracte', path: SRL_PATHS.rentals, icon: LuFileText },
+      { id: 'handovers', label: 'Predări și returnări', path: SRL_PATHS.handovers, icon: LuKeyRound },
+      { id: 'maintenance', label: 'Istoric service', path: SRL_PATHS.maintenance, icon: LuWrench },
     ],
   },
-
   {
-    kind: 'group',
-    id: 'company',
-    label: 'Firmă',
-    icon: LuBuilding2,
-    children: [
-      { id: 'profile', label: 'Profil', path: SRL_PATHS.profile, hint: 'Datele și identitatea firmei' },
-      { id: 'company-page', label: 'Pagina firmei', path: SRL_PATHS.companyPage, hint: 'Mini-site-ul public: text, culori, secțiuni' },
-      { id: 'company-documents', label: 'Documente societate', path: SRL_PATHS.companyDocuments, hint: 'Actele firmei' },
-      { id: 'services', label: 'Servicii', path: SRL_PATHS.services, hint: 'Ce poți cumpăra prin RIDElance' },
-    ],
-  },
-
-  {
-    kind: 'group',
     id: 'finance',
     label: 'Financiar',
-    icon: LuLandmark,
-    children: [
-      { id: 'bank-account', label: 'Cont bancar', path: SRL_PATHS.bankAccount, hint: 'Cont conectat și tranzacții' },
+    items: [
+      { id: 'overview', label: 'Situație financiară', path: SRL_PATHS.financialOverview, icon: LuChartColumn },
+      { id: 'transactions', label: 'Tranzacții', path: SRL_PATHS.transactions, icon: LuArrowLeftRight, also: [SRL_PATHS.bankAccount] },
+      { id: 'dues', label: 'Scadențe', path: SRL_PATHS.dues, icon: LuCalendarClock },
+      { id: 'invoices', label: 'Facturi și SPV', path: SRL_PATHS.invoices, icon: LuReceipt, also: [SRL_PATHS.spv] },
+      { id: 'expenses', label: 'Cheltuieli', path: SRL_PATHS.expenses, icon: LuHandCoins },
+      { id: 'wallet', label: 'Sold și retrageri', path: SRL_PATHS.wallet, icon: LuWallet },
+      { id: 'payments', label: 'Plăți online', path: SRL_PATHS.payments, icon: LuCreditCard },
     ],
   },
-
-  { kind: 'separator', id: 'sep-1' },
-
   {
-    kind: 'link',
-    id: 'connections',
-    label: 'Conexiuni',
-    icon: LuLink,
-    path: SRL_PATHS.connections,
-    hint: 'Bancă'
+    id: 'company',
+    label: 'Firmă',
+    items: [
+      { id: 'documents', label: 'Documente', path: SRL_PATHS.companyDocuments, icon: LuFolderOpen, also: [SRL_PATHS.carDocuments] },
+      { id: 'company-page', label: 'Pagina firmei', path: SRL_PATHS.companyPage, icon: LuGlobe },
+      { id: 'connections', label: 'Conexiuni', path: SRL_PATHS.connections, icon: LuPlug },
+    ],
   },
   {
-    kind: 'link',
-    id: 'benefits',
-    label: 'Beneficii',
-    icon: LuGift,
-    path: SRL_PATHS.benefits,
-    hint: 'Oferte de la partenerii RIDElance',
-  },
-  {
-    kind: 'link',
-    id: 'referrals',
-    label: 'Recomandări',
-    icon: LuUserPlus,
-    path: SRL_PATHS.referrals,
-    hint: 'Codul tău și invitațiile trimise',
+    id: 'platform',
+    label: 'RIDElance',
+    items: [
+      { id: 'services', label: 'Servicii', path: SRL_PATHS.services, icon: LuShoppingBag },
+      { id: 'benefits', label: 'Beneficii', path: SRL_PATHS.benefits, icon: LuGift },
+      { id: 'referrals', label: 'Recomandări', path: SRL_PATHS.referrals, icon: LuUserPlus },
+    ],
   },
 ]
 
-/**
- * Ies din lista principală, dar rămân itemi de navigație (spec §2.1). Suportul coboară aici
- * lângă Setări: și el e despre cont, nu despre activitatea flotei.
- */
-const SRL_BOTTOM_NAV: NavEntry[] = [
-  {
-    kind: 'link',
-    id: 'support',
-    label: 'Suport',
-    icon: LuHeadset,
-    path: SRL_PATHS.support,
-    hint: 'Ajutor din partea RIDElance',
-  },
-  {
-    kind: 'link',
-    id: 'settings',
-    label: 'Setări',
-    icon: LuSettings,
-    path: SRL_PATHS.settings,
-    hint: 'Preferințe operaționale',
-  },
-]
+export const SRL_NAV_FOOTER: SrlNavItem[] = [{ id: 'support', label: 'Suport', path: SRL_PATHS.support, icon: LuLifeBuoy }]
 
-/** Iconițele per pagină, pentru antet și pentru hub-ul mobil. */
-export const SRL_LEAF_ICONS: Record<string, IconType> = {
-  [SRL_PATHS.cars]: LuCar,
-  [SRL_PATHS.rentals]: LuReceipt,
-  [SRL_PATHS.maintenance]: LuWrench,
-  [SRL_PATHS.services]: LuLayoutGrid,
-  [SRL_PATHS.bankAccount]: LuLandmark,
-  [SRL_PATHS.invoices]: LuReceipt,
+/** Paginile contului: se deschid din cardul firmei, nu din listă. */
+export const SRL_ACCOUNT_PATHS: readonly string[] = [SRL_PATHS.profile, SRL_PATHS.settings, SRL_PATHS.team]
+
+const ALL_ITEMS: SrlNavItem[] = [...SRL_NAV.flatMap((section) => section.items), ...SRL_NAV_FOOTER]
+
+/** Potrivire pe segmente: `/financiar/tranzactii` nu e revendicat de un prefix textual. */
+const matches = (pathname: string, path: string) => pathname === path || (path !== SRL_ROOT && pathname.startsWith(`${path}/`))
+
+export function activeSrlNavItem(pathname: string): SrlNavItem | undefined {
+  return ALL_ITEMS.find((item) => [item.path, ...(item.also ?? [])].some((path) => matches(pathname, path)))
 }
+
+export const SRL_MOBILE_TABS: ReadonlyArray<{ label: string; path: string; icon: IconType }> = [
+  { label: 'Acasă', path: SRL_PATHS.home, icon: LuLayoutDashboard },
+  { label: 'Mașini', path: SRL_PATHS.cars, icon: LuCar },
+  { label: 'Contracte', path: SRL_PATHS.rentals, icon: LuFileText },
+  { label: 'Tranzacții', path: SRL_PATHS.transactions, icon: LuArrowLeftRight },
+]
 
 /** Mașina deschisă acum, dacă ești pe pagina uneia. `masini/adauga` e formularul, nu o mașină. */
 function carIdIn(pathname: string): string | null {
@@ -209,89 +191,49 @@ function carIdIn(pathname: string): string | null {
   return id && !id.includes('/') && id !== 'adauga' ? id : null
 }
 
-/**
- * Meniul „+” al SRL-ului. Acțiunile legate de o mașină rămân pe mașina deschisă: pe pagina ei,
- * „Generează contract” sau „Înregistrează închiriere” nu mai cer să alegi mașina.
- */
-const SRL_QUICK_ACTIONS: QuickActionsMenu = {
-  title: 'Dashboard SRL',
-  subtitle: 'Administrarea mașinilor firmei',
-  icon: LuBuilding2,
-  items: [
-    {
-      id: 'add-car',
-      label: 'Adaugă mașină',
-      hint: 'Înregistrează un vehicul nou',
-      icon: LuCar,
-      primary: true,
-      to: () => SRL_PATHS.addCar,
-    },
-    {
-      id: 'publish',
-      label: 'Publică anunț',
-      hint: 'Listează o mașină în marketplace',
-      icon: LuMegaphone,
-      to: () => withIntent(SRL_PATHS.cars, 'anunt'),
-    },
-    {
-      id: 'contract',
-      label: 'Generează contract',
-      hint: 'Pregătește un contract de închiriere',
-      icon: LuFilePenLine,
-      to: (pathname) => {
-        const carId = carIdIn(pathname)
-        return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.cars, 'contract')
-      },
-    },
-    {
-      id: 'rental',
-      label: 'Înregistrează închiriere',
-      hint: 'Asociază clientul, mașina și perioada',
-      icon: LuCalendarCheck,
-      to: (pathname) => {
-        const carId = carIdIn(pathname)
-        return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.cars, 'inchiriere')
-      },
-    },
-    {
-      id: 'document',
-      label: 'Încarcă document',
-      hint: 'Documente auto, firmă sau colaboratori',
-      icon: LuFileUp,
-      // Pe o mașină: dosarul ei. Altfel: actele firmei.
-      to: (pathname) => {
-        const carId = carIdIn(pathname)
-        return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.companyDocuments, 'document')
-      },
-    },
-  ],
+export interface SrlQuickAction {
+  id: string
+  label: string
+  icon: IconType
+  /** Pagina curentă contează: pe o mașină, închirierea și documentul rămân pe ea. */
+  to: (pathname: string) => string
+  /** Modulul nu are încă server: apare doar cu datele exemplu pornite. */
+  sampleOnly?: boolean
 }
 
-export const SRL_NAV_CONFIG: DashboardNavConfig = {
-  ownerType: 'Srl',
-  root: SRL_ROOT,
-  menuLabel: 'SRL',
-  entries: SRL_NAV,
-  bottomEntries: SRL_BOTTOM_NAV,
-  storageKey: 'ridelance.srl.nav.v1',
-  mobileTabs: [
-    { path: SRL_PATHS.home, label: 'Acasă', icon: LuHouse },
-    // Pagina unei mașini și adăugarea stau sub `masini/`: tab-ul rămâne aprins pe ele.
-    { path: SRL_PATHS.cars, label: 'Mașini', icon: LuCar, matchPrefix: SRL_PATHS.cars },
-    { path: SRL_PATHS.rentals, label: 'Închirieri', icon: LuReceipt },
-  ],
-  leafIcons: {
-    ...SRL_LEAF_ICONS,
-    [SRL_PATHS.profile]: LuBuilding2,
-    [SRL_PATHS.companyPage]: LuGlobe,
-    [SRL_PATHS.companyDocuments]: LuFolder,
-    [SRL_PATHS.support]: LuHeadset,
-    [SRL_PATHS.settings]: LuSettings,
-    [SRL_PATHS.connections]: LuLink,
-    [SRL_PATHS.benefits]: LuGift,
-    [SRL_PATHS.referrals]: LuUserPlus,
+export const SRL_QUICK_ACTIONS: SrlQuickAction[] = [
+  { id: 'add-car', label: 'Mașină', icon: LuCar, to: () => SRL_PATHS.addCar },
+  { id: 'publish', label: 'Publică anunț', icon: LuMegaphone, to: () => withIntent(SRL_PATHS.cars, 'anunt') },
+  {
+    id: 'rental',
+    label: 'Închiriere',
+    icon: LuCalendarCheck,
+    to: (pathname) => {
+      const carId = carIdIn(pathname)
+      return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.rentals, 'inchiriere')
+    },
   },
-  fallbackTitle: 'Dashboard SRL',
-  quickActions: SRL_QUICK_ACTIONS,
-  documentTitle: 'RIDElance — Dashboard SRL',
-}
+  {
+    id: 'contract',
+    label: 'Generează contract',
+    icon: LuFilePenLine,
+    to: (pathname) => {
+      const carId = carIdIn(pathname)
+      return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.cars, 'contract')
+    },
+  },
+  { id: 'payment', label: 'Încasare', icon: LuBanknote, to: () => withIntent(SRL_PATHS.transactions, 'incasare') },
+  { id: 'service', label: 'Intervenție service', icon: LuWrench, to: () => withIntent(SRL_PATHS.maintenance, 'service') },
+  {
+    id: 'document',
+    label: 'Document',
+    icon: LuFileUp,
+    // Pe o mașină: dosarul ei. Altfel: actele firmei.
+    to: (pathname) => {
+      const carId = carIdIn(pathname)
+      return withIntent(carId ? srlCarPath(carId) : SRL_PATHS.companyDocuments, 'document')
+    },
+  },
+  { id: 'invoice', label: 'Factură', icon: LuReceipt, to: () => withIntent(SRL_PATHS.invoices, 'factura'), sampleOnly: true },
+  { id: 'expense', label: 'Cheltuială', icon: LuHandCoins, to: () => withIntent(SRL_PATHS.expenses, 'cheltuiala'), sampleOnly: true },
+]
