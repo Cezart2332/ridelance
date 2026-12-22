@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState } from 'react'
-import { LuChevronDown, LuFileText, LuLock, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
+import { LuChevronDown, LuFileText, LuLock, LuPaperclip, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
 
 import { Badge, Button, Dialog, IconButton, Note, Pagination, Segmented, Switch } from '../../../../components/dashboard/pfa-ui'
 import { AddExpenseDialog } from '../../../../components/dashboard/sections/accounting/AddExpenseDialog'
@@ -125,6 +125,10 @@ function EntryDetails({
           <span className="ac-muted">Nu e cheltuială.</span>
         ) : entry.refDeductibleAmount === 0 && (entry.deductibleAmount ?? 0) !== 0 ? (
           <span className="ac-muted">0 lei în REF: {entry.reviewReason ?? 'lipsește documentul justificativ.'}</span>
+        ) : entry.deductibilityType === 'ANNUAL_LIMIT' ? (
+          <span className="ac-num">
+            {formatAmount(entry.refDeductibleAmount ?? 0)} din {formatAmount(entry.deductibleAmount ?? 0)} · max. 2% pe an
+          </span>
         ) : entry.deductiblePercent !== null && entry.deductibleAmount !== null ? (
           <>
             <span className="ac-num">
@@ -511,12 +515,21 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
                                 .join(' · ')}
                             </span>
                             {entry.reviewReason && <span className="ac-caption" style={{ color: 'var(--warn)' }}>{entry.reviewReason}</span>}
+                            {entry.category === 'PROTOCOL' && !entry.noteDocumentId && <span className="ac-caption" style={{ color: 'var(--warn)' }}>Lipsește nota justificativă</span>}
                             {entry.duplicate && <span className="ac-caption" style={{ color: 'var(--warn)' }}>Posibil duplicat: {duplicateText(entry.duplicate)}</span>}
                           </td>
                           {view !== 'UNLINKED' && (
                             <td>
                               <span className="ac-row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                                 {file && <IconButton size="sm" icon={LuFileText} label="Deschide documentul" onClick={() => void run(`open-${entry.id}`, () => openExpenseFile(file))} />}
+                                {entry.noteDocumentId && (
+                                  <IconButton
+                                    size="sm"
+                                    icon={LuPaperclip}
+                                    label="Deschide nota justificativă"
+                                    onClick={() => void run(`note-${entry.id}`, () => openExpenseFile({ kind: 'DOCUMENT', sourceId: entry.noteDocumentId!, fileName: 'Notă justificativă' }))}
+                                  />
+                                )}
                                 {(view === 'LINKED' && entry.documentLabel) || (entry.documentRef ?? entry.documentLabel)}
                               </span>
                             </td>

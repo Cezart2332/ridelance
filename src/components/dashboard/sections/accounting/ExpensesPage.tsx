@@ -24,6 +24,7 @@ const shortDate = (value: string | null) => {
 }
 
 function statusOf(expense: DeductibleExpense): { label: string; tone: Tone } {
+  if (expense.isNote && expense.documentStatus !== 'Rejected') return expense.annexOfDocumentId ? { label: 'Legată de bon', tone: 'pos' } : { label: 'Fără bon', tone: 'warn' }
   if (expense.status === 'Draft' && !expense.duplicate) return { label: 'Ciornă', tone: 'neutral' }
   if (expense.documentStatus === 'Rejected') return { label: 'Respins', tone: 'neg' }
   if (expense.duplicate) return { label: 'Posibil duplicat', tone: 'warn' }
@@ -175,7 +176,7 @@ export function ExpensesPage({ pfaRegistrationId }: { pfaRegistrationId: string 
                       <tr key={expense.id} onClick={() => setEditing(expense)} style={{ cursor: 'pointer' }}>
                         <td className="p-nowrap p-muted">{shortDate(expense.expenseDate)}</td>
                         <td className="p-strong">{expense.supplierName ?? '—'}</td>
-                        <td className="p-muted">{expense.itemName}</td>
+                        <td className="p-muted">{expense.isNote ? 'Notă justificativă' : expense.itemName}</td>
                         <td>
                           <button
                             type="button"
@@ -208,7 +209,7 @@ export function ExpensesPage({ pfaRegistrationId }: { pfaRegistrationId: string 
                     <div className="p-item__main">
                       <div className="p-item__title">{expense.supplierName ?? expense.itemName}</div>
                       <div className="p-item__sub">
-                        {shortDate(expense.expenseDate)} · {expense.itemName}
+                        {shortDate(expense.expenseDate)} · {expense.isNote ? 'Notă justificativă' : expense.itemName}
                       </div>
                     </div>
                     <div className="p-item__end" style={{ flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>

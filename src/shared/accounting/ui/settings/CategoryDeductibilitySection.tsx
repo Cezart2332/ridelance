@@ -14,6 +14,7 @@ const LABEL: Record<DeductibilityChoice, string> = {
   '50_PERCENT': '50%',
   NON_DEDUCTIBLE: 'Nedeductibil',
   SPECIAL_RULE: 'Regim special',
+  ANNUAL_LIMIT: 'Max. 2% pe an',
 }
 
 /** Valoarea din select: `GLOBAL` = fără procent propriu, urmează regula globală. */
@@ -80,7 +81,7 @@ export function CategoryDeductibilitySection({
                         : category.source === 'Vehicle'
                           ? `${LABEL[category.effective]} · setarea auto`
                           : category.source === 'Special'
-                            ? 'Regim special'
+                            ? LABEL[category.effective]
                             : 'Ca global'}
                     </td>
                     <td className="p-r">

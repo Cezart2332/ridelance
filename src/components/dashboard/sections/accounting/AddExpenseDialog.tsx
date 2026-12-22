@@ -4,9 +4,15 @@ import type { DeductibleExpense } from '../../../../services/expense.service'
 import type { DuplicateOf } from '../../../../shared/accounting/api/types'
 import { duplicateText } from '../../../../shared/accounting/ui/expenses/duplicateText'
 import { openDocument } from '../../../common/documentViewerBus'
+import { NotePanel } from './NotePanel'
 import { useExpenseForm, type ExpensePayment, type PaymentToLink } from './useExpenseForm'
 import { DateField } from '../../../common/DateField'
 import { Button, Dialog, Field, Input, Note, Select, Spinner } from '../../pfa-ui'
+
+const deductibleText = (choice: { percent: number | null; annualLimit?: boolean }) => {
+  if (choice.annualLimit) return 'max. 2% pe an'
+  return choice.percent == null ? 'după verificare / amortizare' : `${choice.percent}% din partea pentru activitate`
+}
 
 /** Formularul de verificare pentru contabil. PFA-ul folosește `ExpenseDialog`. */
 export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument = false, linkTo, onClose, onSaved, onRemoveDuplicate }: {
@@ -25,6 +31,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
   const input = useRef<HTMLInputElement>(null)
   let title = expense ? 'Verifică și modifică cheltuiala' : 'Adaugă cheltuială'
   if (linkTo) title = 'Asociază documentul cu plata'
+  if (form.isNote) title = 'Notă justificativă'
   const otherAmount = linkTo && fields.amount[0].trim() !== '' && Number(fields.amount[0].trim().replace(',', '.')) !== linkTo.amount
 
   return (
@@ -38,9 +45,11 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
           <Button disabled={saving} onClick={onClose}>
             Închide
           </Button>
-          <Button variant="primary" disabled={!canSave || Boolean(otherAmount)} loading={saving} onClick={() => void form.save()}>
-            {saving ? 'Se salvează…' : approveDocument ? 'Aprobă cheltuiala și plata' : 'Confirmă cheltuiala și plata'}
-          </Button>
+          {!form.isNote && (
+            <Button variant="primary" disabled={!canSave || Boolean(otherAmount)} loading={saving} onClick={() => void form.save()}>
+              {saving ? 'Se salvează…' : approveDocument ? 'Aprobă cheltuiala și plata' : 'Confirmă cheltuiala și plata'}
+            </Button>
+          )}
         </>
       }
     >
@@ -89,11 +98,17 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
             {duplicateText(suggestion.duplicate)}
           </Note>
         )}
-        {draft && !loading && (
+        {draft && !loading && form.isNote && <NotePanel form={form} />}
+        {draft && !loading && !form.isNote && (
           <>
             <Button variant="ghost" onClick={() => openDocument(draft.documentId, draft.originalFileName)}>
               Deschide documentul
             </Button>
+            {suggestion?.noteDocumentId && (
+              <Button variant="ghost" onClick={() => openDocument(suggestion.noteDocumentId!, 'Notă justificativă')}>
+                Deschide nota justificativă
+              </Button>
+            )}
             <Field label="Furnizor">
               <Input value={fields.supplier[0]} onChange={(e) => fields.supplier[1](e.target.value)} />
             </Field>
@@ -116,8 +131,9 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
               />
             </Field>
             {chosen && (
-              <Note>Deductibil {chosen.percent == null ? 'după verificare / amortizare' : `${chosen.percent}% din partea pentru activitate`}</Note>
+              <Note>Deductibil {deductibleText(chosen)}</Note>
             )}
+            {chosen?.annualLimit && suggestion && !suggestion.noteDocumentId && <Note tone="warn">Lipsește nota justificativă.</Note>}
             <div className="p-fields">
               <Field label="Total plătit / de plată (lei)">
                 <Input inputMode="decimal" value={fields.amount[0]} onChange={(e) => fields.amount[1](e.target.value)} />

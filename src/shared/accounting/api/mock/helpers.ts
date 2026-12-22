@@ -91,7 +91,7 @@ type Deductibility = Pick<
   'vehicleRelated' | 'deductibilityType' | 'deductiblePercent' | 'deductibleAmount' | 'deductibilityRule'
 >
 
-const PERCENT_BY_TYPE = { '100_PERCENT': 100, '50_PERCENT': 50, NON_DEDUCTIBLE: 0 } as const
+const PERCENT_BY_TYPE = { '100_PERCENT': 100, '50_PERCENT': 50, NON_DEDUCTIBLE: 0, ANNUAL_LIMIT: 100 } as const
 
 /**
  * Oglinda lui `DeductibilityService.Resolve` (B6): categoria vine din `ExpenseCategoryRule`, iar

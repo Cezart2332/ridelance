@@ -126,7 +126,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 export const RECONCILIATION_STATUSES = ['MATCHED', 'PARTIAL', 'UNMATCHED', 'NEEDS_REVIEW', 'NEEDS_RECONCILIATION'] as const
 export type ReconciliationStatus = (typeof RECONCILIATION_STATUSES)[number]
 
-export const DEDUCTIBILITY_TYPES = ['100_PERCENT', '50_PERCENT', 'NON_DEDUCTIBLE', 'SPECIAL_RULE'] as const
+export const DEDUCTIBILITY_TYPES = ['100_PERCENT', '50_PERCENT', 'NON_DEDUCTIBLE', 'SPECIAL_RULE', 'ANNUAL_LIMIT'] as const
 export type DeductibilityType = (typeof DEDUCTIBILITY_TYPES)[number]
 
 export const LEDGER_ENTRY_STATUSES = ['AUTO_IMPORTED', 'NEEDS_REVIEW', 'VERIFIED', 'LOCKED'] as const
@@ -263,8 +263,8 @@ export interface SettingHistoryEntry<K extends SettingKey = SettingKey> {
   changedAt: IsoDateTime
 }
 
-/** Deductibilitatea unei categorii: procent sau regim special (amortizare, fără procent). */
-export type DeductibilityChoice = '100_PERCENT' | '50_PERCENT' | 'NON_DEDUCTIBLE' | 'SPECIAL_RULE'
+/** Deductibilitatea unei categorii: procent, regim special (amortizare) sau plafon anual (protocol, 2%). */
+export type DeductibilityChoice = '100_PERCENT' | '50_PERCENT' | 'NON_DEDUCTIBLE' | 'SPECIAL_RULE' | 'ANNUAL_LIMIT'
 
 /** Ce se poate alege pentru un client; `null` = înapoi la regula globală. */
 export type OwnDeductibility = '100_PERCENT' | '50_PERCENT' | 'NON_DEDUCTIBLE'
@@ -1140,6 +1140,8 @@ export interface LedgerEntry {
   reviewReason?: string | null
   /** Aceeași plată pare trecută deja o dată în registru. */
   duplicate?: DuplicateOf | null
+  /** Nota justificativă legată de bonul unei cheltuieli de protocol. */
+  noteDocumentId?: string | null
   /** Înregistrarea blocată pe care aceasta o înlocuiește, corectată, în luna curentă. */
   correctsEntryId?: string | null
 }

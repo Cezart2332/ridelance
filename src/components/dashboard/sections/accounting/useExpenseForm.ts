@@ -48,6 +48,7 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
   const [paidOn, setPaidOn] = useState('')
   const [bankId, setBankId] = useState('')
   const [reason, setReason] = useState('')
+  const [misread, setMisread] = useState(false)
   const alive = useRef(true)
   // Ce a scris omul; citirea documentului nu-l mai suprascrie. Un Set stabil, mutat pe loc.
   const [touched] = useState(() => new Set<string>())
@@ -138,7 +139,7 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
       }
       if (!alive.current) return
       apply(read, true)
-      if (!read.ready || !read.category) setNotice('Verifică datele citite. Completează manual câmpurile pe care nu le-am putut identifica.')
+      if (!read.isNote && (!read.ready || !read.category)) setNotice('Verifică datele citite. Completează manual câmpurile pe care nu le-am putut identifica.')
     } catch (cause) {
       if (alive.current) setError(getErrorMessage(cause, 'Încărcarea sau citirea documentului a eșuat.'))
     } finally {
@@ -178,7 +179,8 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
         (!suggestion.ledgerEntryId || reason.trim()),
     ) &&
     !loading &&
-    !saving
+    !saving &&
+    !(suggestion?.isNote && !misread)
 
   async function save() {
     if (!pfaRegistrationId || !draft || !chosen || !canSave || !payment) return
@@ -230,6 +232,29 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
     }
   }
 
+  const isNote = Boolean(suggestion?.isNote) && !misread
+
+  /** Citit greșit ca notă: devine un document obișnuit, cu formularul lui. */
+  const notANote = () => {
+    setMisread(true)
+    edit('type', setDocumentType)('Bon fiscal')
+  }
+
+  async function linkNote(receiptDocumentId: string | null) {
+    if (!pfaRegistrationId || !draft) return
+    setSaving(true)
+    setError(null)
+    try {
+      await expenseService.linkNote(pfaRegistrationId, draft.id, receiptDocumentId)
+      onSaved(draft)
+      onClose()
+    } catch (cause) {
+      setError(getErrorMessage(cause, 'Nota nu a putut fi legată de bon.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const setPayment = (value: ExpensePayment) => {
     touched.add('payment')
     setPaymentState(value)
@@ -272,6 +297,9 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
     upload,
     refreshPayments,
     save,
+    isNote,
+    notANote,
+    linkNote,
   }
 }
 

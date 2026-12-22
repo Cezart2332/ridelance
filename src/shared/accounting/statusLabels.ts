@@ -281,6 +281,7 @@ export const DEDUCTIBILITY_TYPE_LABEL: Readonly<Record<DeductibilityType, string
   '50_PERCENT': 'Deductibil 50%',
   NON_DEDUCTIBLE: 'Nedeductibil',
   SPECIAL_RULE: 'Regim special',
+  ANNUAL_LIMIT: 'Max. 2% pe an',
 }
 
 /** Explicația din RJIP a fiecărei clasificări bancare (aceeași ca în backend). */

@@ -4,6 +4,7 @@ import type { DeductibleExpense } from '../../../../services/expense.service'
 import { duplicateText } from '../../../../shared/accounting/ui/expenses/duplicateText'
 import { openDocument } from '../../../common/documentViewerBus'
 import { Button, DateInput, Dialog, Field, FilePick, Input, Note, Segmented, Select, Spinner } from '../../pfa-ui'
+import { NotePanel } from './NotePanel'
 import { useExpenseForm, type ExpensePayment } from './useExpenseForm'
 
 const PAYMENTS: ReadonlyArray<{ value: Exclude<ExpensePayment, ''>; label: string }> = [
@@ -11,6 +12,11 @@ const PAYMENTS: ReadonlyArray<{ value: Exclude<ExpensePayment, ''>; label: strin
   { value: 'Bank', label: 'Card / bancă' },
   { value: 'Unpaid', label: 'Neplătită' },
 ]
+
+const deductibleHint = (choice: { percent: number | null; annualLimit?: boolean }) => {
+  if (choice.annualLimit) return 'Deductibil max. 2% pe an'
+  return choice.percent == null ? 'Deductibilitate de verificat' : `Deductibil ${choice.percent}%`
+}
 
 /** Bon sau factură: încărcare, datele citite, clasificare și plata. */
 export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: {
@@ -22,6 +28,8 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
   const form = useExpenseForm({ pfaRegistrationId, expense, onSaved, onClose })
   const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment, bankId } = form
   const [supplier, setSupplier] = fields.supplier
+  let title = expense ? 'Cheltuială' : 'Adaugă cheltuială'
+  if (form.isNote) title = 'Notă justificativă'
   const [date, setDate] = fields.date
   const [number, setNumber] = fields.number
   const [documentType, setDocumentType] = fields.documentType
@@ -37,17 +45,19 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
       open
       width={560}
       onClose={saving ? () => {} : onClose}
-      title={expense ? 'Cheltuială' : 'Adaugă cheltuială'}
-      onSubmit={draft ? () => void form.save() : undefined}
+      title={title}
+      onSubmit={draft && !form.isNote ? () => void form.save() : undefined}
       footer={
         draft ? (
           <>
             <Button variant="ghost" onClick={onClose} disabled={saving}>
               Închide
             </Button>
-            <Button variant="primary" type="submit" disabled={!canSave} loading={saving}>
-              Confirmă
-            </Button>
+            {!form.isNote && (
+              <Button variant="primary" type="submit" disabled={!canSave} loading={saving}>
+                Confirmă
+              </Button>
+            )}
           </>
         ) : undefined
       }
@@ -74,7 +84,8 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
           </div>
         )}
 
-        {draft && !loading && (
+        {draft && !loading && form.isNote && <NotePanel form={form} />}
+        {draft && !loading && !form.isNote && (
           <>
             <div className="p-row p-row--between">
               <span className="p-small p-muted p-ellipsis">{draft.originalFileName}</span>
@@ -82,6 +93,7 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
                 Deschide
               </Button>
             </div>
+            {chosen?.annualLimit && suggestion && !suggestion.noteDocumentId && <Note tone="warn">Lipsește nota justificativă.</Note>}
             {suggestion?.duplicate && (
               <Note tone="warn" title="Posibil duplicat">
                 {duplicateText(suggestion.duplicate)}
@@ -108,7 +120,7 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
               </Field>
               <Field
                 label="Categorie"
-                hint={chosen ? (chosen.percent == null ? 'Deductibilitate de verificat' : `Deductibil ${chosen.percent}%`) : undefined}
+                hint={chosen && deductibleHint(chosen)}
               >
                 <Select value={category} onChange={(e) => setCategory(e.target.value)}>
                   <option value="">Alege</option>

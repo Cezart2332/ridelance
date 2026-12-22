@@ -42,6 +42,23 @@ export interface DeductibleExpense {
   /** Ce s-a citit de pe document, cât timp datele nu sunt confirmate. */
   reading?: { date: string | null; supplier: string | null; amount: number | null; number: string | null } | null;
   duplicate?: DuplicateOf | null;
+  /** Notă justificativă: explică un bon, nu e o plată. */
+  isNote?: boolean;
+  /** Bonul de care e legată nota. */
+  annexOfDocumentId?: string | null;
+  /** Bonurile propuse pentru o notă nelegată. */
+  receipts?: NoteReceipt[] | null;
+  /** Nota legată de acest bon. */
+  noteDocumentId?: string | null;
+}
+
+export interface NoteReceipt {
+  documentId: string;
+  date: string | null;
+  supplier: string | null;
+  amount: number | null;
+  fileName: string;
+  ledgerEntryId: string | null;
 }
 
 export interface CreateDeductibleExpensePayload {
@@ -92,15 +109,23 @@ export interface ExpenseSuggestion {
   personalAmount: number;
   currency: string | null;
   ready: boolean;
-  categories: { category: string; label: string; percent: number | null }[];
+  categories: { category: string; label: string; percent: number | null; annualLimit?: boolean }[];
   payments: { id: string; date: string; amount: number; description: string }[];
   ledgerEntryId: string | null;
   paymentMethod: string | null;
   paymentDate: string | null;
   duplicate?: DuplicateOf | null;
+  isNote?: boolean;
+  receipts?: NoteReceipt[] | null;
+  annexOfDocumentId?: string | null;
+  noteDocumentId?: string | null;
 }
 
 export const expenseService = {
+  /** Leagă nota justificativă de bonul ei; `null` = o dezleagă. */
+  linkNote: async (pfaId: string, noteId: string, receiptDocumentId: string | null): Promise<void> => {
+    await api.put(`/pfa-registrations/${pfaId}/deductible-expenses/${noteId}/receipt`, { receiptDocumentId });
+  },
   syncSources: async (pfaId: string): Promise<string[]> =>
     (await api.post<string[]>(`/pfa-registrations/${pfaId}/deductible-expenses/sync-sources`)).data,
   getSuggestion: async (pfaId: string, expenseId: string, total?: number): Promise<ExpenseSuggestion> =>

@@ -84,12 +84,12 @@ export function LinkDocumentDialog({ pfaId, payment, onClose, onLinked }: { pfaI
 
 /** Furnizorul, felul documentului, data și suma, pe un rând. */
 export function DocumentText({ document }: { document: OpenDocument }) {
-  const kind = document.kind === 'E_FACTURA' ? 'e-Factura' : null
+  const kind = document.kind === 'E_FACTURA' ? 'e-Factura' : document.expense?.isNote ? 'Notă justificativă' : null
   return (
     <span className="ac-docrow__text">
       <strong>{document.supplier ?? document.fileName ?? 'Document necitit'}</strong>
       <span className="ac-muted">
-        {[kind, document.number, document.date && formatDate(document.date), document.amount === null ? 'sumă necitită' : formatLei(document.amount)].filter(Boolean).join(' · ')}
+        {[kind, document.number, document.date && formatDate(document.date), document.amount === null ? 'sumă necitită' : formatLei(document.amount), document.expense?.noteDocumentId && 'cu notă justificativă'].filter(Boolean).join(' · ')}
       </span>
       {document.summary && (
         <span className="ac-docrow__items" title={document.summary}>

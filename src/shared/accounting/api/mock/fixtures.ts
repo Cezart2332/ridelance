@@ -132,6 +132,7 @@ function expenseCategories(): ExpenseCategoryRule[] {
     rule('NON_RECOVERABLE_VAT', 'TVA nerecuperabil (D301)', false, '100_PERCENT', null),
     // DE CONFIRMAT (§6 pct. 9): amortizarea nu se deduce prin procentul auto.
     rule('DEPRECIATION', 'Amortizare', true, 'SPECIAL_RULE', null),
+    rule('PROTOCOL', 'Protocol', false, 'ANNUAL_LIMIT', null, 'Cod fiscal art. 68 alin. (5) lit. b)', 'Bon sau factură pe PFA și notă justificativă'),
     rule('PERSONAL', 'Plată personală a titularului (prelevare)', false, 'NON_DEDUCTIBLE', null, 'Cod fiscal art. 68 alin. (7) lit. a): uz personal, nedeductibil', null),
   ]
 }

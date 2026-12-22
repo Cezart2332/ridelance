@@ -8,9 +8,10 @@ import { useAction } from '../notify'
 import { PaymentUnknownActions, type PaymentAnswer } from '../registers/ExceptionActions'
 import type { RegisterExceptionItem } from '../../api/types'
 import { isRejected, paymentsFor, type OpenDocument, type PaymentRow } from './expenseLinks'
-import type { DeductibleExpense } from '../../../../services/expense.service'
+import { expenseService, type DeductibleExpense } from '../../../../services/expense.service'
 import { DocumentText } from './LinkDocumentDialog'
 import { openExpenseFile } from './openExpenseFile'
+import { receiptLabel } from './receiptLabel'
 import { linkDocument, paymentLabel } from './useExpenseDocuments'
 
 const PROPOSALS = 3
@@ -63,6 +64,12 @@ export function DocumentsToLink({
       onChanged()
     }, 'Documentul a fost asociat plății.')
 
+  const linkNote = (note: DeductibleExpense, receiptDocumentId: string) =>
+    run(note.id, async () => {
+      await expenseService.linkNote(pfaId, note.id, receiptDocumentId)
+      onChanged()
+    }, 'Nota a fost legată de bon.')
+
   const answer = (document: OpenDocument, value: PaymentAnswer) =>
     run(document.id, async () => {
       await accountingApi.ledger.confirmExpenseDocument(pfaId, document.id, { ...value, personalAmount: null, category: null })
@@ -95,10 +102,16 @@ export function DocumentsToLink({
                     </Button>
                   ))
                 )}
+                {document.expense?.isNote &&
+                  (document.expense.receipts ?? []).map((receipt) => (
+                    <Button key={receipt.documentId} size="sm" variant="primary" style={{ height: 'auto', maxWidth: '100%', padding: '6px 10px', lineHeight: 1.3, whiteSpace: 'normal', textAlign: 'left' }} disabled={busy !== null} onClick={() => void linkNote(document.expense!, receipt.documentId)}>
+                      Leagă de bon: {receiptLabel(receipt)}
+                    </Button>
+                  ))}
                 {document.expense && (
                   <>
-                    <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => onReview(document.expense!)}>
-                      Asociază
+                    <Button size="sm" variant={document.expense.isNote ? 'secondary' : 'primary'} disabled={busy !== null} onClick={() => onReview(document.expense!)}>
+                      {document.expense.isNote ? 'Verifică' : 'Asociază'}
                     </Button>
                     {!document.duplicate && (
                       <Button size="sm" variant="ghost" className="p-neg" disabled={busy !== null} onClick={() => onReject(document.expense!)}>

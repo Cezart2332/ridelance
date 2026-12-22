@@ -20,7 +20,7 @@ export const isVerified = (expense: DeductibleExpense) => expense.documentStatus
 
 export function openDocumentsOf(expenses: DeductibleExpense[], others: OpenExpenseDocument[]): OpenDocument[] {
   const client: OpenDocument[] = expenses
-    .filter((expense) => !expense.ledgerEntryId && !isRejected(expense))
+    .filter((expense) => !expense.ledgerEntryId && !expense.annexOfDocumentId && !isRejected(expense))
     .map((expense) => ({
       kind: 'CLIENT',
       id: expense.id,
@@ -64,7 +64,7 @@ const sameSupplier = (payment: PaymentRow, supplier: string | null) => {
  * furnizor. Documentul necitit încape la orice plată; suma lui vine de pe ea.
  */
 export function canLink(document: OpenDocument, payment: PaymentRow): boolean {
-  if (payment.amount >= 0) return false
+  if (payment.amount >= 0 || document.expense?.isNote) return false
   if (document.kind !== 'CLIENT' && payment.source !== 'BANK') return false
   // Factura din SPV poate veni la câteva zile după plata cu cardul; bonul, nu.
   if (document.date && document.kind !== 'DOCUMENT' && daysAfter(document.date, payment.date) < (document.kind === 'E_FACTURA' ? -3 : 0)) return false
