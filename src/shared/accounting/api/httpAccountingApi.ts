@@ -241,6 +241,8 @@ export function createHttpAccountingApi(): AccountingApi {
       associateD301Payment: (pfaId, id, request) => post(`pfas/${pfaId}/ledger/${id}/d301-payment`, request),
       createManual: (pfaId, request) => post(`pfas/${pfaId}/ledger/manual`, request),
       openDocuments: (pfaId) => get(`pfas/${pfaId}/expense-documents/open`),
+      removeDuplicateDocument: (pfaId, documentId) => post(`pfas/${pfaId}/documents/${documentId}/remove-duplicate`),
+      removeDuplicateEntry: (id) => post(`ledger-entries/${id}/remove-duplicate`),
       uploadExpenseDocument: (pfaId, file) => post(`pfas/${pfaId}/expense-documents`, form({ file })),
       confirmExpenseDocument: (pfaId, id, request) => post(`pfas/${pfaId}/expense-documents/${id}/confirm`, request),
       matchProposals: (pfaId) => get(`pfas/${pfaId}/match-proposals`),

@@ -35,6 +35,7 @@ const ACTION_LABEL: Record<string, string> = {
   CREATE_MANUAL: 'Adăugare manuală',
   CREATE: 'Creare',
   LINK_INVOICE: 'Legată de factură',
+  REMOVE_DUPLICATE: 'Duplicat șters',
   INVOICE_CATEGORY: 'Categorie citită de pe factură',
   CLASSIFY: 'Clasificare',
   REBUILD_RECLASSIFY: 'Reclasificare automată',

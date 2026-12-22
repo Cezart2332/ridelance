@@ -1,4 +1,4 @@
-import { LuFileText } from 'react-icons/lu'
+import { LuFileText, LuTrash2 } from 'react-icons/lu'
 
 import { Badge, Button, IconButton } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
@@ -39,6 +39,7 @@ export function DocumentsToLink({
   onChanged,
   onReview,
   onReject,
+  onRemove,
 }: {
   pfaId: string
   documents: OpenDocument[]
@@ -50,6 +51,8 @@ export function DocumentsToLink({
   /** Fișa cheltuielii, eventual cu plata deja aleasă. */
   onReview: (expense: DeductibleExpense, payment?: PaymentRow) => void
   onReject: (expense: DeductibleExpense) => void
+  /** „Șterge” pe un posibil duplicat. */
+  onRemove: (document: OpenDocument) => void
 }) {
   const { busy, run } = useAction()
   if (documents.length === 0 && rejected.length === 0) return <EmptyText>Nimic de rezolvat.</EmptyText>
@@ -97,10 +100,17 @@ export function DocumentsToLink({
                     <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => onReview(document.expense!)}>
                       Asociază
                     </Button>
-                    <Button size="sm" variant="ghost" className="p-neg" disabled={busy !== null} onClick={() => onReject(document.expense!)}>
-                      Respinge
-                    </Button>
+                    {!document.duplicate && (
+                      <Button size="sm" variant="ghost" className="p-neg" disabled={busy !== null} onClick={() => onReject(document.expense!)}>
+                        Respinge
+                      </Button>
+                    )}
                   </>
+                )}
+                {document.duplicate && (
+                  <Button size="sm" variant="ghost" className="p-neg" icon={LuTrash2} disabled={busy !== null} onClick={() => onRemove(document)}>
+                    Șterge
+                  </Button>
                 )}
                 {document.kind === 'E_FACTURA' && matches.length === 0 && <Badge>Fără plată</Badge>}
               </span>

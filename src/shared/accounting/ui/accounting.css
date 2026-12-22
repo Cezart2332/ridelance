@@ -282,6 +282,9 @@ button.ac-stat:hover { border-color: var(--line-strong); }
 .ac-rjip td { vertical-align: top; }
 .ac-ellipsis { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ac-rjip__op { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ac-rjip__op .p-badge { flex-shrink: 0; }
+.ac-rjip .ac-rjip__remove { padding-left: 4px; padding-right: 8px; text-align: right; }
+.ac-rjip__remove .p-icon-btn { width: 24px; height: 24px; margin: -4px 0; }
 .ac-rjip__op svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--warn); }
 .ac-rjip__doc { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ac-rjip__doc .p-icon-btn { flex-shrink: 0; width: 22px; height: 22px; margin: -4px 0 -4px -4px; }

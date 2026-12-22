@@ -1052,6 +1052,18 @@ export interface LedgerQuery {
 export type LedgerView = 'UNLINKED' | 'LINKED' | 'OTHER'
 
 /** Un document care încă așteaptă plata: bonul încărcat din contabilitate sau factura din SPV cu rest de plată. */
+/** „Posibil duplicat”: documentul sau plata care există deja. */
+export interface DuplicateOf {
+  documentId: string | null
+  eFacturaMessageId: string | null
+  /** Plata din registru; `null` = și celălalt document își așteaptă plata. */
+  ledgerEntryId: string | null
+  fileName: string | null
+  date: IsoDate | null
+  supplier: string | null
+  amount: number | null
+}
+
 export interface OpenExpenseDocument {
   kind: 'DOCUMENT' | 'E_FACTURA'
   id: string
@@ -1064,6 +1076,7 @@ export interface OpenExpenseDocument {
   amount: number | null
   /** Ce s-a cumpărat, de pe factura din SPV. */
   summary?: string | null
+  duplicate?: DuplicateOf | null
 }
 
 /**
@@ -1125,6 +1138,8 @@ export interface LedgerEntry {
   supplierActivity?: string | null
   /** De ce nu intră cheltuiala în calcul până n-o aprobă un om (alt CUI de client, document respins). */
   reviewReason?: string | null
+  /** Aceeași plată pare trecută deja o dată în registru. */
+  duplicate?: DuplicateOf | null
   /** Înregistrarea blocată pe care aceasta o înlocuiește, corectată, în luna curentă. */
   correctsEntryId?: string | null
 }
@@ -1432,6 +1447,8 @@ export interface RjipRow {
   proposal?: BankClassification | null
   /** Documentul care justifică rândul: factura e-Factura sau fișierul încărcat (bon, raport Z). */
   source?: RjipDocumentRef | null
+  /** Aceeași plată pare trecută deja o dată în registru. */
+  duplicate?: DuplicateOf | null
 }
 
 export interface RjipDocumentRef {

@@ -1,12 +1,14 @@
 import { Fragment, useState } from 'react'
-import { LuChevronDown, LuChevronUp, LuFileText, LuTriangleAlert } from 'react-icons/lu'
+import { LuChevronDown, LuChevronUp, LuFileText, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
 
-import { IconButton, Segmented } from '../../../../components/dashboard/pfa-ui'
+import { Badge, IconButton, Segmented } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { RefRow, RegisterExceptionItem, RjipRow } from '../../api/types'
-import { formatAmount, formatDate, formatPeriod } from '../../format'
+import { formatAmount, formatDate, formatLei, formatPeriod } from '../../format'
 import { REF_STATUS, REGISTER_EXCEPTION_LABEL } from '../../statusLabels'
 import { AccountingBadge, EmptyText, ErrorBlock, LoadingBlock, SelectField } from '../components'
+import { RemoveDuplicateDialog, type Removal } from '../expenses/Duplicates'
+import { duplicateText } from '../expenses/duplicateText'
 import { LinkDocumentDialog } from '../expenses/LinkDocumentDialog'
 import { PeriodsPanel } from '../ledger/PeriodsPanel'
 import { useAction } from '../notify'
@@ -62,7 +64,7 @@ function RegisterViews({ count, pending, resolving, onResolving }: Omit<PendingP
   )
 }
 
-function RjipCard({ summary, year, version, pending, onDocument, resolving, onResolving }: DossierTabProps & PendingProps & { year: number; version: number }) {
+function RjipCard({ summary, year, version, pending, onDocument, resolving, onResolving, onChanged }: DossierTabProps & PendingProps & { year: number; version: number; onChanged: () => void }) {
   const { busy, run } = useAction()
   const [mode, setMode] = useState<'year' | 'month' | 'custom'>('year')
   const [month, setMonth] = useState(currentCalendarPeriod())
@@ -79,6 +81,16 @@ function RjipCard({ summary, year, version, pending, onDocument, resolving, onRe
   const totals = new Map((data?.monthTotals ?? []).map((total) => [total.period, total]))
   const toResolve = (pending.pending ?? []).filter(({ item }) => item.date >= range.from && item.date <= range.to)
   const periods = [...new Set((data?.rows ?? []).map((row) => row.date.slice(0, 7)))]
+
+  const [removing, setRemoving] = useState<Removal | null>(null)
+  const removable = !summary.readOnly && (data?.rows ?? []).some((row) => row.duplicate)
+  const askRemove = (row: RjipRow) =>
+    setRemoving({
+      documentId: row.source?.kind === 'DOCUMENT' ? row.source.id : null,
+      label: [formatDate(row.date), formatLei(row.cashOut || row.bankOut), row.operation].join(' · '),
+      original: row.duplicate!,
+      remove: () => accountingApi.ledger.removeDuplicateEntry(row.ledgerEntryId),
+    })
 
   const openSource = (row: RjipRow) => run(`doc-${row.ledgerEntryId}`, async () => openBlob(await accountingApi.registers.sourceFile(row.source!)))
   const opener = (item: RegisterExceptionItem) => {
@@ -108,12 +120,22 @@ function RjipCard({ summary, year, version, pending, onDocument, resolving, onRe
         <div className="ac-rjip__op" title={[row.operation, row.bankDetails].filter(Boolean).join(' · ')}>
           {row.exception && <LuTriangleAlert aria-label={REGISTER_EXCEPTION_LABEL[row.exception]} />}
           <span className="ac-ellipsis">{row.operation}</span>
+          {row.duplicate && (
+            <Badge tone="warn" title={duplicateText(row.duplicate)}>
+              Posibil duplicat
+            </Badge>
+          )}
         </div>
       </td>
       <td className="p-r ac-num">{cell(row.cashIn)}</td>
       <td className="p-r ac-num">{cell(row.bankIn)}</td>
       <td className="p-r ac-num">{cell(row.cashOut)}</td>
       <td className="p-r ac-num">{cell(row.bankOut)}</td>
+      {removable && (
+        <td className="ac-rjip__remove">
+          {row.duplicate && <IconButton size="sm" className="p-neg" icon={LuTrash2} label="Șterge duplicatul" onClick={() => askRemove(row)} />}
+        </td>
+      )}
     </tr>
   )
 
@@ -174,6 +196,7 @@ function RjipCard({ summary, year, version, pending, onDocument, resolving, onRe
                 <th className="p-r" style={{ width: 100 }}>Încasări bancă</th>
                 <th className="p-r" style={{ width: 100 }}>Plăți numerar</th>
                 <th className="p-r" style={{ width: 100 }}>Plăți bancă</th>
+                {removable && <th style={{ width: 44 }} aria-label="Acțiuni" />}
               </tr>
             </thead>
             <tbody>
@@ -191,6 +214,7 @@ function RjipCard({ summary, year, version, pending, onDocument, resolving, onRe
                         <td className="p-r ac-num">{formatAmount(total.bankIn)}</td>
                         <td className="p-r ac-num">{formatAmount(total.cashOut)}</td>
                         <td className="p-r ac-num">{formatAmount(total.bankOut)}</td>
+                        {removable && <td />}
                       </tr>
                     )}
                   </Fragment>
@@ -200,6 +224,7 @@ function RjipCard({ summary, year, version, pending, onDocument, resolving, onRe
           </table>
         </div>
       )}
+      <RemoveDuplicateDialog removal={removing} onClose={() => setRemoving(null)} onRemoved={onChanged} />
     </section>
   )
 }
@@ -327,7 +352,7 @@ export function RegistersTab(props: DossierTabProps) {
         <YearSelect years={years} year={year} onChange={setYear} />
         <RegisterStatusBar pfaId={props.summary.id} year={year} version={version} />
       </div>
-      {section === 'rjip' && <RjipCard key={`rjip-${year}`} {...props} {...views} year={year} version={version} />}
+      {section === 'rjip' && <RjipCard key={`rjip-${year}`} {...props} {...views} year={year} version={version} onChanged={changed} />}
       {section === 'ref' && <RefCard key={`ref-${year}`} {...props} {...views} year={year} version={version} />}
       {section === 'assets' && <AssetsCard {...props} onChanged={changed} />}
       {section === 'inventory' && <InventoryCard {...props} year={year} onChanged={changed} />}

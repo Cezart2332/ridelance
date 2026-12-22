@@ -1,13 +1,15 @@
 import { useRef } from 'react'
 
 import type { DeductibleExpense } from '../../../../services/expense.service'
+import type { DuplicateOf } from '../../../../shared/accounting/api/types'
+import { duplicateText } from '../../../../shared/accounting/ui/expenses/duplicateText'
 import { openDocument } from '../../../common/documentViewerBus'
 import { useExpenseForm, type ExpensePayment, type PaymentToLink } from './useExpenseForm'
 import { DateField } from '../../../common/DateField'
 import { Button, Dialog, Field, Input, Note, Select, Spinner } from '../../pfa-ui'
 
 /** Formularul de verificare pentru contabil. PFA-ul folosește `ExpenseDialog`. */
-export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument = false, linkTo, onClose, onSaved }: {
+export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument = false, linkTo, onClose, onSaved, onRemoveDuplicate }: {
   pfaRegistrationId: string | null
   expense?: DeductibleExpense
   approveDocument?: boolean
@@ -15,6 +17,8 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
   linkTo?: PaymentToLink
   onClose: () => void
   onSaved: (expense: DeductibleExpense) => void
+  /** „Șterge” pe un document încărcat de mai multe ori. */
+  onRemoveDuplicate?: (document: DeductibleExpense, original: DuplicateOf) => void
 }) {
   const form = useExpenseForm({ pfaRegistrationId, expense, approveDocument, linkTo, onSaved, onClose })
   const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment, bankId } = form
@@ -69,6 +73,21 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
               Alege document
             </Button>
           </>
+        )}
+        {draft && !loading && suggestion?.duplicate && (
+          <Note
+            tone="warn"
+            title="Posibil duplicat"
+            actions={
+              onRemoveDuplicate && (
+                <Button size="sm" variant="ghost" className="p-neg" disabled={saving} onClick={() => onRemoveDuplicate(draft, suggestion.duplicate!)}>
+                  Șterge
+                </Button>
+              )
+            }
+          >
+            {duplicateText(suggestion.duplicate)}
+          </Note>
         )}
         {draft && !loading && (
           <>
@@ -141,7 +160,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
                     options={(suggestion?.payments ?? []).map((item) => ({ value: item.id, label: `${item.date} · ${item.amount} lei · ${item.description}` }))}
                   />
                 </Field>
-                {!suggestion?.payments.length && (
+                {!suggestion?.payments.length && !suggestion?.duplicate?.ledgerEntryId && (
                   <Note>Nu există o plată disponibilă cu suma documentului. Sincronizează banca sau verifică suma; documentul rămâne salvat pentru verificare.</Note>
                 )}
               </>

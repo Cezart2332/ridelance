@@ -25,11 +25,12 @@ export function openDocumentsOf(expenses: DeductibleExpense[], others: OpenExpen
       kind: 'CLIENT',
       id: expense.id,
       sourceId: expense.documentId,
-      date: expense.expenseDate,
-      number: null,
-      supplier: expense.supplierName,
-      amount: expense.amountRon,
+      date: expense.expenseDate ?? expense.reading?.date ?? null,
+      number: expense.reading?.number ?? null,
+      supplier: expense.supplierName ?? expense.reading?.supplier ?? null,
+      amount: expense.amountRon ?? expense.reading?.amount ?? null,
       fileName: expense.originalFileName,
+      duplicate: expense.duplicate,
       expense,
     }))
   return [...client, ...others.map((document) => ({ ...document, fileName: null, expense: null }))].sort((a, b) =>

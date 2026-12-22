@@ -287,6 +287,10 @@ export interface AccountingApi {
     createManual(pfaId: string, request: ManualLedgerEntryRequest): Promise<LedgerEntry>
     /** Documentele fără plată și facturile e-Factura cu rest de plată. */
     openDocuments(pfaId: string): Promise<OpenExpenseDocument[]>
+    /** Scoate documentul încărcat de mai multe ori; cel asociat rămâne. */
+    removeDuplicateDocument(pfaId: string, documentId: string): Promise<void>
+    /** Anulează plata trecută a doua oară, împreună cu documentul ei. */
+    removeDuplicateEntry(id: string): Promise<void>
     uploadExpenseDocument(pfaId: string, file: File): Promise<ExpenseDocumentUploadResult>
     confirmExpenseDocument(pfaId: string, expenseDocumentId: string, request: ConfirmExpenseDocumentRequest): Promise<LedgerEntry>
     matchProposals(pfaId: string): Promise<MatchProposal[]>

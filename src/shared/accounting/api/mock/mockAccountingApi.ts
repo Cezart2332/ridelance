@@ -2213,6 +2213,10 @@ export function createMockAccountingApi(): AccountingApi {
           return [...documents, ...invoices]
         }),
 
+      // Datele mock nu semnalează duplicate.
+      removeDuplicateDocument: () => respond(async () => { throw conflict('NOT_A_DUPLICATE', 'Nu mai apare ca duplicat. Reîncarcă pagina.') }),
+      removeDuplicateEntry: () => respond(async () => { throw conflict('NOT_A_DUPLICATE', 'Nu mai apare ca duplicat. Reîncarcă pagina.') }),
+
       update: (id, request) =>
         respond(() => {
           const entry = findLedgerEntry(id)

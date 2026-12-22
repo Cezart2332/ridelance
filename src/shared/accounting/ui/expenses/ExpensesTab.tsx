@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState } from 'react'
-import { LuChevronDown, LuFileText, LuLock, LuTriangleAlert } from 'react-icons/lu'
+import { LuChevronDown, LuFileText, LuLock, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
 
 import { Badge, Button, Dialog, IconButton, Note, Pagination, Segmented, Switch } from '../../../../components/dashboard/pfa-ui'
 import { AddExpenseDialog } from '../../../../components/dashboard/sections/accounting/AddExpenseDialog'
@@ -35,6 +35,8 @@ import { LedgerEntryForm } from '../ledger/LedgerEntryForm'
 import { emptyLedgerForm, ledgerFormFrom, ledgerFormValues, type LedgerFormValues } from '../ledger/ledgerForm'
 import { D301PaymentDialog } from '../ledger/D301PaymentDialog'
 import { DocumentsToLink } from './DocumentsToLink'
+import { RemoveDuplicateDialog, type Removal } from './Duplicates'
+import { duplicateText } from './duplicateText'
 import { isRejected, isVerified, type PaymentRow } from './expenseLinks'
 import { LinkDocumentDialog } from './LinkDocumentDialog'
 import { openExpenseFile } from './openExpenseFile'
@@ -201,6 +203,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
   const [linking, setLinking] = useState<LedgerEntry | null>(null)
   const [review, setReview] = useState<Review | null>(null)
   const [rejecting, setRejecting] = useState<DeductibleExpense | null>(null)
+  const [removing, setRemoving] = useState<Removal | null>(null)
   const [zReport, setZReport] = useState<ZReportUploadResult | null>(null)
   const zInput = useRef<HTMLInputElement>(null)
 
@@ -278,6 +281,14 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
     if (done) changed()
     return done
   }
+
+  const removeEntry = (entry: LedgerEntry) =>
+    setRemoving({
+      documentId: entry.sourceDocumentId,
+      label: [formatDate(entry.date), formatLei(Math.abs(entry.amount)), entry.counterparty ?? entry.documentLabel].join(' · '),
+      original: entry.duplicate!,
+      remove: () => accountingApi.ledger.removeDuplicateEntry(entry.id),
+    })
 
   const uploadZ = (file: File) =>
     run('z', async () => {
@@ -419,6 +430,14 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
             onChanged={changed}
             onReview={(expense, payment) => setReview({ expense, payment })}
             onReject={setRejecting}
+            onRemove={(document) =>
+              setRemoving({
+                documentId: document.sourceId,
+                label: [document.date && formatDate(document.date), document.amount !== null && formatLei(document.amount), document.supplier ?? document.fileName].filter(Boolean).join(' · '),
+                original: document.duplicate!,
+                remove: () => accountingApi.ledger.removeDuplicateDocument(summary.id, document.sourceId),
+              })
+            }
           />
         )}
         {!resolving && ledger.error && <ErrorBlock message={ledger.error} onRetry={ledger.reload} />}
@@ -492,6 +511,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
                                 .join(' · ')}
                             </span>
                             {entry.reviewReason && <span className="ac-caption" style={{ color: 'var(--warn)' }}>{entry.reviewReason}</span>}
+                            {entry.duplicate && <span className="ac-caption" style={{ color: 'var(--warn)' }}>Posibil duplicat: {duplicateText(entry.duplicate)}</span>}
                           </td>
                           {view !== 'UNLINKED' && (
                             <td>
@@ -563,6 +583,11 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
                                 Corecție controlată
                               </Button>
                             )}
+                            {!readOnly && !locked && entry.duplicate && (
+                              <Button size="sm" variant="ghost" className="p-neg" icon={LuTrash2} onClick={() => removeEntry(entry)}>
+                                Șterge
+                              </Button>
+                            )}
                           </td>
                         </tr>
                         {expanded && (
@@ -626,8 +651,19 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
             if (!review.expense) documents.reload()
           }}
           onSaved={changed}
+          onRemoveDuplicate={(document, original) => {
+            setReview(null)
+            documents.reload()
+            setRemoving({
+              documentId: document.documentId,
+              label: document.supplierName ?? document.originalFileName,
+              original,
+              remove: () => accountingApi.ledger.removeDuplicateDocument(summary.id, document.documentId),
+            })
+          }}
         />
       )}
+      <RemoveDuplicateDialog removal={removing} onClose={() => setRemoving(null)} onRemoved={changed} />
       <DocumentRejectDialog
         key={rejecting?.id ?? 'none'}
         document={rejecting ? ({ id: rejecting.documentId, category: rejecting.itemName, originalFileName: rejecting.originalFileName } as unknown as DocumentSummary) : null}

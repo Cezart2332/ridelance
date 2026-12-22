@@ -1,4 +1,5 @@
 import { api } from '../lib/axios';
+import type { DuplicateOf } from '../shared/accounting/api/types';
 
 /** Confirmarea utilizatorului. Doar `Confirmed` intră în profitul real estimat. */
 export type ExpenseStatus = 'Draft' | 'Confirmed';
@@ -38,6 +39,9 @@ export interface DeductibleExpense {
   paymentDate?: string | null;
   /** De ce a respins contabilul documentul. Doar cât e respins. */
   documentReviewNote?: string | null;
+  /** Ce s-a citit de pe document, cât timp datele nu sunt confirmate. */
+  reading?: { date: string | null; supplier: string | null; amount: number | null; number: string | null } | null;
+  duplicate?: DuplicateOf | null;
 }
 
 export interface CreateDeductibleExpensePayload {
@@ -93,6 +97,7 @@ export interface ExpenseSuggestion {
   ledgerEntryId: string | null;
   paymentMethod: string | null;
   paymentDate: string | null;
+  duplicate?: DuplicateOf | null;
 }
 
 export const expenseService = {

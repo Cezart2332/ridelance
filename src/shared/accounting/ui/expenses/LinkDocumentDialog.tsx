@@ -7,6 +7,7 @@ import type { DeductibleExpense } from '../../../../services/expense.service'
 import { formatDate, formatLei } from '../../format'
 import { EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useAction } from '../notify'
+import { duplicateText } from './duplicateText'
 import { documentsFor, type OpenDocument, type PaymentRow } from './expenseLinks'
 import { openExpenseFile } from './openExpenseFile'
 import { linkDocument, paymentLabel, paymentToLink, useExpenseDocuments } from './useExpenseDocuments'
@@ -95,6 +96,7 @@ export function DocumentText({ document }: { document: OpenDocument }) {
           {document.summary}
         </span>
       )}
+      {document.duplicate && <span style={{ color: 'var(--warn)' }}>Posibil duplicat: {duplicateText(document.duplicate)}</span>}
     </span>
   )
 }

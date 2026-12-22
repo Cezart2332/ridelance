@@ -1,6 +1,7 @@
 import { LuExternalLink, LuRefreshCw, LuUpload } from 'react-icons/lu'
 
 import type { DeductibleExpense } from '../../../../services/expense.service'
+import { duplicateText } from '../../../../shared/accounting/ui/expenses/duplicateText'
 import { openDocument } from '../../../common/documentViewerBus'
 import { Button, DateInput, Dialog, Field, FilePick, Input, Note, Segmented, Select, Spinner } from '../../pfa-ui'
 import { useExpenseForm, type ExpensePayment } from './useExpenseForm'
@@ -81,6 +82,11 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
                 Deschide
               </Button>
             </div>
+            {suggestion?.duplicate && (
+              <Note tone="warn" title="Posibil duplicat">
+                {duplicateText(suggestion.duplicate)}
+              </Note>
+            )}
             {reading && (
               <Note tone="neutral" icon={LuRefreshCw}>
                 Se citește în fundal. Ce scrii tu rămâne.
