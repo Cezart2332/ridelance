@@ -291,7 +291,23 @@ button.ac-stat:hover { border-color: var(--line-strong); }
 .ac-rjipwrap { max-height: max(480px, 72vh); }
 .ac-row-exc td { background: color-mix(in srgb, var(--warn) 6%, transparent); }
 .ac-tr-click { cursor: pointer; }
-.ac-drill { max-height: 320px; overflow-y: auto; padding: 8px 16px; }
+.ac-refname { display: inline-flex; align-items: center; gap: 8px; }
+.ac-more { position: relative; }
+.ac-drill { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px; }
+.ac-drill::-webkit-scrollbar { width: 10px; }
+.ac-drill::-webkit-scrollbar-track { background: var(--surface-2); }
+.ac-drill::-webkit-scrollbar-thumb { border: 2px solid var(--surface-2); border-radius: 999px; background: var(--ink-3); }
+.ac-drill::-webkit-scrollbar-thumb:hover { background: var(--ink-2); }
+.ac-more__fade {
+  position: absolute; inset: auto 10px -1px 0; display: flex; align-items: flex-end; justify-content: center; height: 88px; padding-bottom: 12px;
+  background: linear-gradient(to top, var(--surface) 24%, transparent) no-repeat; pointer-events: none;
+}
+.ac-more__btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; pointer-events: auto;
+}
+.ac-more__btn:hover { background: var(--surface-3); }
+.ac-more__btn svg { width: 14px; height: 14px; }
 .ac-drill .p-table td { padding: 6px 12px; }
 .ac-sub-td { padding: 0 !important; }
 .ac-steps--scroll { overflow-x: auto; padding: 4px 0; }

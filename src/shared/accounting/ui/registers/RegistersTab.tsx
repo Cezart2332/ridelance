@@ -20,6 +20,7 @@ import { PendingList } from './ExceptionActions'
 import { InventoryCard } from './InventoryCard'
 import { RegisterStatusBar } from './RegisterStatusBar'
 import { YearCard } from './YearCard'
+import { ScrollRows } from './ScrollRows'
 import { useRegisterExceptions, type RegisterPending } from './useRegisterExceptions'
 import { exportName } from './exportName'
 import { ExportButtons, YearSelect } from './registerParts'
@@ -249,7 +250,12 @@ export function RefRowView({ row }: { row: RefRow }) {
             />
           )}
         </td>
-        <td>{row.calculationElement}</td>
+        <td>
+          <span className="ac-refname">
+            {row.calculationElement}
+            {contributions.length > 0 && <Badge>{contributions.length}</Badge>}
+          </span>
+        </td>
         <td className="p-r ac-num" style={{ fontWeight: 600 }}>
           {formatAmount(row.value)}
         </td>
@@ -257,7 +263,7 @@ export function RefRowView({ row }: { row: RefRow }) {
       {open && contributions.length > 0 && (
         <tr>
           <td colSpan={3} className="ac-sub-td">
-            <div className="ac-drill">
+            <ScrollRows count={contributions.length}>
               <table className="p-table">
                 <tbody>
                   {contributions.map((item, index) => (
@@ -271,7 +277,7 @@ export function RefRowView({ row }: { row: RefRow }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRows>
           </td>
         </tr>
       )}
