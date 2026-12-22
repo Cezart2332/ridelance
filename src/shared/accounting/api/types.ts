@@ -1123,6 +1123,8 @@ export interface LedgerEntry {
   /** Ce s-a cumpărat și cu ce se ocupă firma, de pe factura din SPV. */
   invoiceSummary?: string | null
   supplierActivity?: string | null
+  /** De ce nu intră cheltuiala în calcul până n-o aprobă un om (alt CUI de client, document respins). */
+  reviewReason?: string | null
   /** Înregistrarea blocată pe care aceasta o înlocuiește, corectată, în luna curentă. */
   correctsEntryId?: string | null
 }
@@ -1452,6 +1454,7 @@ export type RegisterExceptionKind =
   | 'INVOICE_TO_CHOOSE'
   | 'DOCUMENT_TO_CHOOSE'
   | 'PAYMENT_UNKNOWN'
+  | 'DOCUMENT_TO_REVIEW'
 
 /** O plată din bancă de aceeași sumă care poate fi cea a documentului (`PAYMENT_UNKNOWN`). */
 export interface PaymentOption {
@@ -1508,6 +1511,8 @@ export interface RegisterExceptionItem {
   expenseDocumentId?: string | null
   /** La `PAYMENT_UNKNOWN`: plățile din bancă de aceeași sumă. */
   payments?: PaymentOption[] | null
+  /** La `DOCUMENT_TO_REVIEW`: documentul de aprobat. */
+  documentId?: string | null
 }
 
 export interface RegisterExceptionGroup {

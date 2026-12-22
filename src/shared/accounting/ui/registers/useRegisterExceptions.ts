@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { documentService } from '../../../../services/document.service'
 import { accountingApi } from '../../api/accountingApi'
 import type { BankClassification, DocumentOption, InvoiceOption, RegisterExceptionItem, RegisterExceptionKind, RegisterExceptions } from '../../api/types'
 import { useAction } from '../notify'
@@ -56,6 +57,8 @@ export function useRegisterExceptions(pfaId: string, year: number, version: numb
       ),
     linkReceipt: (item: RegisterExceptionItem, document: DocumentOption) =>
       answer(item, () => accountingApi.registers.linkDocument(item.ledgerEntryId, document.ledgerEntryId), 'Plata a fost legată de bon.'),
+    approveDocument: (item: RegisterExceptionItem) =>
+      answer(item, () => documentService.updateStatus(item.documentId!, 'Verified'), 'Documentul a fost aprobat, cheltuiala intră în REF.'),
     answerPayment: (item: RegisterExceptionItem, value: PaymentAnswer) =>
       answer(
         item,

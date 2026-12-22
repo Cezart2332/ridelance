@@ -102,7 +102,7 @@ export function ExceptionActions({
             </Button>
           ))}
         {kind === 'PAYMENT_UNKNOWN' && <PaymentUnknownActions item={item} busy={busy} onAnswer={pending.answerPayment} />}
-        {kind !== 'UNRECONCILED_PAYOUT' && kind !== 'MISSING_DOCUMENT' && !choosing && (
+        {kind !== 'UNRECONCILED_PAYOUT' && kind !== 'MISSING_DOCUMENT' && kind !== 'DOCUMENT_TO_REVIEW' && !choosing && (
           <span className={item.proposal ? 'ac-text' : 'ac-text ac-muted'} style={{ marginRight: 8 }}>
             {item.proposal ? `Propunere: ${item.proposal.label}` : 'Fără propunere'}
           </span>
@@ -120,6 +120,11 @@ export function ExceptionActions({
         {item.options.length > 0 && !choosing && (
           <Button size="sm" variant={item.proposal ? 'ghost' : 'secondary'} disabled={busy} onClick={open}>
             {item.proposal ? 'Schimbă' : 'Clasifică'}
+          </Button>
+        )}
+        {kind === 'DOCUMENT_TO_REVIEW' && item.documentId && (
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => pending.approveDocument(item)}>
+            Aprobă documentul
           </Button>
         )}
         {kind === 'MISSING_DOCUMENT' && (

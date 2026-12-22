@@ -59,7 +59,11 @@ type EntryDialog = { mode: 'edit' | 'correction'; entry: LedgerEntry } | { mode:
 
 /** QA 8: „Verifică” confirmă o clasificare; încasarea neidentificată și propunerea se clasifică întâi (RJIP → de rezolvat). */
 const needsClassification = (entry: LedgerEntry) =>
-  entry.exception === 'UNIDENTIFIED_INCOME' || entry.exception === 'UNCLASSIFIED_PAYMENT' || entry.exception === 'TRANSFER_TO_CONFIRM'
+  entry.exception === 'UNIDENTIFIED_INCOME' || entry.exception === 'UNCLASSIFIED_PAYMENT' || entry.exception === 'TRANSFER_TO_CONFIRM' || entry.exception === 'DOCUMENT_TO_REVIEW'
+
+/** Documentul asociat cere aprobarea doar cât timp plata nu e luată în calcul. */
+const awaitsApproval = (entry: LedgerEntry, expense: DeductibleExpense | undefined) =>
+  expense !== undefined && !isVerified(expense) && !isRejected(expense) && entry.reconciliationStatus === 'NEEDS_REVIEW'
 
 const short = (text: string) => (text.length > 80 ? `${text.slice(0, 80).trimEnd()}…` : text)
 
@@ -118,7 +122,7 @@ function EntryDetails({
         {entry.transactionType !== 'EXPENSE' ? (
           <span className="ac-muted">Nu e cheltuială.</span>
         ) : entry.refDeductibleAmount === 0 && (entry.deductibleAmount ?? 0) !== 0 ? (
-          <span className="ac-muted">0 lei în REF: lipsește documentul justificativ.</span>
+          <span className="ac-muted">0 lei în REF: {entry.reviewReason ?? 'lipsește documentul justificativ.'}</span>
         ) : entry.deductiblePercent !== null && entry.deductibleAmount !== null ? (
           <>
             <span className="ac-num">
@@ -174,11 +178,11 @@ function EntryDetails({
  * Tabul „Cheltuieli”: plățile fără document, documentele care așteaptă plata, plățile asociate și restul
  * mișcărilor (încasări, transferuri, impozite), din bancă și din numerar, câte una pe ecran.
  */
-export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabProps & { period?: string }) {
+export function ExpensesTab({ summary, onSummaryChanged, period, initialView = 'UNLINKED' }: DossierTabProps & { period?: string; initialView?: LedgerView }) {
   const notify = useNotify()
   const { busy, run } = useAction()
   const readOnly = summary.readOnly
-  const [view, setView] = useState<LedgerView>('UNLINKED')
+  const [view, setView] = useState<LedgerView>(initialView)
   /** Tabul „De rezolvat”: documentele fără plată, în locul listei de mișcări. */
   const [resolving, setResolving] = useState(false)
   const [filters, setFilters] = useState<{ from: string; to: string; source: LedgerSource | ''; type: LedgerTransactionType | ''; onlyReview: boolean }>({
@@ -487,6 +491,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabPro
                                 .filter(Boolean)
                                 .join(' · ')}
                             </span>
+                            {entry.reviewReason && <span className="ac-caption" style={{ color: 'var(--warn)' }}>{entry.reviewReason}</span>}
                           </td>
                           {view !== 'UNLINKED' && (
                             <td>
@@ -507,7 +512,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabPro
                             {entry.deductibilityType && <span className="ac-caption">{DEDUCTIBILITY_TYPE_LABEL[entry.deductibilityType]}</span>}
                           </td>
                           <td>
-                            {expense && !isVerified(expense) ? (
+                            {expense && (isRejected(expense) || awaitsApproval(entry, expense)) ? (
                               <Badge tone={isRejected(expense) ? 'neg' : 'warn'}>{isRejected(expense) ? 'Document respins' : 'Document de aprobat'}</Badge>
                             ) : (
                               <AccountingBadge descriptor={LEDGER_ENTRY_STATUS[entry.status]} />
@@ -519,7 +524,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabPro
                                 Asociază document
                               </Button>
                             )}
-                            {!readOnly && !locked && expense && !isVerified(expense) && !isRejected(expense) && (
+                            {!readOnly && !locked && awaitsApproval(entry, expense) && (
                               <Button size="sm" variant="primary" onClick={() => setReview({ expense })}>
                                 Aprobă documentul
                               </Button>

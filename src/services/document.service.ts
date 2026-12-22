@@ -1,6 +1,17 @@
 import { compressLargePhoto } from '../utils/imagesToPdf';
 import { api } from '../lib/axios';
 
+export interface DocumentExpense {
+  ledgerEntryId: string;
+  date: string;
+  amount: number;
+  supplier: string | null;
+  /** Plata e luată în calcul: documentul nu mai e de verificat. */
+  settled: boolean;
+  /** De ce așteaptă plata un om, când nu e luată în calcul. */
+  reviewReason: string | null;
+}
+
 export interface DocumentSummary {
   id: string;
   originalFileName: string;
@@ -30,6 +41,8 @@ export interface DocumentSummary {
   isSuperseded?: boolean;
   /** Numărul documentului oficial (autorizație, copie conformă), când îl are. */
   documentNumber?: string | null;
+  /** Plata pe care o justifică documentul în contabilitate. */
+  expense?: DocumentExpense | null;
   /**
    * Se arată în onboarding. Calculat pe server (RL-07): frontendul filtrează exclusiv după el,
    * fără reguli proprii — altfel două ecrane ar ascunde lucruri diferite.

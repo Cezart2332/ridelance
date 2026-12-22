@@ -3,21 +3,22 @@ import { LuCheck, LuDownload, LuExternalLink, LuFileText, LuFolderOpen, LuX } fr
 
 import { Badge, Button, Card, Dialog, Empty, Field, IconButton, Note, Search, Select, Skeleton, Spinner, Tabs, Textarea, type Tone } from '../../../components/dashboard/pfa-ui'
 import { ADMIN_STEPS } from '../../../constants/adminSteps'
-import type { DocumentSummary } from '../../../services/document.service'
+import type { DocumentExpense, DocumentSummary } from '../../../services/document.service'
+import { formatDate, formatLei } from '../../../shared/accounting/format'
 import { formatDocumentCategory } from '../../../utils/formatters'
+import { documentState } from './documentState'
 
-type StatusFilter = 'all' | 'pending' | 'verified' | 'rejected'
+type StatusFilter = 'all' | 'pending' | 'linked' | 'verified' | 'rejected'
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   verified: { label: 'Aprobat', tone: 'pos' },
-  approved: { label: 'Aprobat', tone: 'pos' },
+  linked: { label: 'Asociat', tone: 'pos' },
   pending: { label: 'De verificat', tone: 'warn' },
   rejected: { label: 'Respins', tone: 'neg' },
 }
 
 const GROUPS = [...ADMIN_STEPS.filter((step) => step.categories.length).map((step) => ({ key: step.key, label: step.label })), { key: 'other', label: 'Alte documente' }]
 const groupOf = (doc: DocumentSummary) => ADMIN_STEPS.find((step) => step.categories.includes(doc.category))?.key ?? 'other'
-const isApproved = (doc: DocumentSummary) => ['verified', 'approved'].includes(doc.status.toLowerCase())
 
 /** Respingerea unui document: motivul e obligatoriu și ajunge la client. */
 function RejectDialog({ document, onClose, onConfirm }: { document: DocumentSummary | null; onClose: () => void; onConfirm: (doc: DocumentSummary, note: string) => Promise<boolean> }) {
@@ -79,6 +80,7 @@ export function DocumentsTab({
   onSetStatus,
   onOpen,
   onDownload,
+  onOpenExpense,
 }: {
   documents: DocumentSummary[]
   loading: boolean
@@ -89,6 +91,8 @@ export function DocumentsTab({
   onSetStatus: (id: string, status: 'Verified' | 'Rejected', note?: string) => Promise<boolean>
   onOpen: (doc: DocumentSummary) => void
   onDownload: (doc: DocumentSummary) => void
+  /** Cheltuiala din contabilitate justificată de document; lipsă = clientul n-are contabilitate. */
+  onOpenExpense?: (expense: DocumentExpense) => void
 }) {
   const [status, setStatus] = useState<StatusFilter>('all')
   const [group, setGroup] = useState('all')
@@ -96,13 +100,13 @@ export function DocumentsTab({
   const [rejecting, setRejecting] = useState<DocumentSummary | null>(null)
 
   const count = (filter: StatusFilter) =>
-    documents.filter((doc) => filter === 'all' || (filter === 'verified' ? isApproved(doc) : doc.status.toLowerCase() === filter)).length
+    documents.filter((doc) => filter === 'all' || documentState(doc) === filter).length
   const needle = search.trim().toLocaleLowerCase('ro')
   const visible = documents.filter(
     (doc) =>
-      (status === 'all' || (status === 'verified' ? isApproved(doc) : doc.status.toLowerCase() === status)) &&
+      (status === 'all' || documentState(doc) === status) &&
       (group === 'all' || groupOf(doc) === group) &&
-      `${doc.originalFileName} ${formatDocumentCategory(doc.category)}`.toLocaleLowerCase('ro').includes(needle),
+      `${doc.originalFileName} ${formatDocumentCategory(doc.category)} ${doc.expense?.supplier ?? ''}`.toLocaleLowerCase('ro').includes(needle),
   )
 
   if (loading) {
@@ -128,6 +132,7 @@ export function DocumentsTab({
           items={[
             { value: 'all', label: 'Toate', count: count('all') },
             { value: 'pending', label: 'De verificat', count: count('pending'), warn: true },
+            ...(count('linked') > 0 || status === 'linked' ? [{ value: 'linked' as const, label: 'Asociate', count: count('linked') }] : []),
             { value: 'verified', label: 'Aprobate', count: count('verified') },
             { value: 'rejected', label: 'Respinse', count: count('rejected') },
           ]}
@@ -150,7 +155,7 @@ export function DocumentsTab({
             <Card key={item.key} title={item.label} aside={<span className="p-subtle p-small p-num">{docs.length}</span>} bare>
               <ul className="p-list">
                 {docs.map((doc) => {
-                  const state = doc.status.toLowerCase()
+                  const state = documentState(doc)
                   const badge = STATUS[state] ?? { label: doc.status, tone: 'neutral' as Tone }
                   const busy = busyId === doc.id
                   return (
@@ -164,12 +169,18 @@ export function DocumentsTab({
                           <div className="p-item__sub">
                             {doc.originalFileName} · {Math.max(1, Math.round(doc.fileSize / 1024))} KB · {new Date(doc.uploadedAtUtc).toLocaleDateString('ro-RO')}
                           </div>
+                          {doc.expense && (
+                            <div className="p-item__sub">
+                              {[doc.expense.supplier, formatLei(doc.expense.amount), formatDate(doc.expense.date)].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
+                          {state === 'pending' && doc.expense?.reviewReason && <div className="p-item__sub" style={{ color: 'var(--warn)' }}>{doc.expense.reviewReason}</div>}
                           {state === 'rejected' && doc.reviewNote && <div className="a-doc__note">{doc.reviewNote}</div>}
                         </div>
                         <div className="a-doc__end">
                           <Badge tone={badge.tone}>{badge.label}</Badge>
                           {busy && <Spinner size="sm" />}
-                          {!isApproved(doc) && state !== 'rejected' && (
+                          {state === 'pending' && (
                             <Button size="sm" icon={LuCheck} disabled={busyId !== null} onClick={() => void onSetStatus(doc.id, 'Verified')}>
                               Aprobă
                             </Button>
@@ -177,6 +188,11 @@ export function DocumentsTab({
                           {state !== 'rejected' && (
                             <Button size="sm" variant="ghost" icon={LuX} disabled={busyId !== null} onClick={() => setRejecting(doc)} className="a-danger-text">
                               Respinge
+                            </Button>
+                          )}
+                          {doc.expense && onOpenExpense && (
+                            <Button size="sm" variant="ghost" onClick={() => onOpenExpense(doc.expense!)}>
+                              Vezi cheltuiala
                             </Button>
                           )}
                           <IconButton size="sm" icon={LuExternalLink} label="Deschide" disabled={openingId === doc.id} onClick={() => onOpen(doc)} />

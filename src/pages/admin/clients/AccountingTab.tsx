@@ -106,7 +106,7 @@ export function AccountingTab({ pfaId, clientName }: { pfaId: string; clientName
   return (
     <div className="p-stack">
       <div className="a-subbar">
-        <Tabs label="Secțiuni contabile" value={section} onChange={(next) => set({ sectiune: next })} items={SECTIONS.map((value) => ({ value, label: CLIENT_SECTION_LABEL[value] }))} />
+        <Tabs label="Secțiuni contabile" value={section} onChange={(next) => set({ sectiune: next, cheltuieli: null })} items={SECTIONS.map((value) => ({ value, label: CLIENT_SECTION_LABEL[value] }))} />
         <div className="a-subbar__end">
           <MonthInput aria-label="Luna" value={period} max={currentCalendarPeriod()} required onChange={(value) => set({ luna: value })} style={{ width: 170 }} />
           <AccountingMenu items={[{ key: 'notify', label: 'Trimite notificare', onClick: () => setNotifying(true) }, ...menu.items]} />
@@ -122,7 +122,7 @@ export function AccountingTab({ pfaId, clientName }: { pfaId: string; clientName
 
       <div className="a-legacy">
         {section === 'luna' && <MonthTab key={period} summary={pfa} period={period} onSummaryChanged={summary.reload} />}
-        {section === 'cheltuieli' && <ExpensesTab key={period} {...tabProps} period={period} />}
+        {section === 'cheltuieli' && <ExpensesTab key={period} {...tabProps} period={period} initialView={params.get('cheltuieli') === 'asociate' ? 'LINKED' : undefined} />}
         {section === 'registre' && <RegistersTab {...tabProps} />}
         {section === 'anual' && <AnnualTab {...tabProps} />}
         {section === 'anaf' && <AnafTab pfaId={pfa.id} />}

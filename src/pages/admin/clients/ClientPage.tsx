@@ -25,7 +25,7 @@ import { Badge, Button, Card, Empty, IconButton, Loading, MenuItem, Note, Page, 
 import { useAutoRefresh } from '../../../hooks/useAutoRefresh'
 import { adminOverviewService, type AdminPfaDetail } from '../../../services/adminOverview.service'
 import { chatService } from '../../../services/chat.service'
-import { documentService, type DocumentSummary } from '../../../services/document.service'
+import { documentService, type DocumentExpense, type DocumentSummary } from '../../../services/document.service'
 import { onboardingService, type OnboardingState, type OnboardingStep } from '../../../services/onboarding.service'
 import { EstimatedTaxesCard, PriorPeriodPanel } from '../../../shared/fiscal-estimates'
 import { FiscalProfilePanel } from '../../../shared/fiscal-profile'
@@ -35,6 +35,7 @@ import { AccountingProviders, AccountingTab } from './AccountingTab'
 import { AccountActionDialog, ReviewDialog, type AccountAction } from './ClientDialogs'
 import { CloseAccountDialog } from './CloseAccountDialog'
 import { DocumentsTab } from './DocumentsTab'
+import { documentState } from './documentState'
 import { FISCAL_PROFILE, STAGE, clientName, formatBani, formatDateTime, formatDay, initials, planLabel, relativeTime, stageOf, subscriptionLabel, type ClientSummary } from './clientModel'
 import { useClients } from './clientsStore'
 
@@ -196,7 +197,7 @@ export function ClientPage({ client, onBack, onImpersonate }: { client: ClientSu
   const tabs: Array<{ value: ClientTab; label: string; count?: number; warn?: boolean }> = [
     { value: 'rezumat', label: 'Rezumat' },
     { value: 'onboarding', label: 'Onboarding', count: onboarding?.steps.filter((step) => step.status === 'AwaitingValidation').length, warn: true },
-    { value: 'documente', label: 'Documente', count: documents.filter((doc) => doc.status.toLowerCase() === 'pending').length, warn: true },
+    { value: 'documente', label: 'Documente', count: documents.filter((doc) => documentState(doc) === 'pending').length, warn: true },
     ...(client.hasRegistration ? [{ value: 'contabilitate' as const, label: 'Contabilitate' }, { value: 'fiscal' as const, label: 'Fiscal' }] : []),
     { value: 'mesaje', label: 'Mesaje' },
     ...(client.hasRegistration ? [{ value: 'abonament' as const, label: 'Abonament' }] : []),
@@ -209,11 +210,21 @@ export function ClientPage({ client, onBack, onImpersonate }: { client: ClientSu
 
   const openTab = (next: ClientTab) => {
     const search = new URLSearchParams(params)
-    for (const key of ['section', 'sectiune', 'luna', 'pfa', 'declaratie', 'document']) search.delete(key)
+    for (const key of ['section', 'sectiune', 'luna', 'pfa', 'declaratie', 'document', 'cheltuieli']) search.delete(key)
     search.set('tab', 'clienti')
     search.set('user', client.userId)
     if (next === 'contabilitate') search.set('sectiune', 'luna')
     else if (next !== defaultTab) search.set('section', next)
+    setParams(search)
+  }
+
+  /** Din tabul Documente, la cheltuiala justificată: luna ei, lista „Asociate”. */
+  const openExpense = (expense: DocumentExpense) => {
+    const search = new URLSearchParams(params)
+    for (const key of ['section', 'pfa', 'declaratie', 'document']) search.delete(key)
+    search.set('sectiune', 'cheltuieli')
+    search.set('luna', expense.date.slice(0, 7))
+    search.set('cheltuieli', 'asociate')
     setParams(search)
   }
 
@@ -295,7 +306,7 @@ export function ClientPage({ client, onBack, onImpersonate }: { client: ClientSu
 
   const steps = onboarding?.steps ?? []
   const awaitingSteps = steps.filter((step) => step.status === 'AwaitingValidation')
-  const docsToReview = documents.filter((doc) => doc.status.toLowerCase() === 'pending').length
+  const docsToReview = documents.filter((doc) => documentState(doc) === 'pending').length
   const suspended = (detail?.accountStatus ?? client.accountStatus).toLowerCase().includes('suspend')
   const subscription = subscriptionLabel(client.subscriptionStatus)
   const profile = FISCAL_PROFILE[client.fiscalProfileStatus] ?? FISCAL_PROFILE.NOT_STARTED
@@ -453,7 +464,7 @@ export function ClientPage({ client, onBack, onImpersonate }: { client: ClientSu
       )}
 
       {tab === 'documente' && (
-        <DocumentsTab documents={documents} loading={!docsLoaded} error={docsError} busyId={busyDoc} openingId={openingId} downloadingId={downloadingId} onSetStatus={setDocStatus} onOpen={open} onDownload={(doc) => void download(doc)} />
+        <DocumentsTab documents={documents} loading={!docsLoaded} error={docsError} busyId={busyDoc} openingId={openingId} downloadingId={downloadingId} onSetStatus={setDocStatus} onOpen={open} onDownload={(doc) => void download(doc)} onOpenExpense={client.hasRegistration ? openExpense : undefined} />
       )}
 
       {tab === 'contabilitate' && (

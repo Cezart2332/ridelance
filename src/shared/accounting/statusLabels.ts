@@ -305,4 +305,5 @@ export const REGISTER_EXCEPTION_LABEL: Readonly<Record<RegisterExceptionKind, st
   INVOICE_TO_CHOOSE: 'factură de ales',
   DOCUMENT_TO_CHOOSE: 'bon de ales',
   PAYMENT_UNKNOWN: 'plată necunoscută',
+  DOCUMENT_TO_REVIEW: 'document de aprobat',
 }
