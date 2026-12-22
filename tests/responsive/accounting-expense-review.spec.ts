@@ -51,7 +51,7 @@ async function setup(page: Page, delayed = false) {
   return () => saved
 }
 
-test('current-month expenses: auto category, cash review and approval, immediate register amounts', async ({ page }) => {
+test('current-month expenses: auto category, cash review and approval, immediate register amounts', async ({ page }, info) => {
   const saved = await setup(page)
   await page.goto(`${clientProfileUrl(PFA, 'cheltuieli')}&luna=2026-10`)
   await page.getByRole('button', { name: 'Adaugă document', exact: true }).click()
@@ -59,7 +59,8 @@ test('current-month expenses: auto category, cash review and approval, immediate
   await dialog.locator('input[type=file]').setInputFiles({ name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') })
   await expect(dialog.getByRole('combobox', { name: 'Categorie contabilă' })).toHaveText('Combustibil')
   await expect(dialog.getByLabel('Total plătit / de plată (lei)', { exact: true })).toHaveValue('320')
-  await expect(dialog.getByText(/50% din partea pentru activitate/)).toBeVisible()
+  await expect(dialog.getByText('Deductibil 50% din partea pentru activitate')).toBeVisible()
+  await page.screenshot({ path: `test-results/expense-dialog-${info.project.name}.png` })
   await expect(dialog.getByRole('button', { name: 'Aprobă cheltuiala și plata' })).toBeDisabled()
   await dialog.getByRole('combobox', { name: 'Cum a fost plătită?' }).click()
   await page.getByRole('option', { name: 'Numerar', exact: true }).click()

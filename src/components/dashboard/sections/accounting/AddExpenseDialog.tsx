@@ -96,6 +96,9 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
                 options={(suggestion?.categories ?? []).map((item) => ({ value: item.category, label: item.label }))}
               />
             </Field>
+            {chosen && (
+              <Note>Deductibil {chosen.percent == null ? 'după verificare / amortizare' : `${chosen.percent}% din partea pentru activitate`}</Note>
+            )}
             <div className="p-fields">
               <Field label="Total plătit / de plată (lei)">
                 <Input inputMode="decimal" value={fields.amount[0]} onChange={(e) => fields.amount[1](e.target.value)} />
@@ -107,12 +110,6 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
             <Field label="Articole personale, nedeductibile (lei)" hint="Cafeaua, alimentele și alte cumpărături personale nu se includ în combustibil.">
               <Input inputMode="decimal" value={fields.personal[0]} onChange={(e) => fields.personal[1](e.target.value)} />
             </Field>
-            {chosen && (
-              <Note>
-                Deductibilitate propusă: {chosen.percent == null ? 'necesită verificare / amortizare' : `${chosen.percent}% din partea pentru activitate`}. Se recalculează
-                la data plății după regulile PFA-ului.
-              </Note>
-            )}
             {suggestion?.currency && suggestion.currency !== 'RON' && <Note tone="warn">Document în valută: plata necesită conversie și verificare contabilă.</Note>}
             {otherAmount && <Note tone="warn">Totalul documentului diferă de plată ({linkTo.amount.toLocaleString('ro-RO')} lei). Se pot asocia doar cu aceeași sumă.</Note>}
             {!linkTo && (
