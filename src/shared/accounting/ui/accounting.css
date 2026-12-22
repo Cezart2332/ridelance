@@ -292,7 +292,7 @@ button.ac-stat:hover { border-color: var(--line-strong); }
 .ac-row-exc td { background: color-mix(in srgb, var(--warn) 6%, transparent); }
 .ac-tr-click { cursor: pointer; }
 .ac-refname { display: inline-flex; align-items: center; gap: 8px; }
-.ac-more { position: relative; }
+.ac-more { position: relative; overflow: hidden; }
 .ac-drill { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px; }
 .ac-drill::-webkit-scrollbar { width: 10px; }
 .ac-drill::-webkit-scrollbar-track { background: var(--surface-2); }
