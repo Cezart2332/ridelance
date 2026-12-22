@@ -36,7 +36,7 @@ const SUMMARY = {
     ],
     fiscalMonth: { month: '2026-11', total: 2310.4 },
   },
-  realProfit: { netEarnings: 14862.4, deductibleExpenses: 3120.5, estimatedTaxes: 2310.4, value: 9431.5, retentionRatio: 0.63, expensesAwaitingReview: 420 },
+  realProfit: { netEarnings: 14862.4, deductibleExpenses: 3120.5, estimatedTaxes: 2310.4, annualTaxes: 2084.4, monthlyTaxes: 226, monthlyTaxesReal: true, value: 9431.5, retentionRatio: 0.63, expensesAwaitingReview: 420 },
   platformSplit: [
     { platform: 'bolt', net: 8120.4, fees: 1980.3, cash: 2210, card: 5910.4, rides: 412 },
     { platform: 'uber', net: 6742, fees: 1734.3, cash: 1120, card: 5622, rides: 301 },
@@ -52,7 +52,7 @@ const SUMMARY = {
       const net = wave(i, 3300, 400)
       const exp = wave(i + 1, 650, 120)
       const tax = wave(i + 2, 480, 60)
-      return { bucket: `2026-W${44 + i}`, label, netEarnings: net, deductibleExpenses: exp, estimatedTaxes: tax, value: net - exp - tax }
+      return { bucket: `2026-W${44 + i}`, label, netEarnings: net, deductibleExpenses: exp, estimatedTaxes: tax, annualTaxes: tax - 45, monthlyTaxes: 45, monthlyTaxesReal: false, value: net - exp - tax }
     }),
   },
   sources: {
@@ -61,6 +61,23 @@ const SUMMARY = {
   },
   uberIsMonthlyAggregate: false,
   taxProfile: { taxYear: 2026, status: 'COMPLETED', estimatesLocked: false },
+}
+
+/** Un an cu de toate: declarații confirmate, depuse și în pregătire, o lună din rapoarte, una fără nimic real, luna curentă. */
+const declared = (amount: number, state: string) => ({ amount, source: 'DECLARATION', state })
+const other = (amount: number | null, source: string) => ({ amount, source, state: null })
+export const MONTHLY_TAXES = {
+  months: [
+    { month: 6, vat: declared(251, 'CONFIRMED_BY_ANAF'), nonResidentTax: declared(54, 'CONFIRMED_BY_ANAF') },
+    { month: 7, vat: other(248.31, 'ESTIMATE'), nonResidentTax: other(52.4, 'ESTIMATE') },
+    { month: 8, vat: declared(302, 'CONFIRMED_BY_ANAF'), nonResidentTax: declared(66, 'WITH_ACCOUNTANT') },
+    { month: 9, vat: declared(284, 'SUBMITTED'), nonResidentTax: declared(61, 'SUBMITTED') },
+    { month: 10, vat: other(291, 'REPORT'), nonResidentTax: other(63, 'REPORT') },
+    { month: 11, vat: declared(187, 'SUBMITTED'), nonResidentTax: declared(39, 'IN_PREPARATION') },
+    { month: 12, vat: other(41.58, 'ESTIMATE'), nonResidentTax: other(8.12, 'ESTIMATE') },
+  ],
+  vat: { amount: 1604.89, estimated: 289.89 },
+  nonResidentTax: { amount: 343.52, estimated: 60.52 },
 }
 
 const PLACES = ['Piața Victoriei', 'Aeroport Otopeni', 'Gara de Nord', 'Pipera', 'Unirii', 'Herăstrău', 'Militari', 'Titan', 'Băneasa', 'Floreasca']
@@ -291,8 +308,9 @@ export async function mockPfaSession(page: Page, opts: { plan?: 'PfaFull' | 'Pfa
         { component: 'NON_RESIDENT_TAX', status: 'ESTIMATED', amount: 467, reasonCode: null, missingInputs: [], breakdown: null },
       ],
       warnings: [],
-      toDate: { income: 168420, expenses: 71220, net: 97200, cas: 4860, cass: 9720, incomeTax: 4740, vat: 1980, total: 21728, cassMinimumBase: null, nonResidentTax: 428 },
+      toDate: { income: 168420, expenses: 71220, net: 97200, cas: 4860, cass: 9720, incomeTax: 4740, vat: 1604.89, total: 21268.41, cassMinimumBase: null, nonResidentTax: 343.52 },
       fullYear: { income: 183700, expenses: 77680, net: 106020, cas: 4860, cass: 10602, incomeTax: 5180, vat: 2160, total: 23269, cassMinimumBase: null, nonResidentTax: 467 },
+      monthly: MONTHLY_TAXES,
       thresholds: { incomeYtd: 168420, netAnnualEstimated: 106020, vatThreshold: 395000, cas12: 48600, cas24: 97200 },
     }),
   )

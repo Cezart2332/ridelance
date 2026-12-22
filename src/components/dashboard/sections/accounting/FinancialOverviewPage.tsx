@@ -32,7 +32,7 @@ type Series = 'netEarnings' | 'deductibleExpenses' | 'estimatedTaxes' | 'value'
 const SERIES: Record<Series, { label: string; color: string }> = {
   netEarnings: { label: 'Încasări nete', color: CHART.accent },
   deductibleExpenses: { label: 'Cheltuieli', color: CHART.neg },
-  estimatedTaxes: { label: 'Taxe estimate', color: CHART.warn },
+  estimatedTaxes: { label: 'Taxe', color: CHART.warn },
   value: { label: 'Profit real', color: CHART.pos },
 }
 
@@ -48,6 +48,7 @@ export function FinancialOverviewPage() {
   )
   const { data, isLoading, isFetching, error, reload } = useDashboardSummary(query)
   const breakdown = data?.realProfit ? selectFinancialBreakdown(data.realProfit) : null
+  const split = breakdown?.annualTaxes != null && breakdown.monthlyTaxes != null ? { annual: breakdown.annualTaxes, monthly: breakdown.monthlyTaxes } : null
   const fiscal = usePfaFiscalProfile()
   const [series, setSeries] = useState<'profit' | 'all'>('all')
   const points = data?.series.realProfit ?? []
@@ -73,7 +74,7 @@ export function FinancialOverviewPage() {
         </div>
       ) : (
         <div className="p-stack" style={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 150ms ease' }}>
-          <Stats cols={breakdown ? 5 : 2}>
+          <Stats cols={breakdown ? (split ? 6 : 5) : 2}>
             <Stat
               label="Încasări nete"
               value={<Money value={data.kpis.netEarnings.value} unit={null} />}
@@ -88,7 +89,14 @@ export function FinancialOverviewPage() {
             {breakdown ? (
               <>
                 <Stat label="Cheltuieli deductibile" value={<Money value={breakdown.deductibleExpenses} unit={null} />} unit="lei" />
-                <Stat label="Taxe estimate" value={<Money value={breakdown.estimatedTaxes} unit={null} />} unit="lei" />
+                {split ? (
+                  <>
+                    <Stat label="Taxe anuale" value={<Money value={split.annual} unit={null} />} unit="lei" foot="Estimat" />
+                    <Stat label="Taxe lunare" value={<Money value={split.monthly} unit={null} />} unit="lei" foot={breakdown.monthlyTaxesReal ? 'Din declarații și rapoarte' : 'Estimat'} />
+                  </>
+                ) : (
+                  <Stat label="Taxe estimate" value={<Money value={breakdown.estimatedTaxes} unit={null} />} unit="lei" />
+                )}
                 <Stat label="Disponibil după taxe" value={<Money value={breakdown.availableAfterTaxes} unit={null} />} unit="lei" />
                 <Stat
                   label="Profit real"
@@ -192,7 +200,14 @@ export function FinancialOverviewPage() {
                       <th>Interval</th>
                       <th className="p-r">Încasări nete</th>
                       <th className="p-r">Cheltuieli</th>
-                      <th className="p-r">Taxe estimate</th>
+                      {split ? (
+                        <>
+                          <th className="p-r">Taxe anuale</th>
+                          <th className="p-r">Taxe lunare</th>
+                        </>
+                      ) : (
+                        <th className="p-r">Taxe estimate</th>
+                      )}
                       <th className="p-r">Profit real</th>
                     </tr>
                   </thead>
@@ -202,7 +217,14 @@ export function FinancialOverviewPage() {
                         <td className="p-strong">{point.label}</td>
                         <td className="p-r"><Money value={point.netEarnings} /></td>
                         <td className="p-r p-muted"><Money value={-point.deductibleExpenses} /></td>
-                        <td className="p-r p-muted"><Money value={-point.estimatedTaxes} /></td>
+                        {split ? (
+                          <>
+                            <td className="p-r p-muted"><Money value={-(point.annualTaxes ?? 0)} /></td>
+                            <td className={point.monthlyTaxesReal ? 'p-r' : 'p-r p-muted'}><Money value={-(point.monthlyTaxes ?? 0)} /></td>
+                          </>
+                        ) : (
+                          <td className="p-r p-muted"><Money value={-point.estimatedTaxes} /></td>
+                        )}
                         <td className="p-r"><Money value={point.value} className={point.value < 0 ? 'p-neg' : undefined} /></td>
                       </tr>
                     ))}
@@ -210,7 +232,14 @@ export function FinancialOverviewPage() {
                       <td className="p-strong">Total</td>
                       <td className="p-r p-strong"><Money value={breakdown.netEarnings} /></td>
                       <td className="p-r"><Money value={-breakdown.deductibleExpenses} /></td>
-                      <td className="p-r"><Money value={-breakdown.estimatedTaxes} /></td>
+                      {split ? (
+                        <>
+                          <td className="p-r"><Money value={-split.annual} /></td>
+                          <td className="p-r"><Money value={-split.monthly} /></td>
+                        </>
+                      ) : (
+                        <td className="p-r"><Money value={-breakdown.estimatedTaxes} /></td>
+                      )}
                       <td className="p-r p-strong"><Money value={breakdown.realProfit} /></td>
                     </tr>
                   </tbody>

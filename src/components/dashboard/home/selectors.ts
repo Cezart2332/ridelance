@@ -26,6 +26,10 @@ export interface FinancialBreakdown {
   netEarnings: number
   deductibleExpenses: number
   estimatedTaxes: number
+  /** `null` când serverul nu le trimite separat. */
+  annualTaxes: number | null
+  monthlyTaxes: number | null
+  monthlyTaxesReal: boolean
   realProfit: number
   /** Ce rămâne după ce pui taxele deoparte, înainte de cheltuieli. */
   availableAfterTaxes: number
@@ -40,6 +44,9 @@ export function selectFinancialBreakdown(profit: RealProfit): FinancialBreakdown
     netEarnings: profit.netEarnings,
     deductibleExpenses: profit.deductibleExpenses,
     estimatedTaxes: profit.estimatedTaxes,
+    annualTaxes: profit.annualTaxes ?? null,
+    monthlyTaxes: profit.monthlyTaxes ?? null,
+    monthlyTaxesReal: profit.monthlyTaxesReal ?? false,
     realProfit: profit.value,
     availableAfterTaxes: profit.netEarnings - profit.estimatedTaxes,
     retentionRatio: profit.retentionRatio,

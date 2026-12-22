@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { LuPiggyBank } from 'react-icons/lu'
 
-import { estimatedTaxesService, type EstimatedTaxes, type EstimatedTaxesColumn, type TaxStatus } from '../../../services/estimatedTaxes.service'
+import { estimatedTaxesService, type EstimatedTaxComponent, type EstimatedTaxes, type EstimatedTaxesColumn, type TaxStatus } from '../../../services/estimatedTaxes.service'
 import { FISCAL_PROFILE_CHANGED, currentTaxYear } from '../../../services/fiscalProfile.service'
 import { getErrorMessage } from '../../../utils/errorHandler'
 import { COMPONENT_LABEL, accountantCompletes, formatWholeLei, reasonText } from '../../../shared/fiscal-estimates/texts'
 import { Badge, Bar, Button, Card, Money, Note, Skeleton, Spinner } from '../pfa-ui'
+import { MonthlyTaxesTable } from './MonthlyTaxesTable'
 
 const POLL_MS = 5000
 
 type AmountKey = Exclude<keyof EstimatedTaxesColumn, 'cassMinimumBase'>
-const TAX_ROWS: {
+const ANNUAL_ROWS: {
   key: AmountKey
   label: string
   negative?: boolean
@@ -19,19 +20,18 @@ const TAX_ROWS: {
   { key: 'cass', label: 'CASS (sănătate)' },
   { key: 'cas', label: 'CAS (pensie)' },
   { key: 'incomeTax', label: 'Impozit pe venit' },
-  { key: 'vat', label: 'TVA pe comision' },
-  { key: 'nonResidentTax', label: 'Impozit nerezident Bolt' },
 ]
+const ANNUAL_COMPONENTS = new Set(['CAS', 'CASS', 'INCOME_TAX'])
 
 interface Props {
   onEditProfile?: () => void
   onContactAccountant?: () => void
-  /** Pe Acasă: doar suma și componentele. Pe pagina de taxe: și tabelul complet și plafoanele. */
+  /** Pe Acasă: taxele și ultimele luni. Pe pagina de taxe: și încasările, toate lunile și plafoanele. */
   detailed?: boolean
 }
 
 /**
- * „Cât să pui deoparte” — estimările motorului fiscal, pentru PFA. Aceleași date și aceleași reguli
+ * „Cât să pui deoparte”: taxele anuale (estimate) și cele lunare (reale pe lunile declarate), separat. Aceleași date și aceleași reguli
  * ca vederea staff din `shared/fiscal-estimates`; aici doar în kitul dashboardului.
  */
 export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed = false }: Props) {
@@ -95,11 +95,13 @@ export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed =
   const partial = reserve?.status === 'PARTIAL'
   const columns = data?.toDate?.total != null && data.fullYear?.total != null ? { toDate: data.toDate, fullYear: data.fullYear } : null
   const hasAmount = !!reserve && (reserve.status === 'ESTIMATED' || reserve.status === 'PARTIAL') && reserve.total != null
-  const headline = columns ? (columns.toDate.total ?? 0) : (reserve?.weekly ?? 0)
+  const annualComponents = components.filter((c) => ANNUAL_COMPONENTS.has(c.component))
+  const monthlyComponents = components.filter((c) => !ANNUAL_COMPONENTS.has(c.component))
+  const monthly = !calculating && data?.monthly?.months.length ? data.monthly : null
 
   return (
     <div data-testid="estimated-taxes-card" style={{ display: 'grid' }}>
-      <Card title="Cât să pui deoparte" icon={LuPiggyBank} meta={`Estimare ${taxYear}`} aside={partial ? <Badge tone="warn">Parțial</Badge> : undefined}>
+      <Card title="Cât să pui deoparte" icon={LuPiggyBank} meta={taxYear} aside={partial ? <Badge tone="warn">Parțial</Badge> : undefined}>
         <div className="p-stack" aria-live="polite">
           {error && <Note tone="neg">{error}</Note>}
 
@@ -109,23 +111,10 @@ export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed =
               Calculăm cu datele cele mai noi…
             </div>
           ) : hasAmount ? (
-            <div className="p-row p-row--wrap" style={{ alignItems: 'flex-end', gap: '6px 24px' }}>
-              <div>
-                <div className="p-small p-muted">{columns ? 'Taxe la ce ai încasat până azi' : 'Săptămâna aceasta'}</div>
-                <div className="p-figure p-figure--lg" data-testid={columns ? 'taxes-to-date' : 'weekly-amount'}>
-                  <Money value={headline} />
-                </div>
-              </div>
-              <div className="p-small p-muted" style={{ paddingBottom: 4 }}>
-                {columns ? (
-                  <>
-                    <Money value={reserve!.weekly ?? 0} /> / săptămână până la 31 dec.
-                  </>
-                ) : (
-                  <>
-                    Total an: <Money value={reserve!.total ?? 0} />
-                  </>
-                )}
+            <div>
+              <div className="p-small p-muted">Pe săptămână, până la 31 dec.</div>
+              <div className="p-figure p-figure--lg" data-testid="weekly-amount">
+                <Money value={reserve!.weekly ?? 0} />
               </div>
             </div>
           ) : (
@@ -144,11 +133,11 @@ export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed =
           {!calculating && data?.warnings?.includes('CAS_THRESHOLD_NEAR') && <Note tone="warn">Te apropii de un plafon CAS. Suma poate crește.</Note>}
 
           {!calculating && columns && (
-            <div className="p-table-wrap" style={{ margin: '0 -16px' }}>
-              <table className="p-table p-table--compact" data-testid="tax-columns">
+            <div className="p-table-wrap" style={{ margin: '0 -16px' }} data-testid="annual-taxes">
+              <table className="p-table p-table--compact p-taxtable" data-testid="tax-columns">
                 <thead>
                   <tr>
-                    <th />
+                    <th className="p-taxtable__title">Anuale</th>
                     <th className="p-r">Până azi</th>
                     <th className="p-r">Tot anul</th>
                   </tr>
@@ -163,15 +152,14 @@ export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed =
                           negative: true,
                         },
                         { key: 'net', label: 'Net', strong: true },
-                        ...TAX_ROWS,
-                        { key: 'total', label: 'Total taxe', strong: true },
+                        ...ANNUAL_ROWS,
                       ] as {
                         key: AmountKey
                         label: string
                         negative?: boolean
                         strong?: boolean
                       }[])
-                    : TAX_ROWS
+                    : ANNUAL_ROWS
                   ).map((row) => (
                     <tr key={row.key} data-row={row.key}>
                       <td className={row.strong ? 'p-strong' : 'p-muted'}>{row.label}</td>
@@ -179,23 +167,24 @@ export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed =
                       <td className="p-r p-muted">{cell(columns.fullYear[row.key], row.negative)}</td>
                     </tr>
                   ))}
+                  <tr className="p-table__total" data-row="annualTotal">
+                    <td>Total anuale</td>
+                    <td className="p-r">{cell(annualTotal(columns.toDate))}</td>
+                    <td className="p-r">{cell(annualTotal(columns.fullYear))}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
           )}
-
-          {!columns && components.length > 0 && (
-            <div className="p-lines">
-              {components.map((component) => (
-                <div key={component.component} data-component={component.component}>
-                  <span className="p-muted">{COMPONENT_LABEL[component.component] ?? component.component}</span>
-                  <span>{componentValue(component.status, component.amount, calculating)}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          {!columns && annualComponents.length > 0 && <ComponentLines title="Anuale" components={annualComponents} calculating={calculating} testId="annual-taxes" />}
 
           {detailed && columns?.toDate.cassMinimumBase != null && <p className="p-small p-muted">CASS minim: 10% din {formatWholeLei(columns.toDate.cassMinimumBase)}, oricât ai câștigat.</p>}
+
+          {monthly ? (
+            <MonthlyTaxesTable taxes={monthly} taxYear={taxYear} fullYear={detailed ? (columns?.fullYear ?? null) : null} expanded={detailed} />
+          ) : (
+            monthlyComponents.length > 0 && <ComponentLines title="Lunare" components={monthlyComponents} calculating={calculating} testId="monthly-taxes" />
+          )}
 
           {detailed && !calculating && data?.thresholds && <Thresholds thresholds={data.thresholds} taxYear={taxYear} />}
 
@@ -206,6 +195,28 @@ export function TaxEstimateCard({ onEditProfile, onContactAccountant, detailed =
           )}
         </div>
       </Card>
+    </div>
+  )
+}
+
+function annualTotal(column: EstimatedTaxesColumn): number | null {
+  if (column.cas == null || column.cass == null || column.incomeTax == null) return null
+  return column.cas + column.cass + column.incomeTax
+}
+
+/** Un răspuns parțial (o componentă fără sumă) sau în calcul: componentele grupului, fără coloane. */
+function ComponentLines({ title, components, calculating, testId }: { title: string; components: EstimatedTaxComponent[]; calculating: boolean; testId: string }) {
+  return (
+    <div data-testid={testId}>
+      <div className="p-small p-strong">{title}</div>
+      <div className="p-lines">
+        {components.map((component) => (
+          <div key={component.component} data-component={component.component}>
+            <span className="p-muted">{COMPONENT_LABEL[component.component] ?? component.component}</span>
+            <span>{componentValue(component.status, component.amount, calculating)}</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

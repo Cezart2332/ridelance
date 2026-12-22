@@ -408,6 +408,12 @@
 .p-card--muted { background: var(--surface-2); }
 .p-card--dashed { border-style: dashed; background: transparent; }
 
+/* Graficul crește cu vecinul din grilă. Conținutul e absolut, ca să nu țină el rândul înalt. */
+.p-card--fill, .p-card--fill > .p-card__body { display: flex; flex-direction: column; }
+.p-card--fill > .p-card__body { flex: 1; }
+.p-fillchart { position: relative; flex: 1 0 220px; max-height: 480px; margin: 16px 0 0 -8px; }
+.p-fillchart > div { position: absolute; inset: 0; }
+
 .p-card__head {
   display: flex;
   align-items: center;
@@ -1277,6 +1283,8 @@
 @media (max-width: 560px) { .p-entry__row { grid-template-columns: 1fr; } }
 
 .p-table__total td { font-weight: 600; background: var(--surface-2); border-top: 1px solid var(--line-strong); }
+.p-taxtable th.p-taxtable__title { font-size: 13px; font-weight: 650; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.p-taxtable__source { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; line-height: 1.3; }
 .p-table__sub td { background: var(--surface-2); font-size: 12.5px; padding-top: 6px; padding-bottom: 6px; }
 .p-group-label { padding: 10px 16px 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); background: var(--surface-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 

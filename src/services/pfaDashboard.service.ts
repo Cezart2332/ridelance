@@ -52,7 +52,14 @@ export interface TaxReserve {
 export interface RealProfit {
   netEarnings: number;
   deductibleExpenses: number;
+  /** Toate taxele perioadei: anualele și lunarele. */
   estimatedTaxes: number;
+  /** CAS, CASS și impozit pe venit. Lipsește în demo-ul public. */
+  annualTaxes?: number | null;
+  /** TVA pe comision și impozit nerezident. */
+  monthlyTaxes?: number | null;
+  /** Lunarele vin toate din declarații sau rapoarte. */
+  monthlyTaxesReal?: boolean;
   value: number;
   retentionRatio: number | null;
   /**
@@ -100,6 +107,9 @@ export interface RealProfitPoint {
   netEarnings: number;
   deductibleExpenses: number;
   estimatedTaxes: number;
+  annualTaxes?: number | null;
+  monthlyTaxes?: number | null;
+  monthlyTaxesReal?: boolean;
   value: number;
 }
 

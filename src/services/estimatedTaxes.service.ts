@@ -1,4 +1,5 @@
 import { api } from '../lib/axios'
+import type { ClientDeclarationState } from './clientDeclarations.service'
 import type { FiscalProfileMode, FiscalProfileStatus } from './fiscalProfile.service'
 
 /**
@@ -56,6 +57,26 @@ export interface EstimatedTaxesColumn {
   nonResidentTax?: number | null
 }
 
+/**
+ * De unde vine suma unei taxe lunare: declarația lunii, rapoartele ei confirmate sau estimarea din
+ * comisioane. `NONE` = nimic pe luna aceea.
+ */
+export type MonthlyTaxSource = 'DECLARATION' | 'REPORT' | 'ESTIMATE' | 'NONE'
+
+export interface MonthlyTaxAmount {
+  amount: number | null
+  source: MonthlyTaxSource
+  /** Starea declarației, doar la `DECLARATION`. */
+  state: ClientDeclarationState | null
+}
+
+/** Taxele lunare ale anului: lunile în ordine și cumulatul, cu partea lui care e încă estimare. */
+export interface MonthlyTaxes {
+  months: { month: number; vat: MonthlyTaxAmount; nonResidentTax: MonthlyTaxAmount }[]
+  vat: { amount: number; estimated: number }
+  nonResidentTax: { amount: number; estimated: number }
+}
+
 export interface EstimatedTaxes {
   taxYear: number
   locked: boolean
@@ -89,6 +110,8 @@ export interface EstimatedTaxes {
   /** Doar pentru PFA: taxele la încasările de până azi și pe anul întreg, în același ritm. */
   toDate?: EstimatedTaxesColumn | null
   fullYear?: EstimatedTaxesColumn | null
+  /** Doar pentru PFA: TVA pe comision și impozitul nerezident, lună de lună. */
+  monthly?: MonthlyTaxes | null
   /** Doar în fișa contabilă: cifrele din documente și registre, la zi. */
   accounting?: { grossIncome: number | null; expenses: number; netIncome: number | null } | null
 }

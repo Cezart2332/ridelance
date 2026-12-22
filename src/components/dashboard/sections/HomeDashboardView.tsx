@@ -372,6 +372,7 @@ function EarningsCard({ data, comparison, animate }: { data: PfaDashboardSummary
 
   return (
     <Card
+      className="p-card--fill"
       title="Încasări nete"
       icon={LuTrendingUp}
       aside={
@@ -398,45 +399,47 @@ function EarningsCard({ data, comparison, animate }: { data: PfaDashboardSummary
       <div className="p-small p-muted" style={{ marginTop: 4 }}>
         după comisioane · {formatNumber(rides, 0)} curse
       </div>
-      <div style={{ height: 220, marginTop: 16, marginLeft: -8 }} role="img" aria-label={`Încasări nete pe perioadă, total ${formatNumber(net.value)} lei`}>
-        {points.length === 0 ? (
-          <div className="p-center p-muted p-small" style={{ height: '100%' }}>Nicio cursă în perioada aleasă.</div>
-        ) : (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="32%">
-              <CartesianGrid {...gridProps} />
-              <XAxis dataKey="label" {...axisProps} tickFormatter={tick} />
-              <YAxis {...axisProps} width={48} tickCount={4} tickFormatter={axisNumber} />
-              <Tooltip
-                cursor={{ fill: CHART.grid, opacity: 0.6 }}
-                content={({ active, payload }) => {
-                  const point = payload?.[0]?.payload as (typeof points)[number] | undefined
-                  if (!point) return null
-                  return (
-                    <ChartTip
-                      active={active}
-                      title={tipTitle(point)}
-                      rows={[
-                        { label: 'Bolt', value: point.bolt, color: CHART.bolt },
-                        { label: 'Uber', value: point.uber, color: CHART.uber },
-                        { label: 'Total', value: point.total },
-                      ]}
-                      footer={point.rides ? `${point.rides} curse` : undefined}
-                    />
-                  )
-                }}
-              />
-              {split === 'platform' ? (
-                <>
-                  <RBar dataKey="bolt" stackId="p" fill={CHART.bolt} maxBarSize={40} isAnimationActive={animate} />
-                  <RBar dataKey="uber" stackId="p" fill={CHART.uber} maxBarSize={40} radius={[5, 5, 0, 0]} isAnimationActive={animate} />
-                </>
-              ) : (
-                <RBar dataKey="total" fill={CHART.accent} maxBarSize={40} radius={[5, 5, 0, 0]} isAnimationActive={animate} />
-              )}
-            </BarChart>
-          </ResponsiveContainer>
-        )}
+      <div className="p-fillchart" role="img" aria-label={`Încasări nete pe perioadă, total ${formatNumber(net.value)} lei`}>
+        <div>
+          {points.length === 0 ? (
+            <div className="p-center p-muted p-small" style={{ height: '100%' }}>Nicio cursă în perioada aleasă.</div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="32%">
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="label" {...axisProps} tickFormatter={tick} />
+                <YAxis {...axisProps} width={48} tickCount={4} tickFormatter={axisNumber} />
+                <Tooltip
+                  cursor={{ fill: CHART.grid, opacity: 0.6 }}
+                  content={({ active, payload }) => {
+                    const point = payload?.[0]?.payload as (typeof points)[number] | undefined
+                    if (!point) return null
+                    return (
+                      <ChartTip
+                        active={active}
+                        title={tipTitle(point)}
+                        rows={[
+                          { label: 'Bolt', value: point.bolt, color: CHART.bolt },
+                          { label: 'Uber', value: point.uber, color: CHART.uber },
+                          { label: 'Total', value: point.total },
+                        ]}
+                        footer={point.rides ? `${point.rides} curse` : undefined}
+                      />
+                    )
+                  }}
+                />
+                {split === 'platform' ? (
+                  <>
+                    <RBar dataKey="bolt" stackId="p" fill={CHART.bolt} maxBarSize={40} isAnimationActive={animate} />
+                    <RBar dataKey="uber" stackId="p" fill={CHART.uber} maxBarSize={40} radius={[5, 5, 0, 0]} isAnimationActive={animate} />
+                  </>
+                ) : (
+                  <RBar dataKey="total" fill={CHART.accent} maxBarSize={40} radius={[5, 5, 0, 0]} isAnimationActive={animate} />
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
       </div>
     </Card>
   )
@@ -501,20 +504,30 @@ export function PlatformCard({ rows }: { rows: PlatformSplitRow[] }) {
 
 /* ── Rezerva veche (fără motorul fiscal) ─────────────────────────────────── */
 
+const MONTHLY_RESERVE_KEYS = new Set(['vatIntracom', 'boltNonResident'])
+
 function ReserveCard({ reserve }: { reserve: TaxReserve }) {
   return (
     <Card title="Cât să pui deoparte" icon={LuCalendarRange}>
       <div className="p-figure p-figure--lg">
         <Money value={reserve.total} />
       </div>
-      <div className="p-lines" style={{ marginTop: 12 }}>
-        {reserve.components.map((component) => (
-          <div key={component.key}>
-            <span className="p-muted">{component.label}</span>
-            <Money value={component.amount} />
+      {[
+        { title: 'Anuale', rows: reserve.components.filter((c) => !MONTHLY_RESERVE_KEYS.has(c.key)) },
+        { title: 'Lunare', rows: reserve.components.filter((c) => MONTHLY_RESERVE_KEYS.has(c.key)) },
+      ].map(({ title, rows }) => (
+        <div key={title} style={{ marginTop: 12 }}>
+          <div className="p-small p-strong">{title}</div>
+          <div className="p-lines">
+            {rows.map((component) => (
+              <div key={component.key}>
+                <span className="p-muted">{component.label}</span>
+                <Money value={component.amount} />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </Card>
   )
 }

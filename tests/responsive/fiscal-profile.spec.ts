@@ -237,16 +237,16 @@ test('cardul „Cât să pui deoparte”: parțial, componente, TVA intracomunit
   await page.goto(ROOT)
 
   const card = page.getByTestId('estimated-taxes-card')
-  await expect(card.getByText('Săptămâna aceasta', { exact: true })).toBeVisible()
+  await expect(card.getByText('Pe săptămână, până la 31 dec.', { exact: true })).toBeVisible()
   await expect(card.getByTestId('weekly-amount')).toContainText('120,00 lei')
-  await expect(card.getByText(/^Total an:/)).toContainText('1.800,00 lei')
   await expect(card.getByText('Parțial', { exact: true })).toBeVisible()
   await expect(card.getByText(/Lipsește: CASS/)).toBeVisible()
 
   // CASS fără sumă, niciodată 0; TVA intracomunitar cu suma estimată, fără nota despre declarațiile lunare.
   await expect(card.locator('[data-component="CASS"]')).toContainText('De clarificat')
   await expect(card.locator('[data-component="CASS"]')).not.toContainText('0 lei')
-  await expect(card.locator('[data-component="PLATFORM_TAXES"]')).toContainText('315,00 lei')
+  await expect(card.getByTestId('annual-taxes').locator('[data-component]')).toHaveCount(3)
+  await expect(card.getByTestId('monthly-taxes').locator('[data-component="PLATFORM_TAXES"]')).toContainText('315,00 lei')
   await expect(card.locator('[data-component="PLATFORM_TAXES"]')).not.toContainText('Separat, în declarațiile lunare')
   await expect(card.getByRole('button', { name: 'Vezi declarațiile lunare' })).toHaveCount(0)
   await expect(card.getByText('Te apropii de un plafon CAS. Suma poate crește.')).toBeVisible()
@@ -267,17 +267,21 @@ test('cardul „Cât să pui deoparte”: de la încasări la taxe, până azi �
       reserve: { ...base.reserve, status: 'ESTIMATED', total: 3_308.69, weekly: 661.74, annualEstimated: 3_308.69, missing: [] },
       toDate: { income: 3514.72, expenses: 878.68, net: 2636.04, cas: 0, cass: 2430, incomeTax: 237.24, vat: 184.52, total: 2869.33, cassMinimumBase: 24_300, nonResidentTax: 17.57 },
       fullYear: { income: 7029.44, expenses: 1757.36, net: 5272.08, cas: 0, cass: 2430, incomeTax: 474.49, vat: 369.05, total: 3308.69, cassMinimumBase: 24_300, nonResidentTax: 35.15 },
+      monthly: {
+        months: [{ month: 11, vat: { amount: 184.52, source: 'ESTIMATE', state: null }, nonResidentTax: { amount: 17.57, source: 'ESTIMATE', state: null } }],
+        vat: { amount: 184.52, estimated: 184.52 },
+        nonResidentTax: { amount: 17.57, estimated: 17.57 },
+      },
       thresholds: { incomeYtd: 3514.72, netAnnualEstimated: 5272.08, vatThreshold: 395_000, cas12: 48_600, cas24: 97_200 },
     },
   }))
 
-  // Pe Acasă: suma de până azi și taxele, cu impozitul nerezident pe comisionul Bolt.
+  // Pe Acasă: anualele cu totalul lor, lunarele separat.
   await page.goto(ROOT)
   const home = page.getByTestId('estimated-taxes-card')
-  await expect(home.getByTestId('taxes-to-date')).toContainText('2.869,33 lei')
-  await expect(home.locator('[data-row="nonResidentTax"]')).toContainText('Impozit nerezident Bolt')
-  await expect(home.locator('[data-row="nonResidentTax"]')).toContainText('17,57 lei')
-  await expect(home.locator('[data-row="nonResidentTax"]')).toContainText('35,15 lei')
+  await expect(home.getByTestId('weekly-amount')).toContainText('661,74 lei')
+  await expect(home.locator('[data-row="annualTotal"]')).toContainText('2.667,24 lei')
+  await expect(home.getByTestId('monthly-taxes').locator('[data-row="monthlyTotal"]')).toContainText('17,57 lei')
   await expect(home.locator('[data-row="income"]')).toHaveCount(0)
 
   // Pe Taxe: de la încasări la taxe, pe două coloane.
@@ -288,7 +292,8 @@ test('cardul „Cât să pui deoparte”: de la încasări la taxe, până azi �
   await expect(row('expenses')).toContainText('−878,68 lei')
   await expect(row('net')).toContainText('2.636,04 lei')
   await expect(row('net')).toContainText('5.272,08 lei')
-  await expect(row('total')).toContainText('3.308,69 lei')
+  await expect(row('annualTotal')).toContainText('2.904,49 lei')
+  await expect(row('monthlyFullYear')).toContainText('35,15 lei')
   await expect(card.getByText('CASS minim: 10% din 24.300 lei, oricât ai câștigat.')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await card.scrollIntoViewIfNeeded()
