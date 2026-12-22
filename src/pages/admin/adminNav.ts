@@ -9,6 +9,7 @@ import {
   LuScale,
   LuShield,
   LuShoppingBag,
+  LuTrophy,
   LuUsers,
   LuUsersRound,
   LuZap,
@@ -17,7 +18,7 @@ import {
 import type { Icon } from '../../components/dashboard/pfa-ui'
 
 /**
- * Meniul adminului. Douăzeci de intrări au devenit treisprezece:
+ * Meniul adminului. Din cele douăzeci de intrări de la început:
  *  - „Onboarding”, „Clienți PFA” (cu „Conturi / Fișe contabile / Declarații”), „SRL înrolate” și
  *    „Sarcini” erau patru drumuri spre aceiași oameni → „Clienți”, cu fișa unică a clientului;
  *  - „Rezumat”, „Cod TVA”, „ANAF”, „Reguli fiscale” și „Declarații” → „Contabilitate”, cu taburi;
@@ -39,6 +40,7 @@ export type AdminView =
   | 'eldrive'
   | 'facturare'
   | 'reduceri'
+  | 'developer_rewards'
   | 'calendar'
   | 'echipa'
   | 'notificari'
@@ -105,6 +107,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     items: [
       { view: 'facturare', tab: 'facturare', label: 'Facturi', icon: LuReceipt },
       { view: 'reduceri', tab: 'reduceri', label: 'Reduceri', icon: LuBadgePercent },
+      { view: 'developer_rewards', tab: 'developer_rewards', label: 'Developer Rewards', icon: LuTrophy },
     ],
   },
   {

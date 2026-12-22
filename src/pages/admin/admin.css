@@ -314,3 +314,20 @@
   .a-invoices td:nth-child(5) { grid-column: 1 / -1; }
   .a-invoices td:nth-child(5) > .p-row { justify-content: flex-start !important; }
 }
+
+/* ── Developer Rewards ───────────────────────────────────────────────────── */
+
+.a-rewards__bonus { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.a-rewards__lines { margin: -4px -16px; }
+
+/* Pe telefon fiecare client e un bloc: numele, apoi câte un rând pentru fiecare cifră. */
+@media (max-width: 720px) {
+  .a-rewards thead { display: none; }
+  .a-rewards, .a-rewards tbody { display: block; }
+  .a-rewards tr { display: grid; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .a-rewards tbody tr:last-child { border-bottom: 0; }
+  .a-rewards td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 !important; border: 0 !important; background: none !important; }
+  .a-rewards td[data-label]::before { content: attr(data-label); font-size: 12.5px; color: var(--ink-3); }
+  .a-rewards__quarter { flex-wrap: wrap; }
+  .a-rewards__quarter .p-btn--primary { width: 100%; }
+}

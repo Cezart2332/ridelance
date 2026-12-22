@@ -173,7 +173,7 @@ test('meniul adminului: puține intrări, iar adresele vechi duc în locul nou',
   await page.goto('/admin?tab=overview')
 
   const links = sidebar(page).getByRole('navigation').getByRole('link')
-  await expect(links).toHaveCount(13)
+  await expect(links).toHaveCount(14)
   for (const gone of ['Onboarding', 'Sarcini', 'Notificări', 'SRL înrolate', 'Chat']) {
     await expect(sidebar(page).getByRole('link', { name: gone, exact: true })).toHaveCount(0)
   }

@@ -28,6 +28,7 @@ import { ClientsPage } from './admin/clients/ClientsPage'
 import { clientHref, clientName, matchesFilter, type ClientSummary } from './admin/clients/clientModel'
 import { ClientsContext, useClientsState } from './admin/clients/clientsStore'
 import { AdminHome } from './admin/home/AdminHome'
+import { DeveloperRewardsPage } from './admin/DeveloperRewardsPage'
 import { InvoicesPage } from './admin/InvoicesPage'
 import { MessagesPage } from './admin/MessagesPage'
 import './admin/admin.css'
@@ -149,6 +150,8 @@ function AdminContent() {
         return <InvoicesPage />
       case 'reduceri':
         return <Legacy><DiscountsAdminView /></Legacy>
+      case 'developer_rewards':
+        return <DeveloperRewardsPage />
       case 'calendar':
         return <Legacy><OfficeCalendarAdminView /></Legacy>
       case 'echipa':
