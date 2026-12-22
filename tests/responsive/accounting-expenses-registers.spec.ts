@@ -76,8 +76,9 @@ test('un singur tab: cheltuielile din bancă și numerar, documentele și restul
   await expect(page.getByRole('button', { name: 'Neasociate (3)' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Numerar' })).toBeVisible()
   await expect(page.getByText('Payout Bolt')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Documente de asociat (2)' })).toBeVisible()
-  await expect(page.getByText('Abonament telefonie mobilă')).toBeVisible()
+  // Documentele fără plată au tabul lor, nu stau deasupra listei.
+  await expect(page.getByText('Abonament telefonie mobilă')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'De rezolvat (2)' })).toBeVisible()
 
   // De pe plată: bonul potrivit, apoi fișa lui, cu plata deja aleasă.
   await page.getByRole('row', { name: /OMV PETROM/ }).getByRole('button', { name: 'Asociază document' }).click()
@@ -92,10 +93,13 @@ test('un singur tab: cheltuielile din bancă și numerar, documentele și restul
   await expect(page.getByRole('button', { name: 'Neasociate (2)' })).toBeVisible()
 
   // De pe document: factura din SPV, cu plata propusă la un clic.
+  await page.getByRole('button', { name: 'De rezolvat (1)' }).click()
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(page.getByText('Abonament telefonie mobilă')).toBeVisible()
   await page.getByRole('button', { name: /20\.09\.2026 · 715,00 lei/ }).click()
   await expect(page.getByRole('button', { name: 'Neasociate (1)' })).toBeVisible()
   expect(sent[1]).toEqual({ eFacturaMessageId: 'invoice' })
-  await expect(page.getByRole('heading', { name: /Documente de asociat/ })).toHaveCount(0)
+  await expect(page.getByText('Nimic de rezolvat.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Asociate', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Deschide documentul' })).toHaveCount(2)
@@ -119,7 +123,7 @@ test('bonul cu altă sumă nu se poate asocia plății', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'Aprobă cheltuiala și plata' })).toBeDisabled()
 })
 
-test('registrul: ce e de rezolvat se rezolvă pe rândul lui, fără fereastră', async ({ page }) => {
+test('registrul: ce e de rezolvat stă în tabul lui, la RJIP și la REF', async ({ page }) => {
   await setup(page)
   const option = { classification: 'BANK_FEE', label: 'Comision bancar' }
   const pending = [
@@ -149,6 +153,9 @@ test('registrul: ce e de rezolvat se rezolvă pe rândul lui, fără fereastră'
       },
     }),
   )
+  await page.route(`${API}/registers/ref?*`, (route) =>
+    route.fulfill({ json: { pfaId: PFA, year: 2026, status: 'CURRENT', asOf: null, rows: [{ calculationElement: 'Venit brut', value: 900, contributions: [] }] } }),
+  )
   const classified: unknown[] = []
   await page.route('**/accounting/ledger-entries/fee/classify', (route) => {
     classified.push(route.request().postDataJSON())
@@ -157,18 +164,33 @@ test('registrul: ce e de rezolvat se rezolvă pe rândul lui, fără fereastră'
   })
 
   await page.goto(clientProfileUrl(PFA, 'registre'))
-  await expect(page.getByRole('cell', { name: 'De rezolvat (2)' })).toBeVisible({ timeout: 60_000 })
+  // Registrul arată toate rândurile, la data lor; întrebările sunt în celălalt tab.
+  await expect(page.getByRole('cell', { name: 'Extras 1' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('cell', { name: 'Extras 2' })).toBeVisible()
+  await expect(page.getByText('Plată fără document către OMV.')).toHaveCount(0)
   // Insigna doar numără.
-  await expect(page.getByRole('button', { name: /de rezolvat/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /RJIP: 2 de rezolvat/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'De rezolvat (2)' }).click()
+  await expect(page.getByRole('table')).toHaveCount(0)
   await expect(page.getByText('Plată fără document către OMV.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Confirmă', exact: true }).click()
-  await expect(page.getByRole('cell', { name: 'De rezolvat (1)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'De rezolvat (1)' })).toBeVisible()
+  await expect(page.getByText('Plan fee', { exact: true })).toHaveCount(0)
   await expect(page.getByText('RJIP: 1 de rezolvat')).toBeVisible()
   expect(classified).toEqual([{ classification: 'BANK_FEE', applyToSimilar: false }])
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // Rândul rezolvat rămâne în registru, la luna lui.
+  await page.getByRole('button', { name: 'Registru', exact: true }).click()
   await expect(page.getByRole('cell', { name: 'Extras 1' })).toBeVisible()
+
+  // Același comutator la REF.
+  await page.getByRole('tab', { name: 'Evidență fiscală' }).click()
+  await expect(page.getByRole('cell', { name: 'Venit brut' })).toBeVisible()
+  await expect(page.getByText('Plată fără document către OMV.')).toHaveCount(0)
+  await page.getByRole('button', { name: 'De rezolvat (1)' }).click()
+  await expect(page.getByText('Plată fără document către OMV.')).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Venit brut' })).toHaveCount(0)
 
   // Documentul lipsă se caută chiar de aici.
   await page.getByRole('button', { name: 'Asociază document', exact: true }).click()

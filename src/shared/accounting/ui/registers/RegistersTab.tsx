@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { LuChevronDown, LuChevronUp, LuFileText, LuTriangleAlert } from 'react-icons/lu'
 
-import { IconButton } from '../../../../components/dashboard/pfa-ui'
+import { IconButton, Segmented } from '../../../../components/dashboard/pfa-ui'
 import { accountingApi } from '../../api/accountingApi'
 import type { RefRow, RegisterExceptionItem, RjipRow } from '../../api/types'
 import { formatAmount, formatDate, formatPeriod } from '../../format'
@@ -14,11 +14,11 @@ import type { DossierTabProps } from '../pfa/PfaDossierView'
 import { downloadBlob, openBlob, useApi } from '../useApi'
 import { currentCalendarPeriod } from '../workspace/status'
 import { AssetsCard } from './AssetsCard'
-import { ExceptionActions, PendingList } from './ExceptionActions'
+import { PendingList } from './ExceptionActions'
 import { InventoryCard } from './InventoryCard'
 import { RegisterStatusBar } from './RegisterStatusBar'
 import { YearCard } from './YearCard'
-import { useRegisterExceptions, type PendingItem, type RegisterPending } from './useRegisterExceptions'
+import { useRegisterExceptions, type RegisterPending } from './useRegisterExceptions'
 import { exportName } from './exportName'
 import { ExportButtons, YearSelect } from './registerParts'
 import { RegisterGuide, type RegisterSection } from './RegisterGuide'
@@ -36,16 +36,33 @@ function yearsOf(startDate: string, lastYear: number): number[] {
 interface PendingProps {
   pending: RegisterPending
   onDocument: (item: RegisterExceptionItem) => void
+  /** Tabul „De rezolvat” în locul registrului. */
+  resolving: boolean
+  onResolving: (value: boolean) => void
 }
 
-/** Rândurile din registru care așteaptă un răspuns; documentul fără plată n-are încă rând, deci apare ca întrebare. */
-function pendingRows(items: PendingItem[], rows: RjipRow[], range: { from: string; to: string }) {
-  return items
-    .filter(({ item }) => item.date >= range.from && item.date <= range.to)
-    .map((entry) => ({ ...entry, rows: rows.filter((row) => row.ledgerEntryId === entry.item.ledgerEntryId) }))
+/** Registrul sau ce așteaptă un răspuns în el, câte unul pe ecran. */
+function RegisterViews({ count, pending, resolving, onResolving }: Omit<PendingProps, 'onDocument'> & { count: number }) {
+  return (
+    <>
+      <div className="ac-toolbar ac-toolbar--split">
+        <Segmented
+          label="Arată"
+          value={resolving ? 'todo' : 'register'}
+          onChange={(next) => onResolving(next === 'todo')}
+          options={[
+            { value: 'register', label: 'Registru' },
+            { value: 'todo', label: count > 0 ? `De rezolvat (${count})` : 'De rezolvat' },
+          ]}
+        />
+      </div>
+      {pending.error && <ErrorBlock message={pending.error} onRetry={pending.reload} />}
+      {resolving && pending.pending === null && !pending.error && <LoadingBlock />}
+    </>
+  )
 }
 
-function RjipCard({ summary, year, version, pending, onDocument }: DossierTabProps & PendingProps & { year: number; version: number }) {
+function RjipCard({ summary, year, version, pending, onDocument, resolving, onResolving }: DossierTabProps & PendingProps & { year: number; version: number }) {
   const { busy, run } = useAction()
   const [mode, setMode] = useState<'year' | 'month' | 'custom'>('year')
   const [month, setMonth] = useState(currentCalendarPeriod())
@@ -60,10 +77,14 @@ function RjipCard({ summary, year, version, pending, onDocument }: DossierTabPro
   const rjip = useApi(() => accountingApi.registers.getRjip(summary.id, range), [summary.id, range.from, range.to, version])
   const data = rjip.data
   const totals = new Map((data?.monthTotals ?? []).map((total) => [total.period, total]))
-  const toResolve = data ? pendingRows(pending.pending ?? [], data.rows, range) : []
-  const waiting = new Set(toResolve.map(({ item }) => item.ledgerEntryId))
+  const toResolve = (pending.pending ?? []).filter(({ item }) => item.date >= range.from && item.date <= range.to)
   const periods = [...new Set((data?.rows ?? []).map((row) => row.date.slice(0, 7)))]
-  const ready = data !== null && (pending.pending !== null || pending.error !== null)
+
+  const openSource = (row: RjipRow) => run(`doc-${row.ledgerEntryId}`, async () => openBlob(await accountingApi.registers.sourceFile(row.source!)))
+  const opener = (item: RegisterExceptionItem) => {
+    const row = data?.rows.find((candidate) => candidate.ledgerEntryId === item.ledgerEntryId && candidate.source)
+    return row && (() => void openSource(row))
+  }
 
   const renderRow = (row: RjipRow, key: string) => (
     <tr key={key} className={row.exception ? 'ac-row-exc' : undefined}>
@@ -77,7 +98,7 @@ function RjipCard({ summary, year, version, pending, onDocument }: DossierTabPro
               icon={LuFileText}
               label="Deschide documentul"
               disabled={busy !== null}
-              onClick={() => run(`doc-${row.ledgerEntryId}`, async () => openBlob(await accountingApi.registers.sourceFile(row.source!)))}
+              onClick={() => void openSource(row)}
             />
           )}
           <span className="ac-ellipsis">{row.document}</span>
@@ -134,15 +155,12 @@ function RjipCard({ summary, year, version, pending, onDocument }: DossierTabPro
           )}
         </div>
       </div>
-      {rjip.error && <ErrorBlock message={rjip.error} onRetry={rjip.reload} />}
-      {pending.error && <ErrorBlock message={pending.error} onRetry={pending.reload} />}
-      {!ready && !rjip.error && <LoadingBlock />}
-      {ready && data.rows.length === 0 && toResolve.length === 0 && (
-        <div style={{ padding: '0 20px 20px' }}>
-          <EmptyText>Nicio operațiune în interval.</EmptyText>
-        </div>
-      )}
-      {ready && (data.rows.length > 0 || toResolve.length > 0) && (
+      <RegisterViews count={toResolve.length} pending={pending} resolving={resolving} onResolving={onResolving} />
+      {resolving && pending.pending && <PendingList pending={pending} items={toResolve} readOnly={summary.readOnly} onDocument={onDocument} onOpen={opener} />}
+      {!resolving && rjip.error && <ErrorBlock message={rjip.error} onRetry={rjip.reload} />}
+      {!resolving && !data && !rjip.error && <LoadingBlock />}
+      {!resolving && data?.rows.length === 0 && <EmptyText>Nicio operațiune în interval.</EmptyText>}
+      {!resolving && data && data.rows.length > 0 && (
         <div className="ac-tablewrap ac-tablewrap--flat ac-rjipwrap">
           {/* QA 24: lățimi fixe; Explicații ia restul și se trunchiază (textul întreg în tooltip), fără coloane ascunse la 1366 px. */}
           <table className="p-table ac-table--dense ac-sticky ac-rjip">
@@ -159,46 +177,12 @@ function RjipCard({ summary, year, version, pending, onDocument }: DossierTabPro
               </tr>
             </thead>
             <tbody>
-              {toResolve.length > 0 && (
-                <tr className="ac-rjip__group">
-                  <td colSpan={8}>De rezolvat ({toResolve.length})</td>
-                </tr>
-              )}
-              {toResolve.map(({ item, kind, rows }) => (
-                <Fragment key={item.ledgerEntryId}>
-                  {rows.map((row, index) => renderRow(row, `${row.ledgerEntryId}-${index}`))}
-                  {rows.length === 0 && (
-                    <tr className="ac-row-exc">
-                      <td />
-                      <td className="ac-nowrap">{formatDate(item.date)}</td>
-                      <td>{item.bankDetails}</td>
-                      <td>
-                        <div className="ac-rjip__op">
-                          <LuTriangleAlert aria-label={REGISTER_EXCEPTION_LABEL[kind]} />
-                          <span className="ac-ellipsis">Document fără plată</span>
-                        </div>
-                      </td>
-                      <td colSpan={4} className="p-r ac-num ac-muted">
-                        {item.amount !== 0 && formatAmount(Math.abs(item.amount))}
-                      </td>
-                    </tr>
-                  )}
-                  <tr className="ac-row-exc ac-rjip__resolve">
-                    <td colSpan={8}>
-                      <div className="ac-rjip__actions">
-                        {item.reason && <p>{item.reason}</p>}
-                        {!summary.readOnly && <ExceptionActions item={item} kind={kind} pending={pending} onDocument={onDocument} />}
-                      </div>
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
               {periods.map((period) => {
                 const total = totals.get(period)
                 return (
                   <Fragment key={period}>
                     {data.rows
-                      .filter((row) => row.date.startsWith(period) && !waiting.has(row.ledgerEntryId))
+                      .filter((row) => row.date.startsWith(period))
                       .map((row, index) => renderRow(row, `${row.ledgerEntryId}-${index}`))}
                     {total && (
                       <tr className="p-table__total">
@@ -270,7 +254,7 @@ export function RefRowView({ row }: { row: RefRow }) {
   )
 }
 
-function RefCard({ summary, year, version, pending, onDocument }: DossierTabProps & PendingProps & { year: number; version: number }) {
+function RefCard({ summary, year, version, pending, onDocument, resolving, onResolving }: DossierTabProps & PendingProps & { year: number; version: number }) {
   const { busy, run } = useAction()
   const ref = useApi(() => accountingApi.registers.getRef(summary.id, year), [summary.id, year, version])
   const data = ref.data
@@ -296,14 +280,11 @@ function RefCard({ summary, year, version, pending, onDocument }: DossierTabProp
           }
         />
       </div>
-      {pending.pending !== null && pending.pending.length > 0 && (
-        <div style={{ padding: '0 20px' }}>
-          <PendingList items={pending.pending} pending={pending} readOnly={summary.readOnly} onDocument={onDocument} />
-        </div>
-      )}
-      {ref.error && <ErrorBlock message={ref.error} onRetry={ref.reload} />}
-      {!data && !ref.error && <LoadingBlock />}
-      {data && (
+      <RegisterViews count={pending.pending?.length ?? 0} pending={pending} resolving={resolving} onResolving={onResolving} />
+      {resolving && pending.pending && <PendingList pending={pending} items={pending.pending} readOnly={summary.readOnly} onDocument={onDocument} />}
+      {!resolving && ref.error && <ErrorBlock message={ref.error} onRetry={ref.reload} />}
+      {!resolving && !data && !ref.error && <LoadingBlock />}
+      {!resolving && data && (
         <div className="ac-tablewrap ac-tablewrap--flat">
           <table className="p-table ac-table--dense">
             <thead>
@@ -336,6 +317,8 @@ export function RegistersTab(props: DossierTabProps) {
   const pending = useRegisterExceptions(props.summary.id, year, version, changed)
   /** Plata căreia îi cauți documentul, chiar din registru. */
   const [linking, setLinking] = useState<RegisterExceptionItem | null>(null)
+  const [resolving, setResolving] = useState(false)
+  const views = { pending, onDocument: setLinking, resolving, onResolving: setResolving }
 
   return (
     <div className="ac-stack ac-stack--lg">
@@ -344,8 +327,8 @@ export function RegistersTab(props: DossierTabProps) {
         <YearSelect years={years} year={year} onChange={setYear} />
         <RegisterStatusBar pfaId={props.summary.id} year={year} version={version} />
       </div>
-      {section === 'rjip' && <RjipCard key={`rjip-${year}`} {...props} year={year} version={version} pending={pending} onDocument={setLinking} />}
-      {section === 'ref' && <RefCard key={`ref-${year}`} {...props} year={year} version={version} pending={pending} onDocument={setLinking} />}
+      {section === 'rjip' && <RjipCard key={`rjip-${year}`} {...props} {...views} year={year} version={version} />}
+      {section === 'ref' && <RefCard key={`ref-${year}`} {...props} {...views} year={year} version={version} />}
       {section === 'assets' && <AssetsCard {...props} onChanged={changed} />}
       {section === 'inventory' && <InventoryCard {...props} year={year} onChanged={changed} />}
       {section === 'year' && (

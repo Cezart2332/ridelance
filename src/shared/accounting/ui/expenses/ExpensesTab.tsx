@@ -171,14 +171,16 @@ function EntryDetails({
 }
 
 /**
- * Tabul „Cheltuieli”: documentele care așteaptă plata, plățile fără document, cele asociate și restul
- * mișcărilor (încasări, transferuri, impozite), din bancă și din numerar, într-un singur loc.
+ * Tabul „Cheltuieli”: plățile fără document, documentele care așteaptă plata, plățile asociate și restul
+ * mișcărilor (încasări, transferuri, impozite), din bancă și din numerar, câte una pe ecran.
  */
 export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabProps & { period?: string }) {
   const notify = useNotify()
   const { busy, run } = useAction()
   const readOnly = summary.readOnly
   const [view, setView] = useState<LedgerView>('UNLINKED')
+  /** Tabul „De rezolvat”: documentele fără plată, în locul listei de mișcări. */
+  const [resolving, setResolving] = useState(false)
   const [filters, setFilters] = useState<{ from: string; to: string; source: LedgerSource | ''; type: LedgerTransactionType | ''; onlyReview: boolean }>({
     from: period ? `${period}-01` : '',
     to: period ? `${period}-${String(new Date(Number(period.slice(0, 4)), Number(period.slice(5)), 0).getDate()).padStart(2, '0')}` : '',
@@ -381,39 +383,44 @@ export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabPro
           </Note>
         ))}
 
-      {documents.error && <ErrorBlock message={documents.error} onRetry={documents.reload} />}
-      <DocumentsToLink
-        pfaId={summary.id}
-        documents={documents.open}
-        rejected={rejected}
-        payments={unlinked.data?.items ?? []}
-        readOnly={readOnly}
-        onChanged={changed}
-        onReview={(expense, payment) => setReview({ expense, payment })}
-        onReject={setRejecting}
-      />
-
       <section className="ac-surface">
         <div className="ac-toolbar ac-toolbar--split">
           <Segmented
             label="Cheltuieli"
-            value={view}
-            onChange={(next: LedgerView) => {
+            value={resolving ? 'TODO' : view}
+            onChange={(next: LedgerView | 'TODO') => {
+              setResolving(next === 'TODO')
+              if (next === 'TODO') return
               setView(next)
               setPage(0)
               setOpen(null)
             }}
             options={[
               { value: 'UNLINKED', label: waiting > 0 ? `Neasociate (${waiting})` : 'Neasociate' },
+              { value: 'TODO', label: documents.open.length > 0 ? `De rezolvat (${documents.open.length})` : 'De rezolvat' },
               { value: 'LINKED', label: 'Asociate' },
               { value: 'OTHER', label: 'Alte mișcări' },
             ]}
           />
         </div>
-        {ledger.error && <ErrorBlock message={ledger.error} onRetry={ledger.reload} />}
-        {!data && !ledger.error && <LoadingBlock />}
-        {data && data.items.length === 0 && <EmptyText>{EMPTY_VIEW[view]}</EmptyText>}
-        {data && data.items.length > 0 && (
+        {documents.error && <ErrorBlock message={documents.error} onRetry={documents.reload} />}
+        {resolving && !documents.data && !documents.error && <LoadingBlock />}
+        {resolving && documents.data && (
+          <DocumentsToLink
+            pfaId={summary.id}
+            documents={documents.open}
+            rejected={rejected}
+            payments={unlinked.data?.items ?? []}
+            readOnly={readOnly}
+            onChanged={changed}
+            onReview={(expense, payment) => setReview({ expense, payment })}
+            onReject={setRejecting}
+          />
+        )}
+        {!resolving && ledger.error && <ErrorBlock message={ledger.error} onRetry={ledger.reload} />}
+        {!resolving && !data && !ledger.error && <LoadingBlock />}
+        {!resolving && data && data.items.length === 0 && <EmptyText>{EMPTY_VIEW[view]}</EmptyText>}
+        {!resolving && data && data.items.length > 0 && (
           <>
             <div className="ac-tablewrap ac-tablewrap--flat" style={{ opacity: ledger.loading ? 0.6 : 1 }}>
               <table className="p-table ac-table--dense" style={{ minWidth: 860 }}>
@@ -608,7 +615,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period }: DossierTabPro
           expense={review.expense}
           approveDocument
           linkTo={review.payment && paymentToLink(review.payment)}
-          // Și la închidere fără salvare: documentul abia încărcat trebuie să apară la „Documente de asociat”.
+          // Și la închidere fără salvare: documentul abia încărcat trebuie să apară la „De rezolvat”.
           onClose={() => {
             setReview(null)
             if (!review.expense) documents.reload()

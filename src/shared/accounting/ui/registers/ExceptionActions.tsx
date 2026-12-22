@@ -1,10 +1,12 @@
 import { useState, type MouseEvent } from 'react'
+import { LuFileText } from 'react-icons/lu'
 
-import { Button, Check, Input, MenuItem, Popover } from '../../../../components/dashboard/pfa-ui'
+import { Button, Check, IconButton, Input, MenuItem, Popover } from '../../../../components/dashboard/pfa-ui'
 import { DateField } from '../../../../components/common/DateField'
 
 import type { BankClassification, ExpensePaymentChoice, PaymentOption, RegisterExceptionItem, RegisterExceptionKind } from '../../api/types'
 import { formatAmount, formatDate, parseAmount } from '../../format'
+import { EmptyText } from '../components'
 import type { PendingItem, RegisterPending } from './useRegisterExceptions'
 
 /** Răspunsul la „Cum a fost plătit?”: una dintre plățile din bancă, numerar sau card / cont neconectat. */
@@ -148,36 +150,45 @@ export function ExceptionActions({
   )
 }
 
-/** Rândurile de rezolvat ca listă, pentru registrele fără rânduri de tranzacții (REF). */
+/** Lista tabului „De rezolvat”, aceeași în RJIP și REF: ce s-a întâmplat, de ce cere un răspuns și butoanele. */
 export function PendingList({
   items,
   pending,
   readOnly,
   onDocument,
+  onOpen,
 }: {
   items: PendingItem[]
   pending: RegisterPending
   readOnly: boolean
   onDocument: (item: RegisterExceptionItem) => void
+  /** Deschide fișierul rândului; lipsă = rândul n-are unul. */
+  onOpen?: (item: RegisterExceptionItem) => (() => void) | undefined
 }) {
+  if (items.length === 0) return <EmptyText>Nimic de rezolvat.</EmptyText>
   return (
-    <section className="ac-group" aria-label="De rezolvat">
-      <h3>De rezolvat ({items.length})</h3>
-      {items.map(({ item, kind }) => (
-        <div key={item.ledgerEntryId} className="ac-exc">
-          <div className="ac-exc__main">
-            <span className="ac-exc__date">{formatDate(item.date)}</span>
-            <span className={`ac-exc__amt${item.amount > 0 ? ' ac-exc__amt--in' : ''}`}>
-              {item.amount > 0 ? '+' : '−'}
-              {formatAmount(Math.abs(item.amount))}
-            </span>
-            <span className="ac-exc__details" title={item.bankDetails}>
-              {item.reason || item.bankDetails}
-            </span>
-          </div>
-          {!readOnly && <ExceptionActions item={item} kind={kind} pending={pending} onDocument={onDocument} />}
-        </div>
-      ))}
-    </section>
+    <ul className="ac-exclist" aria-label="De rezolvat">
+      {items.map(({ item, kind }) => {
+        const open = onOpen?.(item)
+        return (
+          <li key={item.ledgerEntryId} className="ac-exc">
+            <div className="ac-exc__main">
+              <span className="ac-exc__date">{formatDate(item.date)}</span>
+              <span className={`ac-exc__amt${item.amount > 0 ? ' ac-exc__amt--in' : ''}`}>
+                {/* 0 = document necitit: suma se completează la răspuns. */}
+                {item.amount !== 0 && `${item.amount > 0 ? '+' : '−'}${formatAmount(Math.abs(item.amount))}`}
+              </span>
+              <span className="ac-exc__details">
+                {item.bankDetails}
+                {item.reason && item.bankDetails && <br />}
+                {item.reason && <span className={item.bankDetails ? 'ac-muted' : undefined}>{item.reason}</span>}
+              </span>
+              {open && <IconButton size="sm" icon={LuFileText} label="Deschide documentul" onClick={open} />}
+            </div>
+            {!readOnly && <ExceptionActions item={item} kind={kind} pending={pending} onDocument={onDocument} />}
+          </li>
+        )
+      })}
+    </ul>
   )
 }

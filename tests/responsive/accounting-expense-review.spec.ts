@@ -68,7 +68,7 @@ test('current-month expenses: auto category, cash review and approval, immediate
   expect(saved()).toMatchObject({ accountingCategory: 'FUEL', personalAmount: 20, amountRon: 320,
     paymentMethod: 'Cash', paymentDate: '2026-10-03', approveDocument: true })
   // Cheltuiala în numerar e la „Asociate”, în același tab cu cele din bancă, cu partea deductibilă din REF.
-  await expect(page.getByText('Documente de asociat', { exact: false })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'De rezolvat', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Asociate', exact: true }).click()
   await expect(page.getByRole('cell', { name: 'Numerar' })).toBeVisible()
   await expect(page.getByRole('cell', { name: '150,00 lei' })).toBeVisible()
@@ -128,6 +128,7 @@ test('rejecting an expense asks why, then shows it rejected with the reason and 
   })
 
   await page.goto(`${clientProfileUrl(PFA, 'cheltuieli')}&luna=2026-10`)
+  await page.getByRole('button', { name: 'De rezolvat (1)' }).click()
   await page.getByRole('button', { name: 'Respinge', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Motivul respingerii').fill('Bonul nu e lizibil.')

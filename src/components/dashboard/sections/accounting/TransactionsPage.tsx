@@ -78,6 +78,8 @@ export function TransactionsPage() {
     for (const row of rows) map.set(row.date, [...(map.get(row.date) ?? []), row])
     return [...map.entries()]
   }, [rows])
+  const attention = (data?.attentionCount ?? 0) + (data?.incomeAttentionCount ?? 0)
+  const proposals = filter === 'attention' ? (data?.proposals ?? []) : []
   const totals = useMemo(() => {
     const all = data?.rows ?? []
     return { in: all.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), out: all.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0) }
@@ -112,7 +114,7 @@ export function TransactionsPage() {
               onChange={setFilter}
               options={[
                 { value: 'all', label: 'Toate' },
-                { value: 'attention', label: `De rezolvat${data?.attentionCount ? ` · ${data.attentionCount}` : ''}` },
+                { value: 'attention', label: `De rezolvat${attention ? ` · ${attention}` : ''}` },
               ]}
             />
             <span className="p-spacer" />
@@ -129,9 +131,8 @@ export function TransactionsPage() {
           </div>
 
           {error && <Note tone="neg">{error}</Note>}
-          {(data?.incomeAttentionCount ?? 0) > 0 && <Note tone="warn">{data!.incomeAttentionCount === 1 ? "O încasare de identificat." : `${data!.incomeAttentionCount} încasări de identificat.`}</Note>}
 
-          {data?.proposals?.map((proposal) => (
+          {proposals.map((proposal) => (
             <Note
               key={proposal.id}
               icon={LuLink2}
