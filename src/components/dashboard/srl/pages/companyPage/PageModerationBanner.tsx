@@ -12,11 +12,9 @@ import { StatusChip } from '../../../ui'
  */
 interface PageModerationBannerProps {
   moderation: CompanyPageModeration
-  /** Sunt modificări nesalvate în editor. Atunci nici măcar ciorna trimisă nu e ce se vede aici. */
-  dirty: boolean
 }
 
-export function PageModerationBanner({ moderation, dirty }: PageModerationBannerProps) {
+export function PageModerationBanner({ moderation }: PageModerationBannerProps) {
   const { status, note, blockedSections, publishedAtUtc } = moderation
   const live = Boolean(publishedAtUtc)
   const state = describe(status, live)
@@ -32,7 +30,6 @@ export function PageModerationBanner({ moderation, dirty }: PageModerationBanner
               <strong>Mesaj de la RIDElance:</strong> {note}
             </span>
           )}
-          {dirty && <span className="p-small">Ai modificări nesalvate. Ele nu ajung la verificare până nu apeși „Salvează pagina”.</span>}
         </div>
       </Note>
       {blockedSections.length > 0 && <BlockedSections ids={blockedSections} />}
@@ -94,7 +91,7 @@ function describe(status: CompanyPageModeration['status'], live: boolean): Banne
       return {
         tone: 'accent',
         title: 'Pagina nu e încă publicată',
-        body: 'Scrie descrierea și secțiunile, apoi salvează. Salvarea o trimite la verificare, iar după aprobare apare pe adresa publică.',
+        body: 'Apare pe adresa publică după ce o salvezi și o verificăm.',
       }
   }
 }

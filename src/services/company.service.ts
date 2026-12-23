@@ -67,6 +67,58 @@ export interface CompanyPageContent {
   coverageAreas: string[]
   coverageNote: string | null
   faq: CompanyPageFaq[]
+  /** Blocurile și stilul site-ului. Lipsește la paginile de dinainte de constructor. */
+  site?: CompanyPageSite | null
+  /** Biblioteca de fotografii a firmei, ținută de server. Lipsește de pe pagina publică. */
+  images?: string[]
+}
+
+/** Tipurile de blocuri. Sincronizate cu `CompanyPageBlocks` de pe server. */
+export type CompanyPageBlockType =
+  | 'hero' | 'despre' | 'avantaje' | 'flota' | 'program' | 'intrebari' | 'locatie' | 'contact'
+  | 'text' | 'galerie' | 'cifre' | 'pasi' | 'recenzii' | 'tarife' | 'banner'
+
+export interface CompanyPageBlockItem {
+  title: string
+  text: string
+  value: string
+  imageUrl: string | null
+}
+
+export interface CompanyPageBlock {
+  /** Unic în pagină; e și ancora din adresă. */
+  id: string
+  type: CompanyPageBlockType
+  variant: string
+  tone: string
+  title: string
+  text: string
+  imageUrl: string | null
+  buttonLabel: string
+  buttonTarget: string
+  buttonUrl: string | null
+  items: CompanyPageBlockItem[]
+  hidden: boolean
+}
+
+/** Cum arată site-ul, în afara culorilor. Cheile sunt în `components/company/site/style.ts`. */
+export interface CompanyPageStyle {
+  font: string
+  corners: string
+  buttons: string
+  cards: string
+  spacing: string
+  width: string
+  titles: string
+  align: string
+  nav: string
+  pattern: string
+}
+
+export interface CompanyPageSite {
+  template: string
+  style: CompanyPageStyle
+  blocks: CompanyPageBlock[]
 }
 
 /**
@@ -125,7 +177,9 @@ export interface CompanyDescriptionSuggestion {
 export type CompanyPageReviewStatus = 'Draft' | 'Pending' | 'Approved' | 'Rejected'
 
 /** Secțiunile pe care administrarea le poate opri. Sincronizată cu `CompanyPageSections` de pe server. */
-export type BlockableSectionId = 'despre' | 'avantaje' | 'program' | 'intrebari' | 'locatie'
+export type BlockableSectionId =
+  | 'despre' | 'avantaje' | 'program' | 'intrebari' | 'locatie'
+  | 'text' | 'galerie' | 'cifre' | 'pasi' | 'recenzii' | 'tarife' | 'banner'
 
 export interface CompanyPageModeration {
   status: CompanyPageReviewStatus
@@ -285,6 +339,19 @@ export const companyService = {
 
   async deleteCover(): Promise<void> {
     await api.delete('/companies/profile/cover')
+  },
+
+  /** Adaugă o fotografie în bibliotecă. Întoarce biblioteca întreagă. */
+  async uploadPageImage(file: File): Promise<string[]> {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await api.post<{ images: string[] }>('/companies/profile/page/images', form)
+    return res.data.images
+  },
+
+  async deletePageImage(url: string): Promise<string[]> {
+    const res = await api.delete<{ images: string[] }>('/companies/profile/page/images', { params: { url } })
+    return res.data.images
   },
 
   /**

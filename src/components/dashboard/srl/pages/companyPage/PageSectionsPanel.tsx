@@ -21,13 +21,19 @@ const DEFAULT_DAYS = ['Luni – Vineri', 'Sâmbătă', 'Duminică']
 interface PageSectionsPanelProps {
   content: CompanyPageContent
   onChange: (content: CompanyPageContent) => void
+  /** Doar listele astea, când se editează un singur bloc. Implicit, toate. */
+  only?: readonly PageList[]
 }
 
-export function PageSectionsPanel({ content, onChange }: PageSectionsPanelProps) {
+export type PageList = 'highlights' | 'schedule' | 'areas' | 'faq'
+
+export function PageSectionsPanel({ content, onChange, only }: PageSectionsPanelProps) {
+  const shows = (list: PageList) => !only || only.includes(list)
   const patch = (partial: Partial<CompanyPageContent>) => onChange({ ...content, ...partial })
 
   return (
     <div className="p-stack" style={{ gap: 32 }}>
+      {shows('highlights') && (
       <ListSection
         title="De ce noi"
         count={content.highlights.length}
@@ -71,7 +77,9 @@ export function PageSectionsPanel({ content, onChange }: PageSectionsPanelProps)
           </Row>
         ))}
       </ListSection>
+      )}
 
+      {shows('schedule') && (
       <ListSection
         title="Program"
         count={content.schedule.length}
@@ -104,7 +112,9 @@ export function PageSectionsPanel({ content, onChange }: PageSectionsPanelProps)
           </Row>
         ))}
       </ListSection>
+      )}
 
+      {shows('areas') && (
       <ListSection
         title="Zone de predare"
         count={content.coverageAreas.length}
@@ -139,7 +149,9 @@ export function PageSectionsPanel({ content, onChange }: PageSectionsPanelProps)
           </Field>
         </div>
       </ListSection>
+      )}
 
+      {shows('faq') && (
       <ListSection
         title="Întrebări frecvente"
         count={content.faq.length}
@@ -168,6 +180,7 @@ export function PageSectionsPanel({ content, onChange }: PageSectionsPanelProps)
           </Row>
         ))}
       </ListSection>
+      )}
     </div>
   )
 }

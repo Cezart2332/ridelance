@@ -9,6 +9,9 @@ import {
 } from '../../../../../services/adminCompanyPage.service'
 import type { BlockableSectionId, CompanyPageContent } from '../../../../../services/company.service'
 import { BLOCKABLE_SECTIONS } from '../../../../company/sections'
+import { blockDefinition, blockLabel } from '../../../../company/site/blocks'
+import { BlockFields } from '../../../srl/pages/companyPage/builder/BlockFields'
+import { patchBlock } from '../../../srl/pages/companyPage/builder/useBuilder'
 import { PageSectionsPanel } from '../../../srl/pages/companyPage/PageSectionsPanel'
 import { CompanyPagePreview } from './CompanyPagePreview'
 import { statusChip } from './statusChip'
@@ -279,6 +282,19 @@ export function CompanyPageReviewPanel({ detail, onBack, onChanged }: CompanyPag
             {/* Același panou pe care îl folosește proprietarul. Un al doilea editor pentru aceleași
                 câmpuri s-ar fi desincronizat la prima secțiune nouă. */}
             <PageSectionsPanel content={content} onChange={setContent} />
+
+            {/* Blocurile scrise liber: aceleași câmpuri ca în constructor, fără biblioteca de fotografii. */}
+            {content.site?.blocks
+              .filter((block) => !blockDefinition(block.type)?.bound || block.title || block.buttonLabel)
+              .map((block) => (
+                <details key={block.id} className="p-cprev__block">
+                  <summary>{blockLabel(block)}</summary>
+                  <BlockFields
+                    block={block}
+                    onChange={(patch) => setContent((current) => (current.site ? { ...current, site: patchBlock(current.site, block.id, patch) } : current))}
+                  />
+                </details>
+              ))}
 
             <div style={{ marginTop: 24 }}>
               <Button

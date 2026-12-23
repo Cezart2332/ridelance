@@ -30,76 +30,6 @@ export const EMPTY_PAGE_CONTENT: CompanyPageContent = {
   faq: [],
 }
 
-/** Puncte de pornire, nu constrângeri: după ce alegi una, fiecare culoare rămâne editabilă. */
-export const THEME_PRESETS: { id: string; label: string; theme: CompanyPageTheme }[] = [
-  { id: 'ridelance', label: 'RIDElance', theme: DEFAULT_COMPANY_THEME },
-  {
-    id: 'noapte',
-    label: 'Noapte',
-    theme: {
-      accent: '#7DD3FC',
-      background: '#0F172A',
-      surface: '#16233C',
-      text: '#E8EEF9',
-      buttonText: '#0B1220',
-      heroOverlay: '#020617',
-      heroOverlayOpacity: 60,
-    },
-  },
-  {
-    id: 'smarald',
-    label: 'Smarald',
-    theme: {
-      accent: '#0F9D6E',
-      background: '#FFFFFF',
-      surface: '#F0FAF5',
-      text: '#12241C',
-      buttonText: '#FFFFFF',
-      heroOverlay: '#052E22',
-      heroOverlayOpacity: 55,
-    },
-  },
-  {
-    id: 'chihlimbar',
-    label: 'Chihlimbar',
-    theme: {
-      accent: '#D97706',
-      background: '#FFFDF8',
-      surface: '#FDF3E3',
-      text: '#2A1C08',
-      buttonText: '#FFFFFF',
-      heroOverlay: '#2A1C08',
-      heroOverlayOpacity: 50,
-    },
-  },
-  {
-    id: 'grafit',
-    label: 'Grafit',
-    theme: {
-      accent: '#E2483D',
-      background: '#F7F7F8',
-      surface: '#FFFFFF',
-      text: '#1B1B1F',
-      buttonText: '#FFFFFF',
-      heroOverlay: '#101014',
-      heroOverlayOpacity: 62,
-    },
-  },
-  {
-    id: 'indigo',
-    label: 'Indigo',
-    theme: {
-      accent: '#5B57E8',
-      background: '#FBFBFF',
-      surface: '#F1F0FE',
-      text: '#191735',
-      buttonText: '#FFFFFF',
-      heroOverlay: '#191735',
-      heroOverlayOpacity: 58,
-    },
-  },
-]
-
 /** Completează cu implicitele orice culoare lipsă — un profil vechi n-are temă salvată. */
 export function normalizeTheme(theme: Partial<CompanyPageTheme> | null | undefined): CompanyPageTheme {
   return {
@@ -120,6 +50,8 @@ export function normalizeContent(content: Partial<CompanyPageContent> | null | u
     coverageAreas: content?.coverageAreas ?? [],
     coverageNote: content?.coverageNote ?? null,
     faq: content?.faq ?? [],
+    site: content?.site ?? null,
+    images: content?.images ?? [],
   }
 }
 
@@ -165,7 +97,11 @@ export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-function toRgb(hex: string): { r: number; g: number; b: number } {
+export function toHex({ r, g, b }: { r: number; g: number; b: number }): string {
+  return `#${[r, g, b].map((value) => value.toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+}
+
+export function toRgb(hex: string): { r: number; g: number; b: number } {
   const safe = isHex(hex) ? hex : DEFAULT_COMPANY_THEME.text
   return {
     r: parseInt(safe.slice(1, 3), 16),
