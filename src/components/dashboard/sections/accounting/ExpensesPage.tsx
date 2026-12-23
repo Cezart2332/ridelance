@@ -25,9 +25,10 @@ const shortDate = (value: string | null) => {
 
 function statusOf(expense: DeductibleExpense): { label: string; tone: Tone } {
   if (expense.isNote && expense.documentStatus !== 'Rejected') return expense.annexOfDocumentId ? { label: 'Legată de bon', tone: 'pos' } : { label: 'Fără bon', tone: 'warn' }
-  if (expense.status === 'Draft' && !expense.duplicate) return { label: 'Ciornă', tone: 'neutral' }
+  if (expense.status === 'Draft' && !expense.duplicate && !expense.ledgerEntryId) return { label: 'Ciornă', tone: 'neutral' }
   if (expense.documentStatus === 'Rejected') return { label: 'Respins', tone: 'neg' }
   if (expense.duplicate) return { label: 'Posibil duplicat', tone: 'warn' }
+  if (expense.awaitingPayment) return { label: 'Așteaptă plata', tone: 'accent' }
   if (!expense.ledgerEntryId) return { label: 'Fără plată', tone: 'warn' }
   if (expense.documentStatus === 'Verified') return { label: 'Confirmată', tone: 'pos' }
   return { label: 'În verificare', tone: 'accent' }

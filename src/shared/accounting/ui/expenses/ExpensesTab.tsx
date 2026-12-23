@@ -37,7 +37,7 @@ import { D301PaymentDialog } from '../ledger/D301PaymentDialog'
 import { DocumentsToLink } from './DocumentsToLink'
 import { RemoveDuplicateDialog, type Removal } from './Duplicates'
 import { duplicateText } from './duplicateText'
-import { isRejected, isVerified, type PaymentRow } from './expenseLinks'
+import { isRejected, isVerified, isWaiting, paymentsFor, type PaymentRow } from './expenseLinks'
 import { LinkDocumentDialog } from './LinkDocumentDialog'
 import { openExpenseFile } from './openExpenseFile'
 import { paymentToLink, rejectDocument, useExpenseDocuments } from './useExpenseDocuments'
@@ -230,6 +230,8 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
     (item) => isRejected(item) && !item.ledgerEntryId && (!period || `${item.year}-${String(item.month).padStart(2, '0')}` === period),
   )
   const waiting = (unlinked.data?.items ?? []).filter((entry) => inRange(entry, filters)).length
+  // Bonul care își așteaptă plata nu cere nimic până nu apare una de ales.
+  const unsolved = documents.open.filter((document) => !isWaiting(document) || paymentsFor(document, unlinked.data?.items ?? []).length > 0).length
   const categories = useApi(() => accountingApi.rules.expenseCategories.list(), [])
   const categoryLabel = (code: string | null) => categories.data?.find((item) => item.category === code)?.label ?? code
   const cashActive = summary.cash.status === 'ACTIVE'
@@ -416,7 +418,7 @@ export function ExpensesTab({ summary, onSummaryChanged, period, initialView = '
             }}
             options={[
               { value: 'UNLINKED', label: waiting > 0 ? `Neasociate (${waiting})` : 'Neasociate' },
-              { value: 'TODO', label: documents.open.length > 0 ? `De rezolvat (${documents.open.length})` : 'De rezolvat' },
+              { value: 'TODO', label: unsolved > 0 ? `De rezolvat (${unsolved})` : 'De rezolvat' },
               { value: 'LINKED', label: 'Asociate' },
               { value: 'OTHER', label: 'Alte mișcări' },
             ]}

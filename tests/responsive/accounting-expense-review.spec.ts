@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { mockAccountingClient, clientProfileUrl } from './fixtures/accountingClient'
+import { mockPfaPages, mockPfaSession } from './fixtures/pfaSession'
 
 const PFA = '11111111-1111-1111-1111-111111111111'
 const endpoint = `**/pfa-registrations/${PFA}/deductible-expenses`
@@ -34,7 +35,9 @@ async function setup(page: Page, delayed = false) {
   await page.route(`${endpoint}/expense`, route => {
     expect(route.request().method()).toBe('PUT')
     saved = route.request().postDataJSON()
-    expenses = [{ ...expense, ...saved, status: 'Confirmed', documentStatus: 'Verified', ledgerEntryId: 'ledger',
+    // Cardul fără tranzacție: bonul rămâne în așteptare, fără plată în registru.
+    const awaitingPayment = saved!.paymentMethod === 'Bank' && !saved!.ledgerEntryId
+    expenses = [{ ...expense, ...saved, status: 'Confirmed', documentStatus: 'Verified', ledgerEntryId: awaitingPayment ? null : 'ledger', awaitingPayment,
       paymentMethod: saved!.paymentMethod, paymentDate: saved!.paymentDate, deductibleAmount: 150, deductibleLabel: '50%' }]
     return route.fulfill({ json: expenses[0] })
   })
@@ -96,21 +99,29 @@ test('background extraction preserves manual edits while proposing the category 
   await expect(dialog.getByLabel('Total plătit / de plată (lei)', { exact: true })).toHaveValue('345')
 })
 
-test('bank receipt: requires an existing payment and keeps the bank date and amount', async ({ page }) => {
+test('card receipt: saved without choosing a transaction, then waits for it outside the to-do count', async ({ page }, info) => {
   const saved = await setup(page)
   await page.goto(`${clientProfileUrl(PFA, 'cheltuieli')}&luna=2026-10`)
   await page.getByRole('button', { name: 'Adaugă document', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('input[type=file]').setInputFiles({ name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') })
   await dialog.getByRole('combobox', { name: 'Cum a fost plătită?' }).click()
-  await page.getByRole('option', { name: 'Card / transfer bancar din OpenBanking' }).click()
-  await expect(dialog.getByRole('button', { name: 'Aprobă cheltuiala și plata' })).toBeDisabled()
-  await dialog.getByRole('combobox', { name: 'Plata din bancă', exact: true }).click()
-  await page.getByRole('option', { name: /OMV PETROM card/ }).click()
-  await expect(dialog.getByLabel('Data plății', { exact: true })).toBeDisabled()
+  await page.getByRole('option', { name: 'Card / transfer bancar', exact: true }).click()
+  await expect(dialog.getByRole('combobox', { name: 'Plata din bancă', exact: true })).toHaveCount(0)
+  await expect(dialog.getByLabel('Data plății', { exact: true })).toHaveCount(0)
+  await dialog.getByText('Bonul așteaptă plata din bancă și se leagă singur de ea.').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `test-results/card-dialog-${info.project.name}.png` })
   await dialog.getByRole('button', { name: 'Aprobă cheltuiala și plata' }).click()
   await expect(dialog).not.toBeVisible()
-  expect(saved()).toMatchObject({ ledgerEntryId: 'bank-payment', paymentMethod: 'Bank', paymentDate: '2026-10-03', amountRon: 320 })
+  expect(saved()).toMatchObject({ ledgerEntryId: null, paymentMethod: 'Bank', paymentDate: null, amountRon: 320 })
+
+  await page.getByRole('button', { name: 'De rezolvat', exact: true }).click()
+  const row = page.getByRole('listitem').filter({ hasText: 'așteaptă plata din bancă' })
+  await expect(row).toHaveCount(1)
+  await expect(row.getByRole('button', { name: 'Verifică' })).toBeVisible()
+  await row.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `test-results/card-waiting-${info.project.name}.png` })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })
 
 test('rejecting an expense asks why, then shows it rejected with the reason and no actions', async ({ page }) => {
@@ -142,4 +153,39 @@ test('rejecting an expense asks why, then shows it rejected with the reason and 
   for (const name of ['Respinge', 'Asociază', 'Deschide documentul']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
+})
+
+test('client: the card printed on the receipt is preselected and no transaction is asked for', async ({ page }, info) => {
+  await mockPfaSession(page)
+  await mockPfaPages(page)
+  const sheet = { id: 'expense', documentId: 'document', pfaRegistrationId: PFA, userId: 'client', catalogCategory: 'Nedefinit', itemName: 'bon.pdf',
+    deductibleLabel: 'De clasificat', amountRon: null, year: 2026, month: 10, documentStatus: 'Pending', originalFileName: 'bon.pdf',
+    expenseDate: null, supplierName: null, vatAmount: null, documentTypeLabel: null, status: 'Draft' }
+  let current: Record<string, unknown> | null = null
+  let sent: Record<string, unknown> | null = null
+  await page.route(/\/pfa-registrations\/[^/]+\/deductible-expenses(\?.*)?$/, route => {
+    if (route.request().method() === 'POST') { current = sheet; return route.fulfill({ json: sheet }) }
+    return route.fulfill({ json: current ? [current] : [] })
+  })
+  await page.route(/deductible-expenses\/expense\/suggestion/, route => route.fulfill({ json: {
+    supplierName: 'OMV PETROM', date: '2026-10-03', total: 320, vat: 55.54, documentType: 'Bon fiscal', category: 'FUEL', number: 'BF100',
+    personalAmount: 0, currency: 'RON', ready: true, categories: [{ category: 'FUEL', label: 'Combustibil', percent: 50 }], payments: [],
+    ledgerEntryId: null, paymentMethod: 'Bank', paymentDate: null } }))
+  await page.route(/deductible-expenses\/expense$/, route => {
+    sent = route.request().postDataJSON()
+    current = { ...sheet, ...sent, supplierName: 'OMV PETROM', expenseDate: '2026-10-03', status: 'Confirmed', awaitingPayment: true, ledgerEntryId: null }
+    return route.fulfill({ json: current })
+  })
+  await page.goto('/app/dashboard/contabilitate/cheltuieli')
+  await page.getByRole('button', { name: 'Adaugă cheltuială' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') })
+  await expect(dialog.getByText('Bonul așteaptă plata din bancă și se leagă singur de ea.')).toBeVisible()
+  await expect(dialog.getByText('Tranzacția din bancă')).toHaveCount(0)
+  await dialog.getByText('Bonul așteaptă plata din bancă').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `test-results/card-client-${info.project.name}.png` })
+  await dialog.getByRole('button', { name: 'Confirmă' }).click()
+  await expect(dialog).not.toBeVisible()
+  expect(sent).toMatchObject({ paymentMethod: 'Bank', paymentDate: null, ledgerEntryId: null })
+  await expect(page.getByText('Așteaptă plata').filter({ visible: true }).first()).toBeVisible()
 })

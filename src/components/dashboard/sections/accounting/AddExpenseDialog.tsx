@@ -27,7 +27,7 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
   onRemoveDuplicate?: (document: DeductibleExpense, original: DuplicateOf) => void
 }) {
   const form = useExpenseForm({ pfaRegistrationId, expense, approveDocument, linkTo, onSaved, onClose })
-  const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment, bankId } = form
+  const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment } = form
   const input = useRef<HTMLInputElement>(null)
   let title = expense ? 'Verifică și modifică cheltuiala' : 'Adaugă cheltuială'
   if (linkTo) title = 'Asociază documentul cu plata'
@@ -156,36 +156,18 @@ export function AddExpenseDialog({ pfaRegistrationId, expense, approveDocument =
                   placeholder="Alege situația plății"
                   options={[
                     { value: 'Cash', label: 'Numerar' },
-                    { value: 'Bank', label: 'Card / transfer bancar din OpenBanking' },
+                    { value: 'Bank', label: 'Card / transfer bancar' },
                     { value: 'Unpaid', label: 'Factură încă neplătită' },
                   ]}
                 />
               </Field>
             )}
-            {payment === 'Bank' && !linkTo && (
-              <>
-                <Button disabled={saving || loading} onClick={() => void form.refreshPayments()}>
-                  Actualizează plățile și facturile ANAF
-                </Button>
-                <Field label="Plata din bancă">
-                  <Select
-                    aria-label="Plata din bancă"
-                    value={bankId}
-                    onValueChange={(value) => form.pickBankPayment(value)}
-                    placeholder="Selectează tranzacția existentă"
-                    options={(suggestion?.payments ?? []).map((item) => ({ value: item.id, label: `${item.date} · ${item.amount} lei · ${item.description}` }))}
-                  />
-                </Field>
-                {!suggestion?.payments.length && !suggestion?.duplicate?.ledgerEntryId && (
-                  <Note>Nu există o plată disponibilă cu suma documentului. Sincronizează banca sau verifică suma; documentul rămâne salvat pentru verificare.</Note>
-                )}
-              </>
-            )}
-            {payment && payment !== 'Unpaid' && !linkTo && (
+            {form.awaits && !linkTo && !suggestion?.duplicate && <Note>Bonul așteaptă plata din bancă și se leagă singur de ea.</Note>}
+            {(payment === 'Cash' || (payment === 'Bank' && !form.awaits)) && !linkTo && (
               <DateField label="Data plății" value={fields.paidOn[0]} disabled={payment === 'Bank'} onChange={(value) => fields.paidOn[1](value)} />
             )}
             {payment === 'Unpaid' && <Note>Factura rămâne în lista de documente. În RJIP și REF intră după înregistrarea plății.</Note>}
-            {suggestion?.ledgerEntryId && (
+            {form.needsReason && (
               <Field label="Motivul corecției">
                 <Input required value={fields.reason[0]} onChange={(e) => fields.reason[1](e.target.value)} />
               </Field>

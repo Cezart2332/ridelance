@@ -7,7 +7,7 @@ import { EmptyText } from '../components'
 import { useAction } from '../notify'
 import { PaymentUnknownActions, type PaymentAnswer } from '../registers/ExceptionActions'
 import type { RegisterExceptionItem } from '../../api/types'
-import { isRejected, paymentsFor, type OpenDocument, type PaymentRow } from './expenseLinks'
+import { isRejected, isWaiting, paymentsFor, type OpenDocument, type PaymentRow } from './expenseLinks'
 import { expenseService, type DeductibleExpense } from '../../../../services/expense.service'
 import { DocumentText } from './LinkDocumentDialog'
 import { openExpenseFile } from './openExpenseFile'
@@ -110,8 +110,8 @@ export function DocumentsToLink({
                   ))}
                 {document.expense && (
                   <>
-                    <Button size="sm" variant={document.expense.isNote ? 'secondary' : 'primary'} disabled={busy !== null} onClick={() => onReview(document.expense!)}>
-                      {document.expense.isNote ? 'Verifică' : 'Asociază'}
+                    <Button size="sm" variant={document.expense.isNote || isWaiting(document) ? 'secondary' : 'primary'} disabled={busy !== null} onClick={() => onReview(document.expense!)}>
+                      {document.expense.isNote || isWaiting(document) ? 'Verifică' : 'Asociază'}
                     </Button>
                     {!document.duplicate && (
                       <Button size="sm" variant="ghost" className="p-neg" disabled={busy !== null} onClick={() => onReject(document.expense!)}>

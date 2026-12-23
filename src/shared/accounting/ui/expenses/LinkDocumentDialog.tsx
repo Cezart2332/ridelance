@@ -8,7 +8,7 @@ import { formatDate, formatLei } from '../../format'
 import { EmptyText, ErrorBlock, LoadingBlock } from '../components'
 import { useAction } from '../notify'
 import { duplicateText } from './duplicateText'
-import { documentsFor, type OpenDocument, type PaymentRow } from './expenseLinks'
+import { documentsFor, isWaiting, type OpenDocument, type PaymentRow } from './expenseLinks'
 import { openExpenseFile } from './openExpenseFile'
 import { linkDocument, paymentLabel, paymentToLink, useExpenseDocuments } from './useExpenseDocuments'
 
@@ -89,7 +89,7 @@ export function DocumentText({ document }: { document: OpenDocument }) {
     <span className="ac-docrow__text">
       <strong>{document.supplier ?? document.fileName ?? 'Document necitit'}</strong>
       <span className="ac-muted">
-        {[kind, document.number, document.date && formatDate(document.date), document.amount === null ? 'sumă necitită' : formatLei(document.amount), document.expense?.noteDocumentId && 'cu notă justificativă'].filter(Boolean).join(' · ')}
+        {[kind, document.number, document.date && formatDate(document.date), document.amount === null ? 'sumă necitită' : formatLei(document.amount), document.expense?.noteDocumentId && 'cu notă justificativă', isWaiting(document) && 'așteaptă plata din bancă'].filter(Boolean).join(' · ')}
       </span>
       {document.summary && (
         <span className="ac-docrow__items" title={document.summary}>

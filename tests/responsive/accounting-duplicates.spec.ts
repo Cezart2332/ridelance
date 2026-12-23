@@ -74,8 +74,8 @@ test('De rezolvat: bonul deja asociat spune ce există și se șterge', async ({
   const form = page.getByRole('dialog')
   await expect(form.getByText('Posibil duplicat')).toBeVisible()
   await form.getByRole('combobox', { name: 'Cum a fost plătită?' }).click()
-  await page.getByRole('option', { name: 'Card / transfer bancar din OpenBanking' }).click()
-  await expect(form.getByText(/Nu există o plată disponibilă/)).toHaveCount(0)
+  await page.getByRole('option', { name: 'Card / transfer bancar', exact: true }).click()
+  await expect(form.getByText(/Bonul așteaptă plata din bancă/)).toHaveCount(0)
   await page.screenshot({ path: `test-results/duplicates-form-${info.project.name}.png` })
   await form.getByRole('button', { name: 'Șterge' }).click()
 

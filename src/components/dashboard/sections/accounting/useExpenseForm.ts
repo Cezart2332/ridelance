@@ -150,22 +150,8 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
     }
   }
 
-  async function refreshPayments() {
-    if (!pfaRegistrationId || !draft) return
-    setSaving(true)
-    setError(null)
-    try {
-      const notes = await expenseService.syncSources(pfaRegistrationId)
-      const read = await expenseService.getSuggestion(pfaRegistrationId, draft.id, numeric(amount))
-      setSuggestion(read)
-      setNotice(notes.join(' '))
-    } catch (cause) {
-      setError(getErrorMessage(cause, 'Nu am putut actualiza plățile și facturile.'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
+  // Plata legată singură se confirmă acum prima dată; motivul e doar pentru corecții.
+  const needsReason = Boolean(suggestion?.ledgerEntryId) && !suggestion?.autoLinked
   const chosen = suggestion?.categories.find((item) => item.category === category)
   const canSave =
     Boolean(
@@ -175,8 +161,8 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
         date &&
         amount.trim() &&
         payment &&
-        (payment === 'Unpaid' || (paidOn && (payment !== 'Bank' || bankId))) &&
-        (!suggestion.ledgerEntryId || reason.trim()),
+        (payment !== 'Cash' || paidOn) &&
+        (!needsReason || reason.trim()),
     ) &&
     !loading &&
     !saving &&
@@ -215,8 +201,9 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
         documentTypeLabel: documentType || null,
         confirm: true,
         paymentMethod: payment,
-        paymentDate: payment === 'Unpaid' ? null : paidOn,
-        ledgerEntryId: linkTo?.id ?? (payment === 'Bank' ? bankId : null),
+        // Cardul fără tranzacție: bonul o așteaptă și se leagă singur de ea.
+        paymentDate: payment === 'Cash' || (payment === 'Bank' && bankId) ? paidOn : null,
+        ledgerEntryId: linkTo?.id ?? ((payment === 'Bank' && bankId) || null),
         accountingCategory: category,
         personalAmount: privatePart,
         documentNumber: number || null,
@@ -261,12 +248,6 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
     edit('bankId', setBankId)('')
   }
 
-  const pickBankPayment = (id: string) => {
-    const item = suggestion?.payments.find((p) => p.id === id)
-    edit('bankId', setBankId)(id)
-    if (item) edit('paidOn', setPaidOn)(item.date)
-  }
-
   return {
     draft,
     suggestion,
@@ -292,10 +273,10 @@ export function useExpenseForm({ pfaRegistrationId, expense, approveDocument = f
     },
     payment,
     setPayment,
-    bankId,
-    pickBankPayment,
+    needsReason,
+    /** Plata cu cardul nu e încă în extras. */
+    awaits: payment === 'Bank' && !bankId,
     upload,
-    refreshPayments,
     save,
     isNote,
     notANote,

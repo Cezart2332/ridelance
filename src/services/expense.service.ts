@@ -50,6 +50,8 @@ export interface DeductibleExpense {
   receipts?: NoteReceipt[] | null;
   /** Nota legată de acest bon. */
   noteDocumentId?: string | null;
+  /** Plătit cu cardul: se leagă singur când apare tranzacția în bancă. */
+  awaitingPayment?: boolean;
 }
 
 export interface NoteReceipt {
@@ -119,6 +121,8 @@ export interface ExpenseSuggestion {
   receipts?: NoteReceipt[] | null;
   annexOfDocumentId?: string | null;
   noteDocumentId?: string | null;
+  /** Plata s-a legat singură și n-a confirmat-o încă nimeni. */
+  autoLinked?: boolean;
 }
 
 export const expenseService = {

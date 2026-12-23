@@ -26,7 +26,7 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
   onSaved: (expense: DeductibleExpense) => void
 }) {
   const form = useExpenseForm({ pfaRegistrationId, expense, onSaved, onClose })
-  const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment, bankId } = form
+  const { draft, suggestion, chosen, loading, reading, saving, error, notice, canSave, fields, payment } = form
   const [supplier, setSupplier] = fields.supplier
   let title = expense ? 'Cheltuială' : 'Adaugă cheltuială'
   if (form.isNote) title = 'Notă justificativă'
@@ -147,35 +147,14 @@ export function ExpenseDialog({ pfaRegistrationId, expense, onClose, onSaved }: 
               <Segmented label="Cum a fost plătită" value={(payment || 'none') as ExpensePayment | 'none'} options={PAYMENTS} onChange={(value) => form.setPayment(value as ExpensePayment)} />
             </Field>
 
-            {payment === 'Bank' && (
-              <Field
-                label={
-                  <span className="p-row p-row--between" style={{ width: '100%' }}>
-                    Tranzacția din bancă
-                    <Button size="sm" variant="link" icon={LuRefreshCw} disabled={saving} onClick={() => void form.refreshPayments()}>
-                      Actualizează
-                    </Button>
-                  </span>
-                }
-                hint={!suggestion?.payments.length ? 'Nicio plată cu suma documentului. Documentul rămâne salvat.' : undefined}
-              >
-                <Select value={bankId} onChange={(e) => form.pickBankPayment(e.target.value)}>
-                  <option value="">Alege tranzacția</option>
-                  {suggestion?.payments.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.date} · {item.amount} lei · {item.description}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
-            {payment && payment !== 'Unpaid' && (
+            {form.awaits && !suggestion?.duplicate && <Note tone="neutral">Bonul așteaptă plata din bancă și se leagă singur de ea.</Note>}
+            {(payment === 'Cash' || (payment === 'Bank' && !form.awaits)) && (
               <Field label="Data plății">
                 <DateInput aria-label="Data plății" value={paidOn} disabled={payment === 'Bank'} onChange={setPaidOn} />
               </Field>
             )}
             {payment === 'Unpaid' && <Note tone="neutral">Intră în registre după ce o plătești.</Note>}
-            {suggestion?.ledgerEntryId && (
+            {form.needsReason && (
               <Field label="Motivul corecției">
                 <Input required value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>

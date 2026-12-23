@@ -33,10 +33,13 @@ export function openDocumentsOf(expenses: DeductibleExpense[], others: OpenExpen
       duplicate: expense.duplicate,
       expense,
     }))
-  return [...client, ...others.map((document) => ({ ...document, fileName: null, expense: null }))].sort((a, b) =>
-    (b.date ?? '9999').localeCompare(a.date ?? '9999'),
+  return [...client, ...others.map((document) => ({ ...document, fileName: null, expense: null }))].sort(
+    (a, b) => Number(isWaiting(a)) - Number(isWaiting(b)) || (b.date ?? '9999').localeCompare(a.date ?? '9999'),
   )
 }
+
+/** Plătit cu cardul, tranzacția încă nu e în extras: se leagă singur, nu cere nimic de la om. */
+export const isWaiting = (document: OpenDocument) => Boolean(document.expense?.awaitingPayment) && !document.duplicate
 
 /** Câte zile după `from` e `to`. */
 const daysAfter = (from: string, to: string) => (new Date(to).getTime() - new Date(from).getTime()) / 86_400_000
