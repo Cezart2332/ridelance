@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { ROUTES } from '../constants/routes'
-import { SectionHeader } from '../components/common/SectionHeader'
+import { SitePage } from '../components/site/SitePage'
 import { PublicPlanCard } from '../components/pricing/PublicPlanCard'
 import { Switcher } from '../components/pricing/Switcher'
 import { cx } from '../components/dashboard/pfa-ui'
@@ -29,10 +29,12 @@ export function PricingPage() {
   }
 
   return (
-    <section className="s-section s-page-top">
-      <div className="s-container">
-        <SectionHeader as="h1" eyebrow="Prețuri" title={TITLE} subtitle={SUBTITLE} />
-        <div className="s-actions s-plans__switch">
+    <SitePage
+      thin="Alege-ți"
+      bold="abonamentul."
+      photo="car"
+      aside={
+        <div className="s-actions">
           <Switcher value={audience} onChange={setAudience} options={[{ value: 'pfa', label: 'PFA' }, { value: 'srl', label: 'SRL' }]} />
           <Switcher
             value={cycle}
@@ -43,22 +45,27 @@ export function PricingPage() {
             ]}
           />
         </div>
-        <div className={cx('s-plans', plans.length === 2 && 's-plans--2')}>
-          {plans.map((plan) => (
-            <PublicPlanCard
-              key={plan.key}
-              plan={plan}
-              cycle={cycle}
-              onStart={handleStart}
-              bcrDiscount={bcrDiscount}
-              onBcrDiscountChange={(next) => {
-                setBcrDiscount(next)
-                writeBcrDiscountIntent(next)
-              }}
-            />
-          ))}
+      }
+    >
+      <section className="s-section">
+        <div className="s-container">
+          <div className={cx('s-plans', plans.length === 2 && 's-plans--2')}>
+            {plans.map((plan) => (
+              <PublicPlanCard
+                key={plan.key}
+                plan={plan}
+                cycle={cycle}
+                onStart={handleStart}
+                bcrDiscount={bcrDiscount}
+                onBcrDiscountChange={(next) => {
+                  setBcrDiscount(next)
+                  writeBcrDiscountIntent(next)
+                }}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </SitePage>
   )
 }

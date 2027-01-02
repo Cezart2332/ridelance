@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { LuArrowRight, LuMail } from 'react-icons/lu'
 import { FaFacebookF, FaInstagram } from 'react-icons/fa'
 import { Button } from '../dashboard/pfa-ui'
+import { Title } from '../site/Title'
 import { navItems } from '../../data/constants'
 import { openCookieSettings } from '../../lib/cookieConsent'
 import { LOGO_WITH_MOTTO_ON_DARK } from '../../constants/brandLogo'
@@ -59,17 +60,12 @@ function NewsletterBand() {
   return (
     <section className="s-newsletter">
       <div className="s-container s-newsletter__grid">
-        <div className="p-stack p-stack--sm">
-          <h2 className="s-h2" style={{ fontSize: 'clamp(24px, 2.6vw, 32px)' }}>
-            Abonează-te la newsletter
-          </h2>
-          <p className="s-text">Noutăți fiscale, oferte de la parteneri și ghiduri pentru șoferi, direct în inbox.</p>
-        </div>
+        <Title thin="Noutăți fiscale și oferte," bold="direct pe email." />
 
         <form noValidate onSubmit={onSubmit} className="p-stack p-stack--sm">
           <div className="s-newsletter__form">
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Adresa ta de email" aria-label="Adresa de email" />
-            <Button type="submit" variant="ink" size="lg" iconRight={LuArrowRight}>
+            <Button type="submit" variant="primary" size="lg" iconRight={LuArrowRight}>
               Abonează-te
             </Button>
           </div>

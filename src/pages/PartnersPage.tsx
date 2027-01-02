@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { LuExternalLink } from 'react-icons/lu'
 import { cx } from '../components/dashboard/pfa-ui'
-import { SectionHeader } from '../components/common/SectionHeader'
+import { SitePage } from '../components/site/SitePage'
 import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
 import { InsuranceLinksGrid } from '../components/insurance/InsuranceLinksGrid'
 import { BcrOffer } from '../components/partners/BcrOffer'
@@ -139,12 +139,13 @@ export function PartnersPage() {
   }
 
   return (
-    <section className="s-section s-page-top">
-      <div className="s-container s-partners-page">
-        <SectionHeader as="h1" title={TITLE} subtitle={SUBTITLE} />
-        <PartnerTabs activeSlug={partner.slug} />
-        <PartnerPanel partner={partner} />
-      </div>
-    </section>
+    <SitePage thin="Partenerii" bold="RIDElance." photo="city">
+      <section className="s-section">
+        <div className="s-container s-partners-page">
+          <PartnerTabs activeSlug={partner.slug} />
+          <PartnerPanel partner={partner} />
+        </div>
+      </section>
+    </SitePage>
   )
 }

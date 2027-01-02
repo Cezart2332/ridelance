@@ -1,12 +1,13 @@
 import { Suspense, useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom'
 import { LuArrowRight, LuMenu, LuUser, LuX } from 'react-icons/lu'
-import { Button, IconButton, Sheet } from '../dashboard/pfa-ui'
+import { Button, IconButton, Sheet, cx } from '../dashboard/pfa-ui'
 import { navItems } from '../../data/constants'
 import '../site/site.css'
 import logo from '../../assets/logo.svg'
+import logoOnDark from '../../assets/logo-on-dark.svg'
 import { SiteFooter } from './SiteFooter'
-import { SiteHeaderContext } from './siteHeader'
+import { SiteHeaderContext, isNightPage, useHeaderTone } from './siteHeader'
 import { useAppSelector } from '../../store/hooks'
 
 import { RouteFallback } from '../common/RouteFallback'
@@ -48,6 +49,9 @@ export function AppLayout() {
   // Mini-site-ul unei firme își are bara lui (vezi `siteHeader`).
   const [headerHidden, setHeaderHidden] = useState(false)
   const { accessToken } = useAppSelector((s) => s.auth)
+  // Antetul de noapte urcă sub bară, iar bara ia tonul secțiunii care trece pe sub ea.
+  const night = isNightPage(location.pathname)
+  const tone = useHeaderTone(night)
 
   useEffect(() => {
     const onScroll = () => setPinned(window.scrollY > 10)
@@ -71,12 +75,12 @@ export function AppLayout() {
   const current = (path: string) => (location.pathname === path ? 'page' : undefined)
 
   return (
-    <div className="p-root s-site" data-theme="light">
+    <div className={cx('p-root s-site', night && 's-site--night')} data-theme="light">
       {!headerHidden && (
-        <header className={pinned ? 's-header s-header--pinned' : 's-header'}>
+        <header className={cx('s-header', pinned && 's-header--pinned', tone === 'dark' && 's-header--dark')}>
           <div className="s-container s-container--wide s-header__bar">
             <Link to="/" className="s-header__logo" aria-label="RIDElance — pagina principală">
-              <img src={logo} alt="Ridelance Logo" width={150} height={38} />
+              <img src={tone === 'dark' ? logoOnDark : logo} alt="Ridelance Logo" width={150} height={38} />
             </Link>
 
             {/* Linkuri reale (`<a href>`), ca un crawler să aibă ce urmări. */}

@@ -10,6 +10,7 @@ import {
   LuX,
   LuZap,
 } from 'react-icons/lu';
+import { SitePage } from '../components/site/SitePage';
 import { Button, Empty, Search, Segmented, Select, cx } from '../components/dashboard/pfa-ui';
 import { useFavoriteCarIds } from '../services/carFavorites';
 
@@ -168,9 +169,9 @@ export function CarsPage() {
   // Ce primești, pe scurt. Erau trei carduri mari sub hero, care împingeau mașinile sub ecran:
   // cine intră pe pagină vine să vadă mașini, nu să citească despre ele.
   const benefits = [
-    { label: 'Mașini verificate', icon: LuCircleCheck, color: '#10b981' },
-    { label: 'Preț săptămânal clar', icon: LuWallet, color: '#6366f1' },
-    { label: 'Aplicare rapidă, online', icon: LuZap, color: '#f59e0b' },
+    { label: 'Mașini verificate', icon: LuCircleCheck },
+    { label: 'Preț săptămânal clar', icon: LuWallet },
+    { label: 'Aplicare rapidă, online', icon: LuZap },
   ];
 
   const filters = [
@@ -190,162 +191,158 @@ export function CarsPage() {
   };
 
   return (
-    <div className="s-fleet">
-      {/* Hero: titlu scurt și beneficiile pe un rând, ca grila să înceapă din primul ecran */}
-      <header className="s-fleet__hero">
-        <div className="s-container">
-          <h1 className="s-fleet__title">
-            Alege o mașină pregătită pentru <span>Ridesharing</span>
-          </h1>
-          <p className="s-fleet__lede">
-            Pentru Uber sau Bolt, cu închiriere săptămânală sau la rămânere și aplicare 100% online.
-          </p>
-          <ul className="s-fleet__perks">
-            {benefits.map(({ label, icon: Icon, color }) => (
-              <li key={label}>
-                <Icon aria-hidden style={{ color }} />
-                {label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </header>
-
-      {/* Căutare, filtre și sortare */}
-      <div className="s-container s-fleet__controls">
-        {/* Pe telefon: căutarea pe tot rândul, iar Filtre, Favorite și sortarea pe rândul de sub
-            ea — nu patru rânduri stivuite, care împingeau prima mașină sub ecran. */}
-        <div className="s-fleet__bar">
-          <Search
-            value={search}
-            onChange={setSearch}
-            placeholder="Caută model sau brand (ex: Logan, Tesla...)"
-          />
-          <Button
-            variant={showFilters ? 'ink' : 'secondary'}
-            icon={LuListFilter}
-            onClick={() => setShowFilters(!showFilters)}
-            aria-expanded={showFilters}
-            className="s-fleet__toggle"
-          >
-            Filtre {activeFiltersCount > 0 && `(${activeFiltersCount})`}
-          </Button>
-          <Button
-            icon={LuHeart}
-            onClick={() => setOnlyFavorites(!onlyFavorites)}
-            aria-pressed={onlyFavorites}
-            className={cx('s-fleet__toggle', 's-fleet__fav', onlyFavorites && 'is-on')}
-          >
-            Favorite {favoriteCount > 0 && `(${favoriteCount})`}
-          </Button>
-          <div className="s-fleet__sort">
-            <LuArrowDownUp aria-hidden />
-            <Select
-              value={sort}
-              onValueChange={(value) => setSort(value as SortOption)}
-              options={SORT_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
-              aria-label="Sortare"
+    <SitePage
+      thin="Alege o mașină pregătită"
+      bold="pentru Ridesharing."
+      photo="car"
+      aside={
+        <ul className="s-fleet__perks">
+          {benefits.map(({ label, icon: Icon }) => (
+            <li key={label}>
+              <Icon aria-hidden />
+              {label}
+            </li>
+          ))}
+        </ul>
+      }
+    >
+      <div className="s-fleet">
+        {/* Căutare, filtre și sortare */}
+        <div className="s-container s-fleet__controls">
+          {/* Pe telefon: căutarea pe tot rândul, iar Filtre, Favorite și sortarea pe rândul de sub
+              ea — nu patru rânduri stivuite, care împingeau prima mașină sub ecran. */}
+          <div className="s-fleet__bar">
+            <Search
+              value={search}
+              onChange={setSearch}
+              placeholder="Caută model sau brand (ex: Logan, Tesla...)"
             />
-          </div>
-        </div>
-
-        {showFilters && (
-          <div className="s-fleet__filters">
-            <div className="s-fleet__filter-grid">
-              {filters.map((f) => (
-                <label key={f.label} className="s-fleet__filter">
-                  <span>{f.label}</span>
-                  <Select
-                    value={f.value}
-                    onValueChange={f.setter}
-                    options={f.options.map((opt) => ({ value: opt, label: opt }))}
-                    aria-label={f.label}
-                  />
-                </label>
-              ))}
-            </div>
-
-            {activeFiltersCount > 0 && (
-              <div className="s-fleet__reset">
-                <Button variant="ghost" size="sm" icon={LuX} onClick={resetFilters}>
-                  Resetează toate filtrele
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Lista și harta */}
-      <div className="s-container s-fleet__results" id="cars-grid">
-        <div className="s-fleet__head">
-          <div className="s-fleet__count">
-            <h2>
-              {onlyFavorites ? 'Mașinile tale favorite' : activeFiltersCount > 0 || search ? 'Rezultate căutare' : 'Mașini disponibile'}
-            </h2>
-            <span>
-              {filteredCars.length} {filteredCars.length === 1 ? 'mașină' : 'mașini'}
-            </span>
-          </div>
-
-          <div className="s-fleet__tools">
-            {mapBounds && (
-              <Button variant="ghost" size="sm" icon={LuX} onClick={() => setMapBounds(null)}>
-                Toată zona
-              </Button>
-            )}
-            <div className="s-fleet__views">
-              <Segmented
-                label="Mod de afișare"
-                value={view}
-                onChange={setView}
-                options={VIEW_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+            <Button
+              variant={showFilters ? 'ink' : 'secondary'}
+              icon={LuListFilter}
+              onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
+              className="s-fleet__toggle"
+            >
+              Filtre {activeFiltersCount > 0 && `(${activeFiltersCount})`}
+            </Button>
+            <Button
+              icon={LuHeart}
+              onClick={() => setOnlyFavorites(!onlyFavorites)}
+              aria-pressed={onlyFavorites}
+              className={cx('s-fleet__toggle', 's-fleet__fav', onlyFavorites && 'is-on')}
+            >
+              Favorite {favoriteCount > 0 && `(${favoriteCount})`}
+            </Button>
+            <div className="s-fleet__sort">
+              <LuArrowDownUp aria-hidden />
+              <Select
+                value={sort}
+                onValueChange={(value) => setSort(value as SortOption)}
+                options={SORT_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                aria-label="Sortare"
               />
             </div>
           </div>
-        </div>
 
-        {loading && <div className="s-fleet__progress" role="progressbar" aria-label="Se încarcă mașinile" />}
-
-        {filteredCars.length > 0 ? (
-          <div className={cx('s-fleet__layout', `s-fleet__layout--${view}`)}>
-            {view !== 'map' && (
-              <div className="s-fleet__grid">
-                {filteredCars.map((car) => (
-                  <div
-                    key={car.id}
-                    // Trecerea peste card ridică pinul corespunzător: legătura dintre listă și
-                    // hartă e ce face vederea împărțită utilă, nu simpla lor alăturare.
-                    onMouseEnter={() => setActiveCarId(car.id)}
-                    onMouseLeave={() => setActiveCarId(null)}
-                  >
-                    <CarListCard car={car} />
-                  </div>
+          {showFilters && (
+            <div className="s-fleet__filters">
+              <div className="s-fleet__filter-grid">
+                {filters.map((f) => (
+                  <label key={f.label} className="s-fleet__filter">
+                    <span>{f.label}</span>
+                    <Select
+                      value={f.value}
+                      onValueChange={f.setter}
+                      options={f.options.map((opt) => ({ value: opt, label: opt }))}
+                      aria-label={f.label}
+                    />
+                  </label>
                 ))}
               </div>
-            )}
 
-            {view !== 'list' && (
-              <div className="s-fleet__map">
-                <FleetMap
-                  points={mapPoints}
-                  activeId={activeCarId}
-                  onSelect={setActiveCarId}
-                  onBoundsSearch={setMapBounds}
+              {activeFiltersCount > 0 && (
+                <div className="s-fleet__reset">
+                  <Button variant="ghost" size="sm" icon={LuX} onClick={resetFilters}>
+                    Resetează toate filtrele
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Lista și harta */}
+        <div className="s-container s-fleet__results" id="cars-grid">
+          <div className="s-fleet__head">
+            <div className="s-fleet__count">
+              <h2>
+                {onlyFavorites ? 'Mașinile tale favorite' : activeFiltersCount > 0 || search ? 'Rezultate căutare' : 'Mașini disponibile'}
+              </h2>
+              <span>
+                {filteredCars.length} {filteredCars.length === 1 ? 'mașină' : 'mașini'}
+              </span>
+            </div>
+
+            <div className="s-fleet__tools">
+              {mapBounds && (
+                <Button variant="ghost" size="sm" icon={LuX} onClick={() => setMapBounds(null)}>
+                  Toată zona
+                </Button>
+              )}
+              <div className="s-fleet__views">
+                <Segmented
+                  label="Mod de afișare"
+                  value={view}
+                  onChange={setView}
+                  options={VIEW_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
                 />
               </div>
-            )}
+            </div>
           </div>
-        ) : !loading && (
-          <div className="s-fleet__empty">
-            <Empty icon={LuCar} title={onlyFavorites && favoriteCount === 0 ? 'Nicio mașină la favorite' : 'Nu am găsit nimic care să corespundă'}>
-              {onlyFavorites && favoriteCount === 0
-                ? 'Apasă pe inima de pe o mașină ca s-o salvezi aici.'
-                : 'Încearcă să resetezi filtrele sau să folosești termeni de căutare mai generali.'}
-            </Empty>
-          </div>
-        )}
+
+          {loading && <div className="s-fleet__progress" role="progressbar" aria-label="Se încarcă mașinile" />}
+
+          {filteredCars.length > 0 ? (
+            <div className={cx('s-fleet__layout', `s-fleet__layout--${view}`)}>
+              {view !== 'map' && (
+                <div className="s-fleet__grid">
+                  {filteredCars.map((car) => (
+                    <div
+                      key={car.id}
+                      // Trecerea peste card ridică pinul corespunzător: legătura dintre listă și
+                      // hartă e ce face vederea împărțită utilă, nu simpla lor alăturare.
+                      onMouseEnter={() => setActiveCarId(car.id)}
+                      onMouseLeave={() => setActiveCarId(null)}
+                    >
+                      <CarListCard car={car} />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {view !== 'list' && (
+                <div className="s-fleet__map">
+                  <FleetMap
+                    points={mapPoints}
+                    activeId={activeCarId}
+                    onSelect={setActiveCarId}
+                    onBoundsSearch={setMapBounds}
+                  />
+                </div>
+              )}
+            </div>
+          ) : !loading && (
+            <div className="s-fleet__empty">
+              <Empty icon={LuCar} title={onlyFavorites && favoriteCount === 0 ? 'Nicio mașină la favorite' : 'Nu am găsit nimic care să corespundă'}>
+                {onlyFavorites && favoriteCount === 0
+                  ? 'Apasă pe inima de pe o mașină ca s-o salvezi aici.'
+                  : 'Încearcă să resetezi filtrele sau să folosești termeni de căutare mai generali.'}
+              </Empty>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </SitePage>
   );
 }

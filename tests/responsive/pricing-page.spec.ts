@@ -121,7 +121,7 @@ test.describe('noua ofertă publică de abonamente', () => {
     await expect(page.getByRole('article', { name: 'PFAlone', exact: true }).getByText('1.201,20 lei facturați anual · reducere 10%')).toBeVisible()
   })
 
-  test('cardurile sunt compacte, titlurile centrate și BCR nu schimbă dimensiunile', async ({ page, isMobile }) => {
+  test('cardurile sunt compacte, titlurile aliniate și BCR nu schimbă dimensiunile', async ({ page, isMobile }) => {
     const sizes = isMobile ? [320, 390] : [1440]
     for (const width of sizes) {
       await page.setViewportSize({ width, height: isMobile ? 844 : 1000 })
@@ -141,7 +141,7 @@ test.describe('noua ofertă publică de abonamente', () => {
           const price = await card.getByTestId('plan-price').boundingBox()
           expect(note!.x).toBeGreaterThan(price!.x + price!.width / 3)
           expect(note!.y).toBeLessThan(price!.y + price!.height)
-          await expect(card.getByRole('heading')).toHaveCSS('text-align', 'center')
+          await expect(card.getByRole('heading')).toHaveCSS('text-align', /^(start|left)$/)
           await card.getByRole('checkbox', { name: /Îmi deschid cont BCR/ }).uncheck()
         }
       }

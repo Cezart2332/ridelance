@@ -4,12 +4,17 @@ import { LuArrowRight, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import { Button, IconButton, Skeleton } from '../dashboard/pfa-ui'
 import { carsService, type Car } from '../../services/cars.service'
 import CarListCard from '../cars/CarListCard'
+import { Title } from '../site/Title'
+import { clamp01, useScrollValue } from '../site/scroll'
+import car960 from '../../assets/landing/masina-960.webp'
+import car1920 from '../../assets/landing/masina-1920.webp'
 
 /** Mașinile disponibile, într-o bandă derulabilă cu săgeți. */
 export function CarCarousel() {
   const [cars, setCars] = useState<Car[]>([])
   const [loading, setLoading] = useState(true)
   const trackRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
   /** Unde se poate derula: săgeata spre capătul atins se stinge. */
   const [edges, setEdges] = useState({ atStart: true, atEnd: true })
 
@@ -31,6 +36,13 @@ export function CarCarousel() {
     return () => observer.disconnect()
   }, [measure, loading])
 
+  // Mașina intră în cadru și i se aprind luminile cât urcă secțiunea.
+  useScrollValue(
+    sectionRef,
+    (rect, viewport) => clamp01((viewport - rect.top) / (viewport * 0.95)),
+    (value) => sectionRef.current?.style.setProperty('--p', value.toFixed(4)),
+  )
+
   /** Un ecran de carduri la un click; snap-ul din CSS aliniază apoi primul card vizibil. */
   const scrollByPage = (direction: 1 | -1) => {
     const track = trackRef.current
@@ -47,22 +59,24 @@ export function CarCarousel() {
   }, [])
 
   return (
-    <section id="masini" className="s-section s-section--tint">
+    <section id="masini" ref={sectionRef} className="s-section s-section--dark l-cars" data-tone="dark" aria-labelledby="cars-title">
       <div className="s-container">
-        <div className="s-head s-head--split">
-          <div className="p-stack" style={{ gap: 14 }}>
-            <span className="s-eyebrow">Flota noastră</span>
-            <h2 className="s-h2">Mașini Disponibile</h2>
-            <p className="s-lede">Alege dintr-o gamă variată de mașini verificate, pregătite special pentru Uber și Bolt.</p>
-          </div>
-          <div className="s-actions">
-            {!loading && cars.length > 0 && (
-              <>
-                <IconButton icon={LuChevronLeft} outline label="Mașinile anterioare" onClick={() => scrollByPage(-1)} disabled={edges.atStart} />
-                <IconButton icon={LuChevronRight} outline label="Mașinile următoare" onClick={() => scrollByPage(1)} disabled={edges.atEnd} />
-              </>
-            )}
-          </div>
+        <Title id="cars-title" thin="Mașini verificate," bold="gata de cursă." />
+      </div>
+      <div className="l-cars__scene" aria-hidden>
+        <img src={car960} srcSet={`${car960} 960w, ${car1920} 1920w`} sizes="100vw" alt="" width={1920} height={800} loading="lazy" decoding="async" />
+      </div>
+      <div className="s-container l-cars__list">
+        <div className="l-cars__bar">
+          <Button variant="primary" size="xl" iconRight={LuArrowRight} to="/masini">
+            Vezi toată flota disponibilă
+          </Button>
+          {!loading && cars.length > 0 && (
+            <div className="s-actions">
+              <IconButton icon={LuChevronLeft} outline label="Mașinile anterioare" onClick={() => scrollByPage(-1)} disabled={edges.atStart} />
+              <IconButton icon={LuChevronRight} outline label="Mașinile următoare" onClick={() => scrollByPage(1)} disabled={edges.atEnd} />
+            </div>
+          )}
         </div>
 
         <div ref={trackRef} onScroll={measure} className="s-rail">
@@ -90,12 +104,6 @@ export function CarCarousel() {
               </div>
             ))
           )}
-        </div>
-
-        <div className="s-actions" style={{ marginTop: 28 }}>
-          <Button variant="ink" size="xl" iconRight={LuArrowRight} to="/masini">
-            Vezi toată flota disponibilă
-          </Button>
         </div>
       </div>
     </section>

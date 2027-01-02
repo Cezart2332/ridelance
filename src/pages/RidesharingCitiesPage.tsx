@@ -3,6 +3,7 @@ import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
 import { LuSearch } from 'react-icons/lu'
 
 import { cx } from '../components/dashboard/pfa-ui'
+import { SitePage } from '../components/site/SitePage'
 import { CoverageMap } from '../components/cities/LazyCoverageMap'
 import {
   COVERAGE_CHECKED_AT,
@@ -69,70 +70,65 @@ export function RidesharingCitiesPage() {
   }, [activePlatform, query])
 
   return (
-    <section className="s-cities">
-      <div className="s-container">
-        <Hero />
+    <SitePage thin="Unde poți conduce" bold="pe Uber, Bolt și Blue." photo="city">
+      <section className="s-cities">
+        <div className="s-container">
+          <Coverage />
 
-        <div ref={mapRef} className="s-cities__map">
-          {/* Harta primește toată lățimea și e cea mai înaltă bucată de pe pagină: la 47 de puncte
-              pe o țară, orice tăiere din ea începe să lipească orașele unul de altul. */}
-          <CoverageMap
-            locations={RIDESHARING_LOCATIONS}
-            activePlatform={activePlatform}
-            selected={selected}
-            onSelect={setSelected}
-          />
-          <MapLegend />
+          <div ref={mapRef} className="s-cities__map">
+            {/* Harta primește toată lățimea și e cea mai înaltă bucată de pe pagină: la 47 de puncte
+                pe o țară, orice tăiere din ea începe să lipească orașele unul de altul. */}
+            <CoverageMap
+              locations={RIDESHARING_LOCATIONS}
+              activePlatform={activePlatform}
+              selected={selected}
+              onSelect={setSelected}
+            />
+            <MapLegend />
+          </div>
+
+          <div className="s-cities__list">
+            <Toolbar
+              activePlatform={activePlatform}
+              onPlatform={setActivePlatform}
+              query={query}
+              onQuery={setQuery}
+              count={visible.length}
+            />
+
+            {visible.length === 0 ? (
+              <div className="s-cities__empty">Niciun oraș nu se potrivește cu ce ai căutat.</div>
+            ) : (
+              <div className="s-cities__grid">
+                {visible.map((location) => (
+                  <CityCard
+                    key={location.name}
+                    location={location}
+                    activePlatform={activePlatform}
+                    selected={selected === location.name}
+                    onSelect={() => selectFromCard(selected === location.name ? null : location.name)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Sources />
         </div>
-
-        <div className="s-cities__list">
-          <Toolbar
-            activePlatform={activePlatform}
-            onPlatform={setActivePlatform}
-            query={query}
-            onQuery={setQuery}
-            count={visible.length}
-          />
-
-          {visible.length === 0 ? (
-            <div className="s-cities__empty">Niciun oraș nu se potrivește cu ce ai căutat.</div>
-          ) : (
-            <div className="s-cities__grid">
-              {visible.map((location) => (
-                <CityCard
-                  key={location.name}
-                  location={location}
-                  activePlatform={activePlatform}
-                  selected={selected === location.name}
-                  onSelect={() => selectFromCard(selected === location.name ? null : location.name)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <Sources />
-      </div>
-    </section>
+      </section>
+    </SitePage>
   )
 }
 
 /**
- * Antetul.
+ * Cifrele de acoperire.
  *
  * Cifrele stau pe o bandă, despărțite de linii, nu în trei cartonașe. Sunt trei mărimi de același
  * fel, care se citesc una lângă alta — trei cutii le-ar fi făcut să pară trei subiecte diferite.
  */
-function Hero() {
+function Coverage() {
   return (
     <div>
-      <div className="s-cities__eyebrow">
-        <span aria-hidden />
-        Acoperire ridesharing în România
-      </div>
-
-      <h1 className="s-cities__title">Unde poți conduce pe Uber, Bolt și Blue</h1>
-
       <p className="s-cities__lede">
         {LOCATION_COUNT} de orașe și zone, strânse din comunicările oficiale ale celor trei
         platforme. Caută-ți orașul înainte să-ți deschizi PFA-ul — de el depinde dacă ai unde lucra.

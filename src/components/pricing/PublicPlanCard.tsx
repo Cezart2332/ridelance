@@ -8,8 +8,10 @@ import { BcrDiscountCheckbox } from './BcrDiscountCheckbox'
 import { PlanFeatureItem } from './PlanFeatureItem'
 import { PricingPartnersDialog } from './PricingPartnersDialog'
 
-const money = (value: number) =>
-  `${value.toLocaleString('ro-RO', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })} lei`
+const amount = (value: number) =>
+  value.toLocaleString('ro-RO', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })
+
+const money = (value: number) => `${amount(value)} lei`
 
 /** Oferta publică: opțiunile calculează doar o estimare locală, fără apeluri de plată. */
 export function PublicPlanCard({
@@ -43,8 +45,10 @@ export function PublicPlanCard({
 
   return (
     <article aria-label={plan.title} className={cx('s-plan', plan.recommended && 's-plan--featured', plan.comingSoon && 's-plan--soon')}>
-      {(plan.recommended || plan.comingSoon) && <span className="s-plan__flag">{plan.comingSoon ? 'În curând' : 'Recomandat'}</span>}
-      <h3 className="s-plan__title">{plan.title}</h3>
+      <div className="s-plan__head">
+        <h3 className="s-plan__title">{plan.title}</h3>
+        {(plan.recommended || plan.comingSoon) && <span className="s-plan__flag">{plan.comingSoon ? 'În curând' : 'Recomandat'}</span>}
+      </div>
 
       <div className="s-plan__pricing">
         {plan.comingSoon ? (
@@ -56,8 +60,7 @@ export function PublicPlanCard({
                 {bcrDiscount ? money(basePrice) : null}
               </s>
               <div className="s-plan__amount">
-                <strong className={cx(annual && 's-plan__amount--annual')}>{money(displayPrice)}</strong>
-                <span>{annual ? '/ an' : '/ lună'}</span>
+                <strong className={cx(annual && 's-plan__amount--annual')}>{amount(displayPrice)}</strong> <span>lei {annual ? '/ an' : '/ lună'}</span>
               </div>
             </div>
             <p data-testid="bcr-price-note" className="s-plan__bcr-note" style={{ visibility: bcrDiscount ? 'visible' : 'hidden' }}>
@@ -69,12 +72,12 @@ export function PublicPlanCard({
         <p className="s-plan__billing">
           {plan.comingSoon ? plan.noteMonthly : annual ? `${money(displayPrice)} facturați anual · reducere 10%` : 'Abonament lunar, cu reînnoire automată.'}
         </p>
-        {!plan.comingSoon && <BcrDiscountCheckbox checked={bcrDiscount} onChange={onBcrDiscountChange} align="center" />}
+        {!plan.comingSoon && <BcrDiscountCheckbox checked={bcrDiscount} onChange={onBcrDiscountChange} />}
       </div>
 
       <div>
         <p className="s-plan__intro">{plan.intro}</p>
-        <ul className={cx('s-plan__features', plan.audience === 'srl' && 's-plan__features--2')}>
+        <ul className="s-plan__features s-plan__features--2">
           {plan.features.map((feature, index) => (
             <PlanFeatureItem key={index} feature={{ ...feature, text: undefined }} showPartnerLogo={false} />
           ))}
@@ -134,7 +137,7 @@ export function PublicPlanCard({
             </button>
           )}
         </div>
-        <Button onClick={onStart} disabled={plan.comingSoon} variant={plan.recommended ? 'primary' : 'secondary'} size="lg" block>
+        <Button onClick={onStart} disabled={plan.comingSoon} variant="ink" size="xl" block>
           {plan.cta}
         </Button>
         <p className="s-plan__fine">

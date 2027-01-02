@@ -4,26 +4,23 @@ import { Button } from '../dashboard/pfa-ui'
 import { homeSec6 } from '../../data/constants'
 import type { ServiceKey } from '../../services/stripe.service'
 
-/** Serviciile individuale, aceleași carduri pe prima pagină și pe pagina Servicii. */
-export function ServiceCards({ onOrder }: { onOrder: (key: ServiceKey) => void }) {
+/** Serviciile individuale, aceeași listă pe prima pagină și pe pagina Servicii: prețul întâi. */
+export function ServiceCards({ onOrder, headingLevel: Heading = 'h3' }: { onOrder: (key: ServiceKey) => void; headingLevel?: 'h2' | 'h3' }) {
   return (
-    <div className="s-grid s-grid--3">
-      {homeSec6.map((svc) => (
-        <article key={svc.serviceKey} className="s-card s-service">
-          <h3 className="s-h3">{svc.title}</h3>
-          <div className="s-service__price">
-            <strong>{svc.price}</strong>
-            {'priceNote' in svc && svc.priceNote && <span>{svc.priceNote}</span>}
+    <ul className="s-services">
+      {homeSec6.map((service) => (
+        <li key={service.serviceKey} data-reveal>
+          <strong className="s-services__price">{service.price}</strong>
+          <div>
+            <Heading className="s-h3">{service.title}</Heading>
+            <p className="s-text">{service.desc}</p>
+            {service.serviceKey === 'start_ride' && <p className="s-services__note">{service.priceNote}</p>}
           </div>
-          <p className="s-card__text">{svc.desc}</p>
-          {'tagline' in svc && svc.tagline && <p className="s-service__tagline">{svc.tagline}</p>}
-          <div className="s-card__foot">
-            <Button variant="secondary" iconRight={LuArrowRight} onClick={() => onOrder(svc.serviceKey)}>
-              {svc.cta}
-            </Button>
-          </div>
-        </article>
+          <Button variant="secondary" size="lg" iconRight={LuArrowRight} onClick={() => onOrder(service.serviceKey)}>
+            {service.cta}
+          </Button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

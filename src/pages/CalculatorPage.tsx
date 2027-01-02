@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { Button, Field, Input } from '../components/dashboard/pfa-ui'
-import { SectionHeader } from '../components/common/SectionHeader'
+import { SitePage } from '../components/site/SitePage'
 import { TaxRow } from '../components/common/TaxRow'
 import { DeductibleExpensesList } from '../components/fiscal/DeductibleExpensesList'
 import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
@@ -80,53 +80,53 @@ export function CalculatorPage() {
   }, [anualIncome, deductibleExpenses])
 
   return (
-    <section className="s-section s-page-top">
-      <div className="s-container s-calc-page">
-        <SectionHeader as="h1" title={TITLE} subtitle={SUBTITLE} />
+    <SitePage thin="Calculator" bold="fiscal." photo="car">
+      <section className="s-section">
+        <div className="s-container s-calc-page">
+          <div className="s-calc">
+            <div className="s-calc__side">
+              <h2 className="s-calc__h">Configurare Venituri</h2>
+              <div className="s-calc__fields">
+                <Field label="Venit anual încasat (RON)" htmlFor="calc-income">
+                  <Input
+                    id="calc-income"
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="Ex: 80000"
+                    onChange={(e) => setAnualIncome(toNumber(e.target.value))}
+                  />
+                </Field>
+                <Field label="Cheltuieli deductibile (RON)" htmlFor="calc-expenses">
+                  <Input
+                    id="calc-expenses"
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="Ex: 5000"
+                    onChange={(e) => setDeductibleExpenses(toNumber(e.target.value))}
+                  />
+                </Field>
+                <Button variant="primary" size="lg" block onClick={computeTaxes}>
+                  Calculează Taxele
+                </Button>
+              </div>
+            </div>
 
-        <div className="s-calc">
-          <div className="s-calc__side">
-            <h2 className="s-calc__h">Configurare Venituri</h2>
-            <div className="s-calc__fields">
-              <Field label="Venit anual încasat (RON)" htmlFor="calc-income">
-                <Input
-                  id="calc-income"
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="Ex: 80000"
-                  onChange={(e) => setAnualIncome(toNumber(e.target.value))}
-                />
-              </Field>
-              <Field label="Cheltuieli deductibile (RON)" htmlFor="calc-expenses">
-                <Input
-                  id="calc-expenses"
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="Ex: 5000"
-                  onChange={(e) => setDeductibleExpenses(toNumber(e.target.value))}
-                />
-              </Field>
-              <Button variant="primary" size="lg" block onClick={computeTaxes}>
-                Calculează Taxele
-              </Button>
+            <div className="s-calc__side s-calc__side--result">
+              <h2 className="s-calc__h">Rezumat Fiscal</h2>
+              <div className="s-calc__rows">
+                <TaxRow label="Venit impozabil" value={`${realTaxableIncome.toLocaleString()} lei`} />
+                <TaxRow label="Contributii CAS" value={`${realCAS.toLocaleString()} lei`} />
+                <TaxRow label="Contributii CASS" value={`${realCASS.toLocaleString()} lei`} />
+                <TaxRow label="Impozit venit" value={`${realIncomeTax.toLocaleString()} lei`} />
+                <hr className="s-calc__rule" />
+                <TaxRow label="Venit net" value={`${netIncomeRealSystem.toLocaleString()} lei`} bold highlight />
+              </div>
             </div>
           </div>
 
-          <div className="s-calc__side s-calc__side--result">
-            <h2 className="s-calc__h">Rezumat Fiscal</h2>
-            <div className="s-calc__rows">
-              <TaxRow label="Venit impozabil" value={`${realTaxableIncome.toLocaleString()} lei`} />
-              <TaxRow label="Contributii CAS" value={`${realCAS.toLocaleString()} lei`} />
-              <TaxRow label="Contributii CASS" value={`${realCASS.toLocaleString()} lei`} />
-              <TaxRow label="Impozit venit" value={`${realIncomeTax.toLocaleString()} lei`} />
-              <hr className="s-calc__rule" />
-              <TaxRow label="Venit net" value={`${netIncomeRealSystem.toLocaleString()} lei`} bold highlight />
-            </div>
-          </div>
+          <DeductibleExpensesList />
         </div>
-
-        <DeductibleExpensesList />
-      </div>
-    </section>
+      </section>
+    </SitePage>
   )
 }

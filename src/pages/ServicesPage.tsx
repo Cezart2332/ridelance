@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { SectionHeader } from '../components/common/SectionHeader'
+import { SitePage } from '../components/site/SitePage'
 import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
 import { ServiceOrderWizard } from '../components/services/ServiceOrderWizard'
 import { ServiceCards } from '../components/services/ServiceCards'
@@ -15,12 +15,13 @@ export function ServicesPage() {
   const [ordering, setOrdering] = useState<ServiceKey | null>(null)
 
   return (
-    <section className="s-section s-page-top">
-      <div className="s-container">
-        <SectionHeader as="h1" eyebrow="Servicii individuale" title={TITLE} subtitle={SUBTITLE} />
-        <ServiceCards onOrder={setOrdering} />
-      </div>
+    <SitePage thin="Serviciile" bold="noastre." photo="boulevard">
+      <section className="s-section">
+        <div className="s-container">
+          <ServiceCards onOrder={setOrdering} headingLevel="h2" />
+        </div>
+      </section>
       <ServiceOrderWizard open={ordering !== null} serviceKey={ordering} onClose={() => setOrdering(null)} />
-    </section>
+    </SitePage>
   )
 }

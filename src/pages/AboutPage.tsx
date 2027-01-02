@@ -1,9 +1,8 @@
 import { FaqAccordion } from '../components/home/FaqSection'
-import { SectionHeader } from '../components/common/SectionHeader'
+import { SitePage } from '../components/site/SitePage'
+import { Title } from '../components/site/Title'
 import { HOME_FAQ } from '../data/faq'
 import { staticPageSeo, usePageSeo } from '../seo/pageSeo'
-import logoWithMotto from '../assets/logowithmotto.svg'
-import motto from '../assets/motto.svg'
 
 const ABOUT_SECTIONS = [
   {
@@ -28,42 +27,32 @@ export function AboutPage() {
   usePageSeo(staticPageSeo('Despre Ridelance', '/despre-ridelance'))
 
   return (
-    <>
-      <section className="s-section s-page-top">
-        <div className="s-container s-container--narrow">
-          {/* Titlul paginii e logoul: `h1`-ul îl înconjoară, iar textul lui e cel alternativ al imaginii. */}
-          <h1 className="s-about__logo">
-            <img src={logoWithMotto} alt="RIDElance — Independent. Dar nu singur." />
-          </h1>
-
-          <ol className="s-timeline">
-            {ABOUT_SECTIONS.map((sec, i) => (
-              <li key={sec.title}>
-                <span className="s-timeline__no">{String(i + 1).padStart(2, '0')}</span>
-                <div className="s-card">
-                  <h2 className="s-h3">{sec.title}</h2>
-                  <p className="s-card__text">{sec.text}</p>
-                </div>
-              </li>
+    <SitePage thin="Independent." bold="Dar nu singur." photo="city">
+      <section className="s-section">
+        <div className="s-container">
+          <div className="s-story">
+            {ABOUT_SECTIONS.map((section) => (
+              <article key={section.title} data-reveal>
+                <h2>{section.title}</h2>
+                <p>{section.text}</p>
+              </article>
             ))}
-          </ol>
-
-          <div className="s-about__motto">
-            <img src={motto} alt="Independent. Dar nu singur." />
-            <p>
-              Acesta este principiul din spatele Ridelance: să oferi șoferului mai mult control și mai multă libertate, fără haosul
-              administrativ care apare de obicei atunci când lucrează pe cont propriu.
-            </p>
           </div>
+          <p className="s-manifest" data-reveal>
+            Să oferi șoferului mai mult control și mai multă libertate, <b>fără haosul administrativ</b> care apare de obicei atunci
+            când lucrează pe cont propriu.
+          </p>
         </div>
       </section>
 
-      <section className="s-section">
-        <div className="s-container s-container--narrow">
-          <SectionHeader title="Întrebări frecvente" />
+      <section className="s-section" aria-labelledby="about-faq-title">
+        <div className="s-container s-faq">
+          <div className="s-faq__intro">
+            <Title id="about-faq-title" thin="Întrebări" bold="frecvente." />
+          </div>
           <FaqAccordion items={HOME_FAQ} idPrefix="about-faq" />
         </div>
       </section>
-    </>
+    </SitePage>
   )
 }
